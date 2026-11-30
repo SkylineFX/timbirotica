@@ -169,12 +169,6 @@ export default defineNuxtConfig({
     '/comenzi': { redirect: { to: '/user/comenzi', statusCode: 301 } }
   },
 
-  vite: {
-    server: {
-      allowedHosts: ['.trycloudflare.com', '.ngrok.io', '.ngrok-free.app']
-    }
-  },
-
   sentry: {
     org: 'timbirotica',
     project: 'javascript-nuxt'
