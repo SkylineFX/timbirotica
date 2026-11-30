@@ -365,6 +365,7 @@ async function main() {
   // 4. Process each entry
   const productsToInsert: (typeof schema.products.$inferInsert)[] = []
   const productsToUpdateImages: { id: number; images: string[] }[] = []
+  const withoutCategory: string[] = []
   let skippedAlreadyInDb = 0
   let crossParentCategoriesMatched = 0
   let brandsMatched = 0
@@ -403,13 +404,21 @@ async function main() {
       continue
     }
 
+    // Resolve Category / Subcategory (strictly reuse existing categories, even across parents)
+    const { id: categoryId, crossParent } = resolveCategoryId(entry)
+    // Every product in the shop has a category: its address and breadcrumb use
+    // it. One without a match is left out and listed at the end. Its images are
+    // already in public/uploads/products, so a later run picks up both.
+    if (categoryId === null) {
+      const crawled = [entry.category, entry.subcategory].map((c) => c?.trim()).filter(Boolean)
+      withoutCategory.push(`${name} (${sku || 'no SKU'}): ${crawled.join(' > ') || 'none crawled'}`)
+      continue
+    }
+    if (crossParent) crossParentCategoriesMatched++
+
     if (localImages) {
       totalLocalImageLinks += localImages.length
     }
-
-    // Resolve Category / Subcategory (strictly reuse existing categories, even across parents)
-    const { id: categoryId, crossParent } = resolveCategoryId(entry)
-    if (crossParent) crossParentCategoriesMatched++
 
     // Resolve Brand
     const brandId = detectBrandId(name)
@@ -517,6 +526,11 @@ async function main() {
     console.log(`  Cross-parent cat matches:  ${crossParentCategoriesMatched}`)
     console.log(`  Brands matched:            ${brandsMatched}`)
     console.log(`  Brands unmatched:          ${brandsUnmatched}`)
+  }
+  if (withoutCategory.length > 0) {
+    console.warn(`\nNOT imported, no matching category: ${withoutCategory.length}`)
+    for (const product of withoutCategory) console.warn(`  - ${product}`)
+    console.warn('Add or rename the category in the database, then run this script again.')
   }
 }
 
