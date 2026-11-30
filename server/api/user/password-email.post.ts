@@ -14,19 +14,13 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, message: 'Utilizatorul nu a fost gasit.' })
   }
 
-  const existing = await db.query.passwordResetTokens.findFirst({
-    where: eq(tables.passwordResetTokens.userId, user.id),
-    columns: { createdAt: true }
-  })
-  if (existing) {
-    const wait = PASSWORD_EMAIL_INTERVAL - (Math.floor(Date.now() / 1000) - existing.createdAt)
-    if (wait > 0) {
-      throw createError({
-        statusCode: 429,
-        message: `Mai asteapta ${wait} secunde inainte de a cere un nou email.`,
-        data: { retryAfter: wait }
-      })
-    }
+  const wait = await passwordEmailWait(user.id)
+  if (wait > 0) {
+    throw createError({
+      statusCode: 429,
+      message: `Mai asteapta ${wait} secunde inainte de a cere un nou email.`,
+      data: { retryAfter: wait }
+    })
   }
 
   try {
