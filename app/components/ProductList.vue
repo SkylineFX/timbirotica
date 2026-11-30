@@ -224,7 +224,7 @@ const resetFilters = () => {
               value-key="value"
               label-key="label"
               size="lg"
-              class="w-full rounded-sm sm:w-36"
+              class="w-full rounded-sm text-sm sm:w-36"
             />
           </div>
         </div>
