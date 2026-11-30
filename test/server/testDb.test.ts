@@ -20,8 +20,17 @@ describe('assertFitsD1', () => {
     expect(() => assertFitsD1('select ? GLOB ?', ['x', 'a'.repeat(51)])).toThrow('51 bytes')
   })
 
-  it('checks patterns written in the statement', () => {
+  it('checks patterns written in the statement, counting a doubled apostrophe once', () => {
     expect(() => assertFitsD1(`select 'x' like '${'a'.repeat(51)}'`)).toThrow('51 bytes')
+    expect(() => assertFitsD1(`select 'x' like '${'a'.repeat(49)}'''`)).not.toThrow()
+    expect(() => assertFitsD1(`select 'x' like '${'a'.repeat(50)}'''`)).toThrow('51 bytes')
+  })
+
+  it('follows numbered placeholders', () => {
+    const long = 'a'.repeat(51)
+    expect(() => assertFitsD1('select ?2 like ?1', [long, 'short'])).toThrow('51 bytes')
+    expect(() => assertFitsD1('select ?2 like ?1', ['short', long])).not.toThrow()
+    expect(() => assertFitsD1('select ?1, ?1 where a like ?', ['short', long])).toThrow('51 bytes')
   })
 
   it('does not count a question mark inside quotes as a parameter', () => {
