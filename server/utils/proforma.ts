@@ -2,6 +2,7 @@ import { PDFDocument, rgb, type PDFFont, type PDFPage, type StandardFonts } from
 import fontkit from '@pdf-lib/fontkit'
 import { COMPANY } from './company'
 import { formatAmount, formatRon, formatShopDate } from '~~/shared/utils/format'
+import { paymentMethodLabel, shippingMethodLabel } from '~~/shared/constants/order'
 import { fromBani, splitGross, toBani, vatBreakdown } from '~~/shared/utils/money'
 
 export interface ProformaInput {
@@ -106,18 +107,6 @@ export function proformaCustomerFromSnapshots(
     billing?.street ? billing : shipping,
     user
   )
-}
-
-function paymentLabel(method: string): string {
-  if (method === 'transfer') return 'Transfer bancar'
-  if (method === 'cash') return 'Numerar la livrare'
-  return method
-}
-
-function shippingLabel(method: string): string {
-  if (method === 'courier') return 'Livrare prin curier'
-  if (method === 'pickup') return 'Ridicare personala'
-  return method
 }
 
 // --- Fonts ---
@@ -295,8 +284,8 @@ export async function generateProformaPdf(
   )
 
   const footer = {
-    payment: paymentLabel(input.paymentMethod),
-    shipping: shippingLabel(input.shippingMethod)
+    payment: paymentMethodLabel(input.paymentMethod),
+    shipping: shippingMethodLabel(input.shippingMethod)
   }
 
   pagePlan.forEach((rowIndexes, pageIndex) => {
