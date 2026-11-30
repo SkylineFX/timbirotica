@@ -20,7 +20,7 @@ if (!product.value) {
   throw createError(
     error.value && error.value.statusCode !== 404
       ? { statusCode: error.value.statusCode ?? 500, fatal: true }
-      : { statusCode: 404, message: 'Product not found', fatal: true }
+      : { statusCode: 404, message: 'Produsul nu a fost gasit.', fatal: true }
   )
 }
 

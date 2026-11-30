@@ -3,7 +3,7 @@
 // on /user). The link goes to the account's own address, so it proves the
 // person owns the mailbox. A stolen session can't use it to take the account.
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const db = useDrizzle()
 
   const user = await db.query.users.findFirst({

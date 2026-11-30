@@ -420,19 +420,9 @@ async function submitOrder() {
       })
       return
     }
-    // Without a message from the server: a FetchError's status text, then its
-    // summary ("[POST] "/api/orders": ..."), or the message of any other error.
-    const statusText =
-      typeof e === 'object' &&
-      e !== null &&
-      'statusMessage' in e &&
-      typeof e.statusMessage === 'string'
-        ? e.statusMessage
-        : ''
-    const errorText = e instanceof Error ? e.message : ''
     toast.add({
       title: 'Eroare la procesare',
-      description: failure.message || statusText || errorText || 'Te rugam sa incerci din nou.',
+      description: failure.message || 'Te rugam sa incerci din nou.',
       color: 'error'
     })
     // Show the server's cart after a failure (e.g. a product just became

@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import { changePasswordPayloadSchema } from '~~/shared/schemas/auth'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const { currentPassword, newPassword } = await readBodyWithSchema(
     event,
     changePasswordPayloadSchema

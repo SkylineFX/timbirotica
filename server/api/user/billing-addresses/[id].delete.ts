@@ -1,13 +1,9 @@
 import { eq, and } from 'drizzle-orm'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const id = Number(getRouterParam(event, 'id'))
+  const session = await requireSignedIn(event)
+  const id = requireRouteId(event)
   const db = useDrizzle()
-
-  if (!id) {
-    throw createError({ statusCode: 400, message: 'Invalid address ID' })
-  }
 
   // Ensure address belongs to user
   const address = await db.query.billingAddresses.findFirst({
@@ -18,7 +14,7 @@ export default eventHandler(async (event) => {
   })
 
   if (!address) {
-    throw createError({ statusCode: 404, message: 'Address not found' })
+    throw createError({ statusCode: 404, message: 'Compania nu a fost gasita.' })
   }
 
   await db

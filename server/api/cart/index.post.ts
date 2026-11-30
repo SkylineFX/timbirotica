@@ -10,10 +10,7 @@ const addToCartSchema = z.object(
 )
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ status: 401, message: 'Unauthorized' })
-  }
+  const session = await requireSignedIn(event)
 
   const { productId, quantity } = await readBodyWithSchema(event, addToCartSchema)
   const userId = session.user.id

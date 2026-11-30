@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const db = useDrizzle()
 
   const user = await db.query.users.findFirst({
@@ -20,7 +20,7 @@ export default eventHandler(async (event) => {
   if (!user) {
     throw createError({
       statusCode: 404,
-      message: 'User not found'
+      message: 'Utilizatorul nu a fost gasit.'
     })
   }
 

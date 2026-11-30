@@ -14,12 +14,8 @@ const bodySchema = z
 // "Comanda din nou": puts the products of one of the customer's orders back into
 // their cart, in one request (server/utils/cartReorder.ts).
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const id = parseInt(getRouterParam(event, 'id') ?? '')
-
-  if (isNaN(id)) {
-    throw createError({ statusCode: 400, message: 'ID comanda invalid.' })
-  }
+  const session = await requireSignedIn(event)
+  const id = requireRouteId(event, 'ID comanda invalid.')
 
   const { replace } = await readBodyWithSchema(event, bodySchema)
   const db = useDrizzle()

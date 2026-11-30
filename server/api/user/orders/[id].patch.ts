@@ -1,12 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const id = parseInt(getRouterParam(event, 'id') ?? '')
-
-  if (isNaN(id)) {
-    throw createError({ statusCode: 400, message: 'ID comanda invalid.' })
-  }
+  const session = await requireSignedIn(event)
+  const id = requireRouteId(event, 'ID comanda invalid.')
 
   const db = useDrizzle()
 

@@ -41,8 +41,8 @@ async function generateUniqueOrderNumber(
 }
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const body = await readValidatedBody(event, orderPayloadSchema.parse)
+  const session = await requireSignedIn(event)
+  const body = await readBodyWithSchema(event, orderPayloadSchema)
   const db = useDrizzle()
 
   const userRecord = await db.query.users.findFirst({

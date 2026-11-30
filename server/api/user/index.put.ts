@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { profileSchema } from '~~/shared/schemas/auth'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const body = await readBodyWithSchema(event, profileSchema)
   const db = useDrizzle()
 
@@ -23,7 +23,7 @@ export default eventHandler(async (event) => {
     })
 
   if (!updatedUser) {
-    throw createError({ statusCode: 404, message: 'User not found' })
+    throw createError({ statusCode: 404, message: 'Utilizatorul nu a fost gasit.' })
   }
 
   await saveUserSession(event, {
