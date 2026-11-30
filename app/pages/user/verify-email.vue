@@ -102,7 +102,9 @@ async function resendVerification() {
         description: 'Conecteaza-te in cont si reincearca.',
         color: 'error'
       })
-      navigateTo('/user/login')
+      // Back here after signing in, where the button can send a new email. The
+      // link in this page's address no longer works, or the button wouldn't show.
+      navigateTo({ path: '/user/login', query: { redirect: route.fullPath } })
       return
     }
     const retryAfter = failure.data.retryAfter
