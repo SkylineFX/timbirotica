@@ -15,19 +15,12 @@ export default eventHandler(async (event) => {
   if (!address) {
     throw createError({ statusCode: 404, message: 'Adresa nu a fost gasita.' })
   }
+  await requireAcceptedPlace(db, body, address)
 
   const newIsDefaultShipping =
     body.isDefaultShipping !== undefined ? body.isDefaultShipping : address.isDefaultShipping
 
-  if (newIsDefaultShipping && !address.isDefaultShipping) {
-    await db
-      .update(tables.addresses)
-      .set({ isDefaultShipping: false })
-      .where(eq(tables.addresses.userId, session.user.id))
-  }
-
-  // Update address
-  const updatedAddress = await db
+  const update = db
     .update(tables.addresses)
     .set({
       firstName: body.firstName !== undefined ? body.firstName : address.firstName,
@@ -42,5 +35,20 @@ export default eventHandler(async (event) => {
     .where(eq(tables.addresses.id, id))
     .returning()
 
-  return updatedAddress[0]
+  // The old default is cleared in the same batch, so a failure can't leave the
+  // account without one.
+  const [updated] =
+    newIsDefaultShipping && !address.isDefaultShipping
+      ? (
+          await db.batch([
+            db
+              .update(tables.addresses)
+              .set({ isDefaultShipping: false })
+              .where(eq(tables.addresses.userId, session.user.id)),
+            update
+          ])
+        )[1]
+      : await update
+
+  return updated
 })

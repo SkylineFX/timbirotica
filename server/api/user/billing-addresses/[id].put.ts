@@ -18,18 +18,11 @@ export default eventHandler(async (event) => {
   if (!address) {
     throw createError({ statusCode: 404, message: 'Compania nu a fost gasita.' })
   }
+  await requireAcceptedPlace(db, body, address)
 
   const shouldBeDefault = body.isDefaultBilling ? true : false
 
-  // If this address is being set as default, remove default from others
-  if (shouldBeDefault && !address.isDefaultBilling) {
-    await db
-      .update(tables.billingAddresses)
-      .set({ isDefaultBilling: false })
-      .where(eq(tables.billingAddresses.userId, session.user.id))
-  }
-
-  const updated = await db
+  const update = db
     .update(tables.billingAddresses)
     .set({
       companyName: body.companyName,
@@ -49,5 +42,20 @@ export default eventHandler(async (event) => {
     )
     .returning()
 
-  return updated[0]
+  // The old default is cleared in the same batch, so a failure can't leave the
+  // account without one.
+  const [updated] =
+    shouldBeDefault && !address.isDefaultBilling
+      ? (
+          await db.batch([
+            db
+              .update(tables.billingAddresses)
+              .set({ isDefaultBilling: false })
+              .where(eq(tables.billingAddresses.userId, session.user.id)),
+            update
+          ])
+        )[1]
+      : await update
+
+  return updated
 })
