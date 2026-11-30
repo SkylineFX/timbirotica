@@ -14,9 +14,9 @@ export type TestDb = LibSQLDatabase<typeof schema> & { $client: Client }
 export const D1_MAX_BOUND_PARAMETERS = 100
 export const D1_MAX_LIKE_PATTERN_BYTES = 50
 
-// A quoted text or name, or a placeholder. Quoted parts are matched whole, so a
-// "?" inside one isn't counted.
-const SQL_PARTS = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\?/g
+// A quoted text or name, or a placeholder ("?" or "?2"). Quoted parts are
+// matched whole, so a "?" inside one isn't counted.
+const SQL_PARTS = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\?\d*/g
 
 /** Throws when D1 would refuse a statement that libsql accepts. */
 export function assertFitsD1(sqlText: string, args: readonly unknown[] = []): void {
@@ -26,9 +26,18 @@ export function assertFitsD1(sqlText: string, args: readonly unknown[] = []): vo
     )
   }
 
-  let placeholder = 0
+  let lastPosition = 0
   for (const { 0: part, index } of sqlText.matchAll(SQL_PARTS)) {
-    const value = part === '?' ? args[placeholder++] : part.startsWith("'") ? part.slice(1, -1) : ''
+    let value: unknown
+    if (part.startsWith('?')) {
+      // As in SQLite, a plain "?" comes after the highest position so far.
+      const position = part === '?' ? lastPosition + 1 : Number(part.slice(1))
+      lastPosition = Math.max(lastPosition, position)
+      value = args[position - 1]
+    } else if (part.startsWith("'")) {
+      // In SQL, '' inside a text is one apostrophe.
+      value = part.slice(1, -1).replaceAll("''", "'")
+    }
     const isPattern = /\b(?:like|glob)\s*$/i.test(sqlText.slice(0, index))
     if (!isPattern || typeof value !== 'string') continue
     const bytes = new TextEncoder().encode(value).length
