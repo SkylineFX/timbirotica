@@ -2,4 +2,4 @@
 # `git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub does this on its own).
 
 # style: format the whole repository with Prettier
-98849929543f4e2ae0665ad414c483fd600131b9
+bef7a5d989ddf214dd618c8fbe5b7588484788d6
