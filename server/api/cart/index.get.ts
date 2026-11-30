@@ -1,13 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    // If not logged in, return empty or handle via client-side local storage logic
-    // But this API is strictly for authenticated users.
-    throw createError({
-      status: 401,
-      message: 'Unauthorized'
-    })
-  }
+  const session = await requireSignedIn(event)
 
   const userId = session.user.id
   const db = useDrizzle()

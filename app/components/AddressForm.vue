@@ -108,7 +108,7 @@ async function submit(event: FormSubmitEvent<AddressForm>) {
   } catch (err) {
     toast.add({
       title: 'Eroare la salvarea adresei',
-      description: fetchFailure(err).message ?? (err instanceof Error ? err.message : undefined),
+      description: fetchFailure(err).message || 'Te rugam sa incerci din nou.',
       color: 'error'
     })
   } finally {

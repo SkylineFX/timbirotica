@@ -2,7 +2,7 @@ export default eventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')
 
   if (!slug) {
-    throw createError({ statusCode: 400, message: 'Missing slug' })
+    throw createError({ statusCode: 400, message: 'Produs invalid.' })
   }
 
   const product = await useDrizzle().query.products.findFirst({
@@ -16,7 +16,7 @@ export default eventHandler(async (event) => {
   if (!product) {
     throw createError({
       statusCode: 404,
-      statusMessage: 'Product not found'
+      message: 'Produsul nu a fost gasit.'
     })
   }
 

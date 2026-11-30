@@ -13,12 +13,9 @@ const bodySchema = z.object({
 export default eventHandler(async (event) => {
   await requireAdminSession(event)
 
-  const id = parseInt(getRouterParam(event, 'id') ?? '')
-  if (isNaN(id)) {
-    throw createError({ statusCode: 400, message: 'ID comanda invalid.' })
-  }
+  const id = requireRouteId(event, 'ID comanda invalid.')
 
-  const { status } = await readValidatedBody(event, bodySchema.parse)
+  const { status } = await readBodyWithSchema(event, bodySchema)
 
   const db = useDrizzle()
   const order = await db.query.orders.findFirst({

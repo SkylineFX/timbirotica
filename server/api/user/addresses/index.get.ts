@@ -1,7 +1,7 @@
 import { eq, desc } from 'drizzle-orm'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const db = useDrizzle()
 
   // Fetch addresses belonging to this authenticated user

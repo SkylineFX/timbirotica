@@ -26,7 +26,7 @@ describe('session-free API handlers', () => {
   it.each(handlerFiles)('%s does not use the session', (file) => {
     const source = readFileSync(join(apiDir, file.replace(/^\/api\//, '')), 'utf8')
     expect(source).not.toMatch(
-      /\b(get|require|set|replace|clear)UserSession\b|requireAdminSession|useSession\(/
+      /\b(get|require|set|replace|clear)UserSession\b|requireAdminSession|requireSignedIn|useSession\(/
     )
   })
 })

@@ -1,16 +1,12 @@
 import { z } from 'zod'
+import { productIdSchema } from '~~/shared/schemas/cart'
 
-const addToFavoritesSchema = z.object({
-  productId: z.number()
-})
+const addToFavoritesSchema = z.object({ productId: productIdSchema }, { error: 'Date invalide.' })
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ status: 401, message: 'Unauthorized' })
-  }
+  const session = await requireSignedIn(event)
 
-  const { productId } = await readValidatedBody(event, addToFavoritesSchema.parse)
+  const { productId } = await readBodyWithSchema(event, addToFavoritesSchema)
   const userId = session.user.id
   const db = useDrizzle()
 
@@ -22,7 +18,7 @@ export default defineEventHandler(async (event) => {
   // Both answers include the row's id: the client shows the favorite at once
   // under a temporary id and needs the real one to remove it later.
   if (existing) {
-    return { success: true, id: existing.id, message: 'Already in favorites' }
+    return { success: true, id: existing.id }
   }
 
   // Without this, an unknown product id fails the foreign key with a 500.

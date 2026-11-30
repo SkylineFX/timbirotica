@@ -1,7 +1,7 @@
 import { issueVerificationToken } from '../../utils/emailVerification'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireUserSession(event)
+  const session = await requireSignedIn(event)
   const db = useDrizzle()
 
   const user = await db.query.users.findFirst({

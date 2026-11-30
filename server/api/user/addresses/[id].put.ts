@@ -2,12 +2,9 @@ import { eq, and } from 'drizzle-orm'
 import { addressPayloadSchema } from '~~/shared/schemas/address'
 
 export default eventHandler(async (event) => {
-  const session = await requireUserSession(event)
-  const idParam = getRouterParam(event, 'id')
-  if (!idParam) throw createError({ statusCode: 400, message: 'Missing address ID' })
-
-  const id = parseInt(idParam, 10)
-  const body = await readValidatedBody(event, addressPayloadSchema.parse)
+  const session = await requireSignedIn(event)
+  const id = requireRouteId(event)
+  const body = await readBodyWithSchema(event, addressPayloadSchema)
   const db = useDrizzle()
 
   // Verify the address belongs to the user
@@ -16,7 +13,7 @@ export default eventHandler(async (event) => {
   })
 
   if (!address) {
-    throw createError({ statusCode: 404, message: 'Address not found' })
+    throw createError({ statusCode: 404, message: 'Adresa nu a fost gasita.' })
   }
 
   const newIsDefaultShipping =

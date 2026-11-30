@@ -3,10 +3,7 @@ import { parseCartLines } from '~~/shared/schemas/cart'
 import { buildProductLookups, buildCartMergeWrites } from '../../utils/cartMerge'
 
 export default defineEventHandler(async (event) => {
-  const session = await getUserSession(event)
-  if (!session.user?.id) {
-    throw createError({ status: 401, message: 'Unauthorized' })
-  }
+  const session = await requireSignedIn(event)
 
   // The guest cart comes from localStorage, so treat every line as untrusted:
   // drop lines with an invalid productId/quantity rather than failing the sync.

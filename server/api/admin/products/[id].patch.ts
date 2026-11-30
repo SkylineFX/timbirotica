@@ -4,10 +4,7 @@ import { adminProductUpdateSchema } from '~~/shared/schemas/product'
 export default eventHandler(async (event) => {
   await requireAdminSession(event)
 
-  const id = parseInt(getRouterParam(event, 'id') ?? '')
-  if (isNaN(id)) {
-    throw createError({ statusCode: 400, message: 'ID produs invalid.' })
-  }
+  const id = requireRouteId(event, 'ID produs invalid.')
 
   const body = await readBodyWithSchema(event, adminProductUpdateSchema)
 
