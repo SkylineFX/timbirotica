@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { buildEmailConfirmationWrites } from '../../utils/authTokenWrites'
 
 export default defineEventHandler(async (event) => {
   const { token } = await readBody(event)
@@ -29,14 +30,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  await db
-    .update(tables.users)
-    .set({ emailVerifiedAt: new Date() })
-    .where(eq(tables.users.id, record.userId))
-
-  await db
-    .delete(tables.emailVerificationTokens)
-    .where(eq(tables.emailVerificationTokens.userId, record.userId))
+  await db.batch(buildEmailConfirmationWrites(db, { userId: record.userId, now: new Date() }))
 
   return { verified: true }
 })
