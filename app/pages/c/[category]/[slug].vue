@@ -86,7 +86,7 @@ const breadcrumbs = computed(() => {
     { label: 'Acasa', to: '/' },
     {
       label: product.value.category?.name || 'Categorii',
-      to: `/c/${product.value.category?.slug}`
+      to: product.value.category ? `/c/${product.value.category.slug}` : '/c'
     },
     { label: product.value.name, to: route.path }
   ]

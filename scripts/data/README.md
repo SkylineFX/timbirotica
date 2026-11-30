@@ -54,6 +54,7 @@ npx tsx scripts/import-new-products.ts
 - **Auto-detects** the newest `details_*.json` file.
 - **Auto-moves** any staged images from `public/uploads/products_*` into `public/uploads/products/` (preserving higher-resolution existing files) and cleans up the empty staging folder.
 - Inserts new products (or backfills `images` onto existing products with `images = null`) into `.data/db/sqlite.db` using local `/uploads/products/...` paths.
+- **Leaves out products without a matching category** and lists them at the end. Add or rename the category in the database, then run the script again: it adds those products with their images, which are already in `public/uploads/products/`.
 
 ### Search index
 

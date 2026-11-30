@@ -82,7 +82,7 @@ const items = computed(() => response.value?.products?.slice(0, 10) || [])
     >
       <ProductCard
         :key="item.id"
-        :to="`/c/${item.category?.slug}/${item.slug}`"
+        :to="`/c/${item.category?.slug ?? 'toate'}/${item.slug}`"
         :product="item"
         class="w-full"
       />
