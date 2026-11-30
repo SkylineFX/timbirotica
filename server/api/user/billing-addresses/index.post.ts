@@ -5,6 +5,7 @@ export default eventHandler(async (event) => {
   const session = await requireSignedIn(event)
   const body = await readBodyWithSchema(event, billingAddressSchema)
   const db = useDrizzle()
+  await requireAcceptedPlace(db, body)
 
   // Find existing addresses to check if we should auto-default
   const existingAddresses = await db.query.billingAddresses.findMany({
@@ -14,14 +15,7 @@ export default eventHandler(async (event) => {
   const isFirstAddress = existingAddresses.length === 0
   const shouldBeDefault = isFirstAddress || body.isDefaultBilling ? true : false
 
-  if (shouldBeDefault && !isFirstAddress) {
-    await db
-      .update(tables.billingAddresses)
-      .set({ isDefaultBilling: false })
-      .where(eq(tables.billingAddresses.userId, session.user.id))
-  }
-
-  const nAddress = await db
+  const insert = db
     .insert(tables.billingAddresses)
     .values({
       userId: session.user.id,
@@ -40,5 +34,20 @@ export default eventHandler(async (event) => {
     })
     .returning()
 
-  return nAddress[0]
+  // The old default is cleared in the same batch, so a failure can't leave the
+  // account without one.
+  const [created] =
+    shouldBeDefault && !isFirstAddress
+      ? (
+          await db.batch([
+            db
+              .update(tables.billingAddresses)
+              .set({ isDefaultBilling: false })
+              .where(eq(tables.billingAddresses.userId, session.user.id)),
+            insert
+          ])
+        )[1]
+      : await insert
+
+  return created
 })

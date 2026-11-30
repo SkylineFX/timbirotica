@@ -5,6 +5,7 @@ export default eventHandler(async (event) => {
   const session = await requireSignedIn(event)
   const body = await readBodyWithSchema(event, addressPayloadSchema)
   const db = useDrizzle()
+  await requireAcceptedPlace(db, body)
 
   // Find existing addresses to check if we should auto-default
   const existingAddresses = await db.query.addresses.findMany({
@@ -14,14 +15,7 @@ export default eventHandler(async (event) => {
   const isFirstAddress = existingAddresses.length === 0
   const shouldBeDefault = isFirstAddress || body.isDefaultShipping ? true : false
 
-  if (shouldBeDefault && !isFirstAddress) {
-    await db
-      .update(tables.addresses)
-      .set({ isDefaultShipping: false })
-      .where(eq(tables.addresses.userId, session.user.id))
-  }
-
-  const nAddress = await db
+  const insert = db
     .insert(tables.addresses)
     .values({
       userId: session.user.id,
@@ -37,5 +31,20 @@ export default eventHandler(async (event) => {
     })
     .returning()
 
-  return nAddress[0]
+  // The old default is cleared in the same batch, so a failure can't leave the
+  // account without one.
+  const [created] =
+    shouldBeDefault && !isFirstAddress
+      ? (
+          await db.batch([
+            db
+              .update(tables.addresses)
+              .set({ isDefaultShipping: false })
+              .where(eq(tables.addresses.userId, session.user.id)),
+            insert
+          ])
+        )[1]
+      : await insert
+
+  return created
 })
