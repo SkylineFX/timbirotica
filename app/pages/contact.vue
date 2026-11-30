@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { z } from 'zod'
+import type { z } from 'zod'
+import { contactFormSchema } from '~~/shared/schemas/contact'
 import type { FormSubmitEvent } from '#ui/types'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
@@ -10,14 +11,7 @@ useSeoMeta({
   ogDescription: 'Contacteaza echipa Timbirotica. Vezi datele companiei si programul de suport.'
 })
 
-const schema = z.object({
-  name: z.string().min(2, 'Numele trebuie sa aiba cel putin 2 caractere'),
-  email: z.email('Adresa de email invalida'),
-  subject: z.string().min(5, 'Subiectul trebuie sa aiba cel putin 5 caractere'),
-  message: z.string().min(10, 'Mesajul trebuie sa aiba cel putin 10 caractere')
-})
-
-type Schema = z.output<typeof schema>
+type Schema = z.output<typeof contactFormSchema>
 
 const state = reactive({
   name: '',
@@ -91,7 +85,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
           </template>
 
           <UForm
-            :schema="schema"
+            :schema="contactFormSchema"
             :state="state"
             class="flex flex-1 flex-col space-y-6"
             @submit="onSubmit"

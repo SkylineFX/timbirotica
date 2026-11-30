@@ -1,25 +1,15 @@
-import { z } from 'zod'
 import bcrypt from 'bcryptjs'
-
-// Messages match the login form's own validation (app/pages/user/login.vue).
-const bodySchema = z.object(
-  {
-    email: z.email('Adresa de email nu este valida'),
-    password: z.string('Parola este obligatorie').min(1, 'Parola este obligatorie'),
-    remember: z.boolean().optional(),
-    turnstileToken: z
-      .string('Verificare lipsa. Reincarca pagina si incearca din nou.')
-      .min(1, 'Verificare lipsa. Reincarca pagina si incearca din nou.')
-  },
-  { error: 'Date invalide.' }
-)
+import { loginPayloadSchema } from '~~/shared/schemas/auth'
 
 // Pre-computed bcrypt hash used to equalize response time when the email
 // isn't found, preventing user enumeration via timing of login attempts.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10)
 
 export default defineEventHandler(async (event) => {
-  const { email, password, remember, turnstileToken } = await readBodyWithSchema(event, bodySchema)
+  const { email, password, remember, turnstileToken } = await readBodyWithSchema(
+    event,
+    loginPayloadSchema
+  )
 
   // Cloudflare Turnstile verification — rejects bots/credential-stuffing before DB or bcrypt work.
   const turnstile = await verifyTurnstileToken(turnstileToken, event)
@@ -36,7 +26,8 @@ export default defineEventHandler(async (event) => {
   if (!config.session.password) {
     throw createError({
       status: 500,
-      message: 'Missing NUXT_SESSION_PASSWORD environment variable'
+      message: 'Autentificarea nu este disponibila momentan. Incearca din nou mai tarziu.',
+      cause: new Error('Missing NUXT_SESSION_PASSWORD environment variable')
     })
   }
 

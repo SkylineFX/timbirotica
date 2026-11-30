@@ -1,12 +1,9 @@
 import { createHash } from 'node:crypto'
+import { verifyEmailPayloadSchema } from '~~/shared/schemas/auth'
 import { buildEmailConfirmationWrites } from '../../utils/authTokenWrites'
 
 export default defineEventHandler(async (event) => {
-  const { token } = await readBody(event)
-
-  if (!token || typeof token !== 'string') {
-    throw createError({ statusCode: 400, message: 'Token invalid.' })
-  }
+  const { token } = await readBodyWithSchema(event, verifyEmailPayloadSchema)
 
   const tokenHash = createHash('sha256').update(token).digest('hex')
   const db = useDrizzle()

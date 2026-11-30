@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import * as z from 'zod'
+import type { z } from 'zod'
+import { forgotPasswordFormSchema } from '~~/shared/schemas/auth'
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
@@ -19,11 +20,7 @@ const fields: AuthFormField[] = [
   }
 ]
 
-const schema = z.object({
-  email: z.email('Adresa de email nu este valida')
-})
-
-type Schema = z.output<typeof schema>
+type Schema = z.output<typeof forgotPasswordFormSchema>
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   try {
@@ -63,7 +60,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
       <template v-else>
         <UAuthForm
-          :schema="schema"
+          :schema="forgotPasswordFormSchema"
           title="Resetare parola"
           icon="i-lucide-lock-keyhole"
           :fields="fields"

@@ -15,6 +15,25 @@ describe('billingAddressSchema', () => {
     expect(billingAddressSchema.safeParse(validCompany).success).toBe(true)
   })
 
+  it('limits the length of every text', () => {
+    const accepts = (change: object) =>
+      billingAddressSchema.safeParse({ ...validCompany, ...change }).success
+    expect(accepts({ companyName: 'a'.repeat(200), bankName: 'a'.repeat(100) })).toBe(true)
+    for (const change of [
+      { companyName: 'a'.repeat(201) },
+      { bankName: 'a'.repeat(101) },
+      { street: 'a'.repeat(201) },
+      { county: 'a'.repeat(101) },
+      { city: 'a'.repeat(101) },
+      // Valid once the spaces are removed, but far too long as sent.
+      { cui: `12345678${' '.repeat(50)}` },
+      { iban: `RO49AAAA1B31007593840000${' '.repeat(50)}` },
+      { phone: `0721234567${' '.repeat(50)}` }
+    ]) {
+      expect(accepts(change)).toBe(false)
+    }
+  })
+
   it('requires a company name of at least 2 characters', () => {
     expect(billingAddressSchema.safeParse({ ...validCompany, companyName: 'A' }).success).toBe(
       false

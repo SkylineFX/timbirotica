@@ -43,6 +43,21 @@ describe('addressFormSchema', () => {
   it('requires a street of at least 5 characters', () => {
     expect(addressFormSchema.safeParse({ ...validForm, street: 'abcd' }).success).toBe(false)
   })
+
+  it('limits the length of every text', () => {
+    const accepts = (change: object) =>
+      addressFormSchema.safeParse({ ...validForm, ...change }).success
+    expect(accepts({ street: 'a'.repeat(200) })).toBe(true)
+    for (const change of [
+      { street: 'a'.repeat(201) },
+      { firstName: 'a'.repeat(101) },
+      { lastName: 'a'.repeat(101) },
+      { county: 'a'.repeat(101) },
+      { city: 'a'.repeat(101) }
+    ]) {
+      expect(accepts(change)).toBe(false)
+    }
+  })
 })
 
 describe('addressPayloadSchema', () => {
