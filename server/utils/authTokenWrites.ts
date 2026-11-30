@@ -14,10 +14,11 @@ const confirmedSince = (now: Date) =>
  * (the link was sent to that address, so whoever used it can read its mail)
  * and delete the account's reset and confirmation links.
  *
- * The password is saved only while the reset link still exists. When the same
- * link is submitted twice at once, both requests find it, but their batches run
- * one after the other: the second one saves nothing, and its first result has
- * no rows.
+ * Every write runs only while the reset link still exists, so the link's own
+ * row is deleted last. When the same link is submitted twice at once, both
+ * requests find it, but their batches run one after the other: the second one
+ * changes nothing, and its first result has no rows. The same happens when a
+ * new link replaced this one meanwhile, and the new link keeps working.
  */
 export function buildPasswordResetWrites(
   db: Db,
@@ -46,10 +47,12 @@ export function buildPasswordResetWrites(
       .set({ password: passwordHash, emailVerifiedAt: confirmedSince(now) })
       .where(and(eq(schema.users.id, userId), linkStillExists))
       .returning({ id: schema.users.id }),
-    db.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, userId)),
     db
       .delete(schema.emailVerificationTokens)
-      .where(eq(schema.emailVerificationTokens.userId, userId))
+      .where(and(eq(schema.emailVerificationTokens.userId, userId), linkStillExists)),
+    db
+      .delete(schema.passwordResetTokens)
+      .where(and(eq(schema.passwordResetTokens.userId, userId), linkStillExists))
   ] as const
 }
 
