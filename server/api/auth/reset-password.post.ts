@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import bcrypt from 'bcryptjs'
+import { buildPasswordResetWrites } from '../../utils/authTokenWrites'
 
 export default defineEventHandler(async (event) => {
   const { token, password } = await readBody(event)
@@ -40,13 +41,18 @@ export default defineEventHandler(async (event) => {
 
   const hashedPassword = await bcrypt.hash(password, 10)
 
-  await db
-    .update(tables.users)
-    .set({ password: hashedPassword })
-    .where(eq(tables.users.id, resetToken.userId))
-  await db
-    .delete(tables.passwordResetTokens)
-    .where(eq(tables.passwordResetTokens.id, resetToken.id))
+  const [savedUsers] = await db.batch(
+    buildPasswordResetWrites(db, {
+      userId: resetToken.userId,
+      tokenId: resetToken.id,
+      passwordHash: hashedPassword,
+      now: new Date()
+    })
+  )
+  // Another request used the same link first.
+  if (savedUsers.length === 0) {
+    throw createError({ statusCode: 400, statusMessage: 'Link invalid sau expirat.' })
+  }
 
   // The new password changes the stamp, which signs out every session of this
   // account. When the person is signed in to the same account on this device,

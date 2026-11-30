@@ -6,21 +6,19 @@ export async function issueVerificationToken(
   user: { id: number; email: string; firstName: string }
 ) {
   const db = useDrizzle()
-
-  await db
-    .delete(tables.emailVerificationTokens)
-    .where(eq(tables.emailVerificationTokens.userId, user.id))
-
   const rawToken = randomBytes(32).toString('hex')
   const tokenHash = createHash('sha256').update(rawToken).digest('hex')
   const now = Math.floor(Date.now() / 1000)
 
-  await db.insert(tables.emailVerificationTokens).values({
-    userId: user.id,
-    tokenHash,
-    expiresAt: now + 60 * 60 * 24,
-    createdAt: now
-  })
+  // One active link per account: the old one is deleted in the same batch.
+  await db.batch([
+    db
+      .delete(tables.emailVerificationTokens)
+      .where(eq(tables.emailVerificationTokens.userId, user.id)),
+    db
+      .insert(tables.emailVerificationTokens)
+      .values({ userId: user.id, tokenHash, expiresAt: now + 60 * 60 * 24, createdAt: now })
+  ])
 
   const verifyLink = `${siteOrigin(event)}/user/verify-email?token=${rawToken}`
 
