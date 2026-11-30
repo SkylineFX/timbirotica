@@ -37,7 +37,11 @@ const { data: userAddresses, refresh: refreshAddresses } =
 const { data: userBillingAddresses, refresh: refreshBillingAddresses } = await useFetch(
   '/api/user/billing-addresses'
 )
-const { data: verificationStatus, refresh: refreshVerification } = await useFetch<{
+const {
+  data: verificationStatus,
+  error: verificationError,
+  refresh: refreshVerification
+} = await useFetch<{
   verified: boolean
 }>('/api/auth/verification-status')
 
@@ -88,13 +92,38 @@ async function resendVerificationEmail() {
   }
 }
 
-const onVisibility = () => {
-  if (document.visibilityState === 'visible' && !isEmailVerified.value) {
-    refreshVerification()
-  }
+// The link is often opened on a phone while this page stays open on a
+// computer, so nothing here tells the page about it. Until the address is
+// confirmed, check every 10 seconds while the page is visible, and when the
+// customer comes back to it. The order button then unlocks by itself.
+const VERIFICATION_CHECK_MS = 10_000
+let verificationTimer: ReturnType<typeof setInterval> | null = null
+
+function checkVerification() {
+  if (isEmailVerified.value || document.visibilityState !== 'visible') return
+  // Signed out meanwhile: every check would fail.
+  if (verificationError.value?.statusCode === 401) return
+  // 'defer': a check that takes long isn't cancelled by the next one.
+  refreshVerification({ dedupe: 'defer' })
 }
-onMounted(() => document.addEventListener('visibilitychange', onVisibility))
-onUnmounted(() => document.removeEventListener('visibilitychange', onVisibility))
+
+function stopVerificationChecks() {
+  if (verificationTimer) clearInterval(verificationTimer)
+  verificationTimer = null
+  document.removeEventListener('visibilitychange', checkVerification)
+  window.removeEventListener('focus', checkVerification)
+}
+
+onMounted(() => {
+  if (isEmailVerified.value) return
+  verificationTimer = setInterval(checkVerification, VERIFICATION_CHECK_MS)
+  document.addEventListener('visibilitychange', checkVerification)
+  window.addEventListener('focus', checkVerification)
+})
+watch(isEmailVerified, (verified) => {
+  if (verified) stopVerificationChecks()
+})
+onUnmounted(stopVerificationChecks)
 
 const selectedAddressId = ref<number | null>(null)
 const selectedBillingId = ref<number | null>(null)
