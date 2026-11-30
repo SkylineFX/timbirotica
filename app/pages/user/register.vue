@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import * as z from 'zod'
+import type { z } from 'zod'
+import { registerFormSchema } from '~~/shared/schemas/auth'
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
 import { safeRedirectPath } from '~~/shared/utils/redirect'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
@@ -72,27 +73,7 @@ const providers = [
   }
 ]
 
-const schema = z
-  .object({
-    firstName: z.string('Prenumele este obligatoriu').min(2, 'Prenumele prea scurt'),
-    lastName: z.string('Numele este obligatoriu').min(2, 'Numele prea scurt'),
-    phone: z
-      .string('Numarul de telefon este obligatoriu')
-      .regex(/^0\d{3}\s?\d{3}\s?\d{3}$/, 'Numar de telefon invalid'),
-    email: z.email('Adresa de email nu este valida'),
-    password: z
-      .string('Parola este obligatorie')
-      .min(8, 'Parola trebuie sa aiba cel putin 8 caractere')
-      .regex(/[A-Z]/, 'Parola trebuie sa contina cel putin o litera mare')
-      .regex(/[0-9]/, 'Parola trebuie sa contina cel putin o cifra'),
-    passwordConfirm: z.string('Confirmarea parolei este obligatorie')
-  })
-  .refine((data) => data.password === data.passwordConfirm, {
-    message: 'Parolele nu sunt identice',
-    path: ['passwordConfirm']
-  })
-
-type Schema = z.output<typeof schema>
+type Schema = z.output<typeof registerFormSchema>
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   try {
@@ -130,7 +111,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   <div class="flex flex-col items-center justify-center gap-4 p-4">
     <UPageCard class="w-full max-w-md">
       <UAuthForm
-        :schema="schema"
+        :schema="registerFormSchema"
         title="Inregistrare"
         description="Introduceti datele dumneavoastra pentru a va putea crea contul."
         icon="i-lucide-user"

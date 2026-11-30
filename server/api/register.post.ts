@@ -1,33 +1,12 @@
-import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import * as Sentry from '@sentry/nuxt'
+import { registerPayloadSchema } from '~~/shared/schemas/auth'
 import { issueVerificationToken } from '../utils/emailVerification'
-
-// Messages match the registration form's own validation (app/pages/user/register.vue).
-const registerSchema = z.object(
-  {
-    email: z.email('Adresa de email nu este valida'),
-    password: z
-      .string('Parola este obligatorie')
-      .min(8, 'Parola trebuie sa aiba cel putin 8 caractere')
-      .regex(/[A-Z]/, 'Parola trebuie sa contina cel putin o litera mare')
-      .regex(/[0-9]/, 'Parola trebuie sa contina cel putin o cifra'),
-    firstName: z.string('Prenumele este obligatoriu').min(2, 'Prenumele prea scurt'),
-    lastName: z.string('Numele este obligatoriu').min(2, 'Numele prea scurt'),
-    phone: z
-      .string('Numarul de telefon este obligatoriu')
-      .regex(/^0\d{9}$/, 'Numar de telefon invalid'),
-    turnstileToken: z
-      .string('Verificare lipsa. Reincarca pagina si incearca din nou.')
-      .min(1, 'Verificare lipsa. Reincarca pagina si incearca din nou.')
-  },
-  { error: 'Date invalide.' }
-)
 
 export default defineEventHandler(async (event) => {
   const { email, password, firstName, lastName, phone, turnstileToken } = await readBodyWithSchema(
     event,
-    registerSchema
+    registerPayloadSchema
   )
 
   // Cloudflare Turnstile verification — rejects bots/abuse before any DB work.
@@ -39,8 +18,6 @@ export default defineEventHandler(async (event) => {
     })
   }
   const normalizedEmail = email.trim().toLowerCase()
-  const trimmedFirstName = firstName.trim()
-  const trimmedLastName = lastName.trim()
   const db = useDrizzle()
 
   const existingUser = await db.query.users.findFirst({
@@ -63,8 +40,8 @@ export default defineEventHandler(async (event) => {
       .values({
         email: normalizedEmail,
         password: hashedPassword,
-        firstName: trimmedFirstName,
-        lastName: trimmedLastName,
+        firstName,
+        lastName,
         phone,
         createdAt: new Date()
       })

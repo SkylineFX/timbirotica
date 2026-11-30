@@ -1,17 +1,12 @@
 import * as Sentry from '@sentry/nuxt'
+import { forgotPasswordPayloadSchema } from '~~/shared/schemas/auth'
 
 export default defineEventHandler(async (event) => {
-  const { email, turnstileToken } = await readBody(event)
+  const { email, turnstileToken } = await readBodyWithSchema(event, forgotPasswordPayloadSchema)
 
   // Cloudflare Turnstile verification — rejects bots before any DB work.
   // It's safe to error loudly here (unlike the email-existence check below):
   // the rejection reveals nothing about whether the email is registered.
-  if (!turnstileToken || typeof turnstileToken !== 'string') {
-    throw createError({
-      statusCode: 400,
-      message: 'Verificare lipsa. Reincarca pagina si incearca din nou.'
-    })
-  }
   const turnstile = await verifyTurnstileToken(turnstileToken, event)
   if (!turnstile.success) {
     throw createError({
@@ -25,8 +20,6 @@ export default defineEventHandler(async (event) => {
     message:
       'Daca adresa de email exista in sistemul nostru, vei primi un link de resetare in cateva minute.'
   }
-
-  if (!email || typeof email !== 'string') return genericResponse
 
   const db = useDrizzle()
   const user = await db

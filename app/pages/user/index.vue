@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { vMaska } from 'maska/vue'
+import { newPasswordSchema, profileSchema } from '~~/shared/schemas/auth'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
 definePageMeta({
@@ -41,34 +42,19 @@ const fullName = computed(() =>
 
 async function saveProfile() {
   if (!isDirty.value) return
-  const firstName = form.value.firstName.trim()
-  const lastName = form.value.lastName.trim()
-  if (firstName.length < 2) {
-    toast.add({
-      title: 'Prenume prea scurt',
-      description: 'Prenumele trebuie sa aiba cel putin 2 caractere',
-      color: 'error'
-    })
-    return
-  }
-  if (lastName.length < 2) {
-    toast.add({
-      title: 'Nume prea scurt',
-      description: 'Numele trebuie sa aiba cel putin 2 caractere',
-      color: 'error'
-    })
-    return
-  }
-  const phone = form.value.phone.replace(/\s+/g, '')
-  if (phone && !/^0\d{9}$/.test(phone)) {
-    toast.add({ title: 'Numar de telefon invalid', color: 'error' })
+  const profile = profileSchema.safeParse({
+    ...form.value,
+    phone: form.value.phone.replace(/\s+/g, '')
+  })
+  if (!profile.success) {
+    toast.add({ title: profile.error.issues[0]?.message ?? 'Date invalide.', color: 'error' })
     return
   }
   isLoading.value = true
   try {
     await $fetch('/api/user', {
       method: 'PUT',
-      body: { firstName, lastName, phone }
+      body: profile.data
     })
     await refreshProfile()
     await refreshSession()
@@ -132,16 +118,9 @@ async function savePassword() {
     passwordError.value = 'Introdu parola curenta.'
     return
   }
-  if (passwordForm.value.newPassword.length < 8) {
-    passwordError.value = 'Parola noua trebuie sa aiba cel putin 8 caractere.'
-    return
-  }
-  if (!/[A-Z]/.test(passwordForm.value.newPassword)) {
-    passwordError.value = 'Parola noua trebuie sa contina cel putin o litera mare.'
-    return
-  }
-  if (!/[0-9]/.test(passwordForm.value.newPassword)) {
-    passwordError.value = 'Parola noua trebuie sa contina cel putin o cifra.'
+  const newPassword = newPasswordSchema.safeParse(passwordForm.value.newPassword)
+  if (!newPassword.success) {
+    passwordError.value = newPassword.error.issues[0]?.message ?? 'Parola noua este invalida.'
     return
   }
   if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {

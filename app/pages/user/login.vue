@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import * as z from 'zod'
+import type { z } from 'zod'
+import { loginFormSchema } from '~~/shared/schemas/auth'
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
 import { safeRedirectPath } from '~~/shared/utils/redirect'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
@@ -78,13 +79,7 @@ const providers = [
   }
 ]
 
-const schema = z.object({
-  email: z.email('Adresa de email nu este valida'),
-  password: z.string('Parola este obligatorie').min(1, 'Parola este obligatorie'),
-  remember: z.boolean().optional()
-})
-
-type Schema = z.output<typeof schema>
+type Schema = z.output<typeof loginFormSchema>
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   try {
@@ -112,7 +107,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   <div class="flex flex-col items-center justify-center gap-4 p-4">
     <UPageCard class="w-full max-w-md">
       <UAuthForm
-        :schema="schema"
+        :schema="loginFormSchema"
         title="Autentificare"
         icon="i-lucide-user"
         :fields="fields"

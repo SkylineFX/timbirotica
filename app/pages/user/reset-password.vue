@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import * as z from 'zod'
+import type { z } from 'zod'
+import { resetPasswordFormSchema } from '~~/shared/schemas/auth'
 import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
@@ -33,21 +34,7 @@ const fields: AuthFormField[] = [
   }
 ]
 
-const schema = z
-  .object({
-    password: z
-      .string('Parola este obligatorie')
-      .min(8, 'Parola trebuie sa aiba cel putin 8 caractere')
-      .regex(/[A-Z]/, 'Parola trebuie sa contina cel putin o litera mare')
-      .regex(/[0-9]/, 'Parola trebuie sa contina cel putin o cifra'),
-    confirmPassword: z.string('Confirmarea parolei este obligatorie')
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Parolele nu coincid',
-    path: ['confirmPassword']
-  })
-
-type Schema = z.output<typeof schema>
+type Schema = z.output<typeof resetPasswordFormSchema>
 
 const tokenInvalid = ref(false)
 
@@ -105,7 +92,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
       <template v-else>
         <UAuthForm
-          :schema="schema"
+          :schema="resetPasswordFormSchema"
           title="Parola noua"
           icon="i-lucide-lock-keyhole"
           :fields="fields"

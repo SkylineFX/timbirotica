@@ -1,18 +1,9 @@
 import { eq } from 'drizzle-orm'
-import { z } from 'zod'
-
-const bodySchema = z.object({
-  firstName: z.string().min(2, 'Prenumele trebuie sa aiba cel putin 2 caractere'),
-  lastName: z.string().min(2, 'Numele trebuie sa aiba cel putin 2 caractere'),
-  phone: z
-    .string()
-    .regex(/^0\d{9}$/, 'Numar de telefon invalid')
-    .or(z.literal(''))
-})
+import { profileSchema } from '~~/shared/schemas/auth'
 
 export default eventHandler(async (event) => {
   const session = await requireUserSession(event)
-  const body = await readBodyWithSchema(event, bodySchema)
+  const body = await readBodyWithSchema(event, profileSchema)
   const db = useDrizzle()
 
   const [updatedUser] = await db
