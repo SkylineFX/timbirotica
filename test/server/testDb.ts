@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { createClient, type Client } from '@libsql/client'
+import { createClient, type Client, type InStatement } from '@libsql/client'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { sql } from 'drizzle-orm'
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/api'
@@ -8,9 +8,64 @@ import { splitIntoChunks } from '~~/shared/utils/chunk'
 
 export type TestDb = LibSQLDatabase<typeof schema> & { $client: Client }
 
-// libsql accepts far more bound parameters than D1, so a query that is too big
-// for production still runs in these tests. Check the limit on the SQL instead.
+// libsql accepts far more than D1 does, so a query too big for production would
+// still run in these tests. The test database checks both limits on every
+// statement it runs, seeds included, and fails with a "D1 limit" error.
 export const D1_MAX_BOUND_PARAMETERS = 100
+export const D1_MAX_LIKE_PATTERN_BYTES = 50
+
+// A quoted text or name, or a placeholder. Quoted parts are matched whole, so a
+// "?" inside one isn't counted.
+const SQL_PARTS = /'(?:[^']|'')*'|"(?:[^"]|"")*"|`(?:[^`]|``)*`|\?/g
+
+/** Throws when D1 would refuse a statement that libsql accepts. */
+export function assertFitsD1(sqlText: string, args: readonly unknown[] = []): void {
+  if (args.length > D1_MAX_BOUND_PARAMETERS) {
+    throw new Error(
+      `D1 limit: ${args.length} bound parameters, at most ${D1_MAX_BOUND_PARAMETERS}: ${sqlText.slice(0, 200)}`
+    )
+  }
+
+  let placeholder = 0
+  for (const { 0: part, index } of sqlText.matchAll(SQL_PARTS)) {
+    const value = part === '?' ? args[placeholder++] : part.startsWith("'") ? part.slice(1, -1) : ''
+    const isPattern = /\b(?:like|glob)\s*$/i.test(sqlText.slice(0, index))
+    if (!isPattern || typeof value !== 'string') continue
+    const bytes = new TextEncoder().encode(value).length
+    if (bytes > D1_MAX_LIKE_PATTERN_BYTES) {
+      throw new Error(
+        `D1 limit: a LIKE or GLOB pattern of ${bytes} bytes, at most ${D1_MAX_LIKE_PATTERN_BYTES}: ${value}`
+      )
+    }
+  }
+}
+
+function assertStatementFitsD1(statement: InStatement | [string, unknown?], extraArgs?: unknown) {
+  const [text, args] = Array.isArray(statement)
+    ? statement
+    : typeof statement === 'string'
+      ? [statement, extraArgs]
+      : [statement.sql, statement.args]
+  assertFitsD1(text, Array.isArray(args) ? args : Object.values(args ?? {}))
+}
+
+/** An in-memory client that checks every statement against D1's limits. */
+function createCheckedClient(): Client {
+  const client = createClient({ url: ':memory:' })
+  const execute = client.execute.bind(client) as unknown as (
+    ...params: unknown[]
+  ) => ReturnType<Client['execute']>
+  const batch = client.batch.bind(client)
+  client.execute = (async (statement: InStatement, args?: unknown) => {
+    assertStatementFitsD1(statement, args)
+    return execute(statement, args)
+  }) as unknown as Client['execute']
+  client.batch = async (statements, mode) => {
+    for (const statement of statements) assertStatementFitsD1(statement)
+    return batch(statements, mode)
+  }
+  return client
+}
 
 export const boundParameterCount = (query: unknown): number =>
   (query as { toSQL(): { params: unknown[] } }).toSQL().params.length
@@ -19,7 +74,7 @@ let createStatements: Promise<string[]> | undefined
 
 /**
  * A fresh in-memory SQLite database built from server/db/schema.ts, with
- * foreign keys on as in D1.
+ * foreign keys on as in D1 and D1's limits checked on every statement.
  */
 export async function createTestDb(): Promise<TestDb> {
   createStatements ??= (async () =>
@@ -28,7 +83,7 @@ export async function createTestDb(): Promise<TestDb> {
       await generateSQLiteDrizzleJson(schema)
     ))()
 
-  const db = drizzle(createClient({ url: ':memory:' }), { schema })
+  const db = drizzle(createCheckedClient(), { schema })
   await db.run(sql`PRAGMA foreign_keys = ON`)
   for (const statement of await createStatements) {
     await db.run(sql.raw(statement))
@@ -64,7 +119,8 @@ export async function seedUserCartAndProducts(db: TestDb, productCount: number):
     price: 9.99,
     createdAt: now
   }))
-  for (const chunk of splitIntoChunks(products, 50)) {
+  // 7 parameters per product: 10 of them fit D1's limit.
+  for (const chunk of splitIntoChunks(products, 10)) {
     await db.insert(schema.products).values(chunk)
   }
   await db

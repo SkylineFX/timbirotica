@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { count, eq } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
+import { splitIntoChunks } from '~~/shared/utils/chunk'
 import {
   buildOrderWrites,
   ORDER_ITEMS_PER_INSERT,
@@ -39,13 +40,15 @@ const rowCount = async (
 beforeEach(async () => {
   db = await createTestDb()
   await seedUserCartAndProducts(db, PRODUCT_COUNT)
-  await db.insert(schema.cartItems).values(
-    Array.from({ length: PRODUCT_COUNT }, (_, i) => ({
-      cartId: TEST_CART_ID,
-      productId: i + 1,
-      quantity: 2
-    }))
-  )
+  const cartLines = Array.from({ length: PRODUCT_COUNT }, (_, i) => ({
+    cartId: TEST_CART_ID,
+    productId: i + 1,
+    quantity: 2
+  }))
+  // 3 parameters per line: 30 of them fit D1's limit.
+  for (const chunk of splitIntoChunks(cartLines, 30)) {
+    await db.insert(schema.cartItems).values(chunk)
+  }
 })
 
 describe('buildOrderWrites', () => {
