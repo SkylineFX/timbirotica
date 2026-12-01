@@ -79,18 +79,8 @@ export default eventHandler(async (event) => {
     })
   }
 
-  // 1. Fetch the user's cart holding the products. Only the product columns the
-  //    order needs: a large cart would otherwise read every long description.
-  const cart = await db.query.carts.findFirst({
-    where: eq(tables.carts.userId, session.user.id),
-    with: {
-      items: {
-        with: {
-          product: { columns: { name: true, price: true, stock: true } }
-        }
-      }
-    }
-  })
+  // 1. Fetch the user's cart holding the products.
+  const cart = await findCartToOrder(db, session.user.id)
 
   if (!cart || !cart.items || cart.items.length === 0) {
     throw createError({ statusCode: 400, message: 'Cosul de cumparaturi este gol.' })
