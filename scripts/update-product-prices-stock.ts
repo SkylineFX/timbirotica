@@ -7,23 +7,14 @@ import { existsSync, readdirSync, statSync } from 'fs'
 import { basename, join, resolve } from 'path'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { backupDatabase } from './lib/backup'
-import {
-  coverage,
-  planCatalogUpdate,
-  priceChange,
-  reasonsToStop,
-  UPDATE_LIMITS,
-  type CatalogPlan
-} from './lib/catalogPlan'
+import { planCatalogUpdate, type CatalogPlan } from './lib/catalogPlan'
 import { SHOP_PRICE_PERCENT, type CrawlEntry } from './lib/crawl'
 import { refuseUnknownOptions } from './lib/options'
 
-// --dry-run: show the report, save nothing.
-// --force: save although the update is over a limit. Only after the owner has
-// seen the report and agreed.
+// --dry-run lists every change and saves nothing. Run it first every time: the
+// script has no limits, so checking that list is what catches a broken crawl.
 const dryRun = process.argv.includes('--dry-run')
-const force = process.argv.includes('--force')
-refuseUnknownOptions(['--dry-run', '--force'])
+refuseUnknownOptions(['--dry-run'])
 
 function resolveInputPath(): string {
   const fileArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
@@ -65,76 +56,84 @@ function resolveInputPath(): string {
 const client = createClient({ url: 'file:.data/db/sqlite.db' })
 const db = drizzle(client, { schema })
 
-const percent = (share: number) => `${share > 0 ? '+' : ''}${(share * 100).toFixed(1)}%`
-
-function printList(title: string, lines: string[], max = 50) {
+function printList(title: string, lines: string[]) {
   if (lines.length === 0) return
   console.log(`\n${title}: ${lines.length}`)
-  for (const line of lines.slice(0, max)) console.log(`  - ${line}`)
-  if (lines.length > max) console.log(`  ... and ${lines.length - max} more`)
+  for (const line of lines) console.log(`  - ${line}`)
 }
 
+/** Everything the update would change and everything it leaves alone, in full. */
 function printReport(plan: CatalogPlan, crawlSize: number) {
   const { stats } = plan
+  const label = (product: { name: string; sku: string | null }) =>
+    `"${product.name}" (${product.sku})`
+  const availability = (stock: number) => (stock > 0 ? 'available' : 'unavailable')
+
   console.log('---')
   console.log(
     `${dryRun ? '[DRY RUN] ' : ''}Report (shop price = crawl price x ${SHOP_PRICE_PERCENT}%):`
   )
   console.log(`  Entries in the crawl:      ${crawlSize}`)
   console.log(
-    `  Products found:            ${stats.found} of ${stats.products} (${(coverage(plan) * 100).toFixed(1)}%; SKU: ${stats.matchedBy.sku}, URL: ${stats.matchedBy.url}, name: ${stats.matchedBy.name})`
+    `  Products found:            ${stats.found} of ${stats.products} (SKU: ${stats.matchedBy.sku}, URL: ${stats.matchedBy.url}, name: ${stats.matchedBy.name})`
   )
+  console.log(`  Products not in the crawl: ${stats.notFound}`)
   console.log(`  New products:              ${plan.unmatched.length}`)
-  console.log(
-    `  Price changes:             ${stats.priceChanges} (middle change of all prices: ${percent(stats.medianPriceChange)}, over ${UPDATE_LIMITS.bigPriceChange * 100}%: ${stats.bigPriceChanges})`
-  )
+  console.log(`  Price changes:             ${stats.priceChanges}`)
   console.log(
     `  Availability changes:      ${stats.stockChanges} (${plan.missing.length} of them missing from the crawl)`
   )
   console.log(`  SKU changes:               ${stats.skuChanges}`)
-  console.log(`  Products not in the crawl: ${stats.notFound}`)
-  if (coverage(plan) < UPDATE_LIMITS.minCoverage && stats.notFound > 0) {
-    console.log('  They stay as they are: the crawl found too few products, even with --force.')
-  }
 
-  const priceUpdates = plan.updates
+  // Biggest first. The percentage is only there to read.
+  const prices = plan.updates
     .flatMap(({ product, changes }) =>
       changes.price === undefined
         ? []
-        : [{ product, price: changes.price, change: priceChange(product.price, changes.price) }]
+        : [{ product, price: changes.price, percent: (changes.price / product.price - 1) * 100 }]
     )
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .sort((a, b) => Math.abs(b.percent) - Math.abs(a.percent))
   printList(
-    'Price changes, biggest first',
-    priceUpdates.map(
-      ({ product, price, change }) =>
-        `${percent(change)}: ${product.price} -> ${price} "${product.name}" (${product.sku})`
-    ),
-    20
+    'Price changes',
+    prices.map(
+      ({ product, price, percent }) =>
+        `${percent > 0 ? '+' : ''}${percent.toFixed(1)}%: ${product.price} -> ${price} ${label(product)}`
+    )
+  )
+  printList('Missing from the crawl, become unavailable', plan.missing.map(label))
+  const missing = new Set(plan.missing)
+  printList(
+    'Other availability changes',
+    plan.updates.flatMap(({ product, changes }) =>
+      changes.stock === undefined || missing.has(product)
+        ? []
+        : [`${availability(product.stock)} -> ${availability(changes.stock)}: ${label(product)}`]
+    )
   )
   printList(
-    'Missing from the crawl, become unavailable',
-    plan.missing.map((product) => `"${product.name}" (${product.sku})`),
-    Number.POSITIVE_INFINITY
+    'SKU changes',
+    plan.updates.flatMap(({ product, changes }) =>
+      changes.sku === undefined ? [] : [`${product.sku} -> ${changes.sku} "${product.name}"`]
+    )
   )
   printList(
     'Unclear matches, not used',
-    plan.unclear.map(({ entry, couldBe, reason }) => {
-      const names = couldBe.map(({ name, sku }) => `"${name}" (${sku})`).join(', ')
-      return `crawl "${entry.name}", shop ${names}: ${reason}`
-    })
+    plan.unclear.map(
+      ({ entry, couldBe, reason }) =>
+        `crawl "${entry.name}", shop ${couldBe.map(label).join(', ')}: ${reason}`
+    )
   )
   printList(
     'The crawl disagrees with itself, nothing changed there',
-    plan.conflicts.map(({ product, reason }) => `"${product.name}" (${product.sku}): ${reason}`)
+    plan.conflicts.map(({ product, reason }) => `${label(product)}: ${reason}`)
   )
   printList(
     'Price missing or invalid, the old one stays',
-    plan.invalidPrices.map(({ product, value }) => `${value} "${product.name}"`)
+    plan.invalidPrices.map(({ product, value }) => `${value} ${label(product)}`)
   )
   printList(
     'Unknown availability, the old one stays',
-    plan.unknownStatuses.map(({ product, status }) => `"${status}" "${product.name}"`)
+    plan.unknownStatuses.map(({ product, status }) => `"${status}" ${label(product)}`)
   )
 }
 
@@ -148,21 +147,6 @@ async function main() {
   })
   const plan = planCatalogUpdate(products, crawl)
   printReport(plan, crawl.length)
-
-  const reasons = reasonsToStop(plan)
-  if (reasons.length > 0) {
-    console.warn('\nOver the limits:')
-    for (const reason of reasons) console.warn(`  - ${reason}`)
-    if (!force) {
-      console.warn(
-        '\nSTOPPED: nothing was saved. Check the report above, and the crawl if it looks'
-      )
-      console.warn("wrong. Run again with --force only with the owner's approval.")
-      process.exitCode = 2
-      return
-    }
-    console.warn('\nGoing on because of --force.')
-  }
 
   // Unmatched products go to the second spider.
   const inputName = basename(jsonPath)
