@@ -15,6 +15,13 @@
       "when": 1796143749976,
       "tag": "0001_cart_items_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796143812895,
+      "tag": "0002_favorites_unique",
+      "breakpoints": true
     }
   ]
 }
