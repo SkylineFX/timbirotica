@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `favorites_user_id_product_id_unique` ON `favorites` (`user_id`,`product_id`);

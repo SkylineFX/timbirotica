@@ -153,7 +153,11 @@ export const favorites = sqliteTable(
       .notNull(),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
   },
-  (t) => [index('favorites_user_id_idx').on(t.userId)]
+  (t) => [
+    index('favorites_user_id_idx').on(t.userId),
+    // Each product once per user. Saving a favorite (saveFavorite) relies on it.
+    uniqueIndex('favorites_user_id_product_id_unique').on(t.userId, t.productId)
+  ]
 )
 
 export const favoritesRelations = relations(favorites, ({ one }) => ({
