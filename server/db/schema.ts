@@ -3,6 +3,7 @@ import {
   text,
   integer,
   index,
+  uniqueIndex,
   type AnySQLiteColumn,
   real
 } from 'drizzle-orm/sqlite-core'
@@ -114,7 +115,11 @@ export const cartItems = sqliteTable(
       .notNull(),
     quantity: integer().notNull().default(1)
   },
-  (t) => [index('cart_items_cart_id_idx').on(t.cartId)]
+  (t) => [
+    index('cart_items_cart_id_idx').on(t.cartId),
+    // One line per product. Adding to the cart (buildCartAdds) relies on it.
+    uniqueIndex('cart_items_cart_id_product_id_unique').on(t.cartId, t.productId)
+  ]
 )
 
 export const cartsRelations = relations(carts, ({ one, many }) => ({

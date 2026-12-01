@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { cartQuantitySchema, productIdSchema, CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+import { cartQuantitySchema, productIdSchema } from '~~/shared/schemas/cart'
 
 const addToCartSchema = z.object(
   {
@@ -30,29 +30,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  // 1. Get or Create Cart
-  const cart = await getOrCreateCart(userId)
-
-  // 2. Check if item exists in cart
-  const existingItem = await db.query.cartItems.findFirst({
-    where: and(eq(tables.cartItems.cartId, cart.id), eq(tables.cartItems.productId, productId))
-  })
-
-  if (existingItem) {
-    // Update quantity
-    // Cap so repeated adds can't push the line past the allowed maximum.
-    await db
-      .update(tables.cartItems)
-      .set({ quantity: Math.min(existingItem.quantity + quantity, CART_MAX_QUANTITY) })
-      .where(eq(tables.cartItems.id, existingItem.id))
-  } else {
-    // Insert new item
-    await db.insert(tables.cartItems).values({
-      cartId: cart.id,
-      productId,
-      quantity
-    })
-  }
+  const { id: cartId } = await getOrCreateCart(userId)
+  await addCartLines(db, { cartId, lines: [{ productId, quantity }] })
 
   return { success: true }
 })

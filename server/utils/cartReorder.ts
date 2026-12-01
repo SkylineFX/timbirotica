@@ -2,9 +2,9 @@ import { eq, inArray } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
-import { mergeCartItems, type CartLine } from '~~/shared/utils/cart'
+import type { CartLine } from '~~/shared/utils/cart'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
-import { PRODUCT_IDS_PER_LOOKUP, buildCartMergeWrites } from './cartMerge'
+import { PRODUCT_IDS_PER_LOOKUP, buildCartAdds } from './cartMerge'
 
 // "Comanda din nou" puts the lines of a past order back into the cart in one
 // request, whatever the size of the order: one product lookup batch and one
@@ -30,14 +30,17 @@ export function planReorder(
   products: readonly { id: number; name: string; stock: number }[]
 ): { available: CartLine[]; skipped: string[] } {
   const productById = new Map(products.map((p) => [p.id, p]))
-  const availableLines: CartLine[] = []
+  const quantities = new Map<number, number>()
   const skipped = new Set<string>()
-  for (const line of lines) {
-    const product = productById.get(line.productId)
-    if (product && product.stock > 0) availableLines.push(line)
-    else skipped.add(product?.name ?? `Produsul #${line.productId}`)
+  for (const { productId, quantity } of lines) {
+    const product = productById.get(productId)
+    if (product && product.stock > 0) {
+      quantities.set(productId, (quantities.get(productId) ?? 0) + quantity)
+    } else {
+      skipped.add(product?.name ?? `Produsul #${productId}`)
+    }
   }
-  const available = mergeCartItems([], availableLines)
+  const available = [...quantities].map(([productId, quantity]) => ({ productId, quantity }))
   return { available, skipped: [...skipped] }
 }
 
@@ -64,29 +67,9 @@ export async function reorderIntoCart(
   const { available, skipped } = planReorder(lines, products)
   if (available.length === 0) return { added: 0, skipped }
 
-  const existingItems = replace
-    ? []
-    : await db
-        .select({
-          id: schema.cartItems.id,
-          productId: schema.cartItems.productId,
-          quantity: schema.cartItems.quantity
-        })
-        .from(schema.cartItems)
-        .where(eq(schema.cartItems.cartId, cartId))
-
   const writes: BatchItem<'sqlite'>[] = []
   if (replace) writes.push(db.delete(schema.cartItems).where(eq(schema.cartItems.cartId, cartId)))
-  writes.push(
-    ...buildCartMergeWrites(db, {
-      cartId,
-      merged: mergeCartItems(
-        existingItems.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        available
-      ),
-      existingItems
-    })
-  )
+  writes.push(...buildCartAdds(db, { cartId, lines: available }))
   const [firstWrite, ...moreWrites] = writes
   await db.batch([firstWrite!, ...moreWrites])
 

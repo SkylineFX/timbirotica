@@ -57,9 +57,10 @@ let quantityUpdates: LatestWinsSender<number> | null = null
 // Shopify's themes wait 300 ms; Baymard suggests 200-300 ms for a stepper.
 const QUANTITY_SEND_DELAY_MS = 300
 
-// Adds to the cart, run one at a time. The server reads the cart line and then
-// writes it, so two adds at once could insert the product twice or lose one of
-// them. Each button also ignores clicks until its own add resolves (a double
+// Adds to the cart, run one at a time. The server counts adds that come at the
+// same moment, but each add here also sends waiting quantity changes first and
+// reads the cart back after, so with two at once an older read could land last.
+// Each button also ignores clicks until its own add resolves (a double
 // click adds once, see ADD_MIN_BUSY_MS); the queue covers adds from different
 // buttons, such as two product cards. Shared by every useCart() caller in this
 // browser.

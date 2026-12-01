@@ -1,6 +1,4 @@
-import { mergeCartItems } from '~~/shared/utils/cart'
 import { parseCartLines } from '~~/shared/schemas/cart'
-import { buildProductLookups, buildCartMergeWrites } from '../../utils/cartMerge'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSignedIn(event)
@@ -25,29 +23,10 @@ export default defineEventHandler(async (event) => {
   const items = validLines.filter((l) => knownIds.has(l.productId))
   if (items.length === 0) return { success: true }
 
-  // 1. Get or Create Cart
+  // Add the guest cart to the user's cart. If this fails, nothing is saved and
+  // the client keeps the guest cart to try again.
   const { id: cartId } = await getOrCreateCart(userId)
-
-  // 2. Merge the guest cart into the user's cart: quantities for products already
-  // present are summed, new products are added. The consolidation is a pure
-  // function (mergeCartItems) so it can be unit tested without a database.
-  const existingItems = await db.query.cartItems.findMany({
-    where: eq(tables.cartItems.cartId, cartId),
-    columns: { id: true, productId: true, quantity: true }
-  })
-  const merged = mergeCartItems(
-    existingItems.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-    items
-  )
-
-  // 3. Save the merge in one batch: one transaction, so a failure changes
-  // nothing and the client keeps the guest cart to try again.
-  const [firstWrite, ...moreWrites] = buildCartMergeWrites(db, {
-    cartId,
-    merged,
-    existingItems
-  })
-  if (firstWrite) await db.batch([firstWrite, ...moreWrites])
+  await addCartLines(db, { cartId, lines: items })
 
   return { success: true }
 })
