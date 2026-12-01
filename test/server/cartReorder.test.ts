@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { eq, inArray } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+import { addCartLines } from '~~/server/utils/cartMerge'
 import { planReorder, reorderIntoCart } from '~~/server/utils/cartReorder'
 import {
   createTestDb,
@@ -91,6 +92,28 @@ describe('reorderIntoCart', () => {
     })
     expect(result).toEqual({ added: 2, skipped: [] })
     expect(await cartLines()).toEqual({ 1: 5, 2: 1, 5: 1 })
+  })
+
+  it('counts an add from another device saved just before the reorder', async () => {
+    await putInCart({ 1: 2 })
+    // The reorder's first batch looks up the products and the second saves.
+    // The other device's add comes between them, so a total worked out from a
+    // cart read before the second batch would lose it.
+    const batch = db.$client.batch.bind(db.$client)
+    vi.spyOn(db.$client, 'batch')
+      .mockImplementationOnce(batch)
+      .mockImplementationOnce(async (...writes) => {
+        await addCartLines(db, { cartId: TEST_CART_ID, lines: [{ productId: 1, quantity: 1 }] })
+        return batch(...writes)
+      })
+
+    await reorderIntoCart(db, {
+      cartId: TEST_CART_ID,
+      lines: [{ productId: 1, quantity: 3 }],
+      replace: false
+    })
+
+    expect(await cartLines()).toEqual({ 1: 6 })
   })
 
   it('caps a line at the cart maximum', async () => {
