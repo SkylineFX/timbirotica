@@ -5,7 +5,9 @@ import { eq } from 'drizzle-orm'
 import { readFile } from 'fs/promises'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync } from 'fs'
 import { join, resolve } from 'path'
+import { backupDatabase } from './lib/backup'
 import { shopPriceFromCrawl, stockFromStatus, type CrawlEntry } from './lib/crawl'
+import { refuseUnknownOptions } from './lib/options'
 
 interface DetailEntry extends CrawlEntry {
   images?: string[]
@@ -14,6 +16,7 @@ interface DetailEntry extends CrawlEntry {
 }
 
 const dryRun = process.argv.includes('--dry-run')
+refuseUnknownOptions(['--dry-run'])
 
 function resolveInputPath(): string {
   const fileArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
@@ -464,6 +467,10 @@ async function main() {
     if (skuKey) {
       existingBySku.set(skuKey, { id: -1, sku: sku || null, slug, images: localImages })
     }
+  }
+
+  if (!dryRun && productsToInsert.length + productsToUpdateImages.length > 0) {
+    console.log(`Backed up the database to ${await backupDatabase(client)}`)
   }
 
   // 5. Insert new products in batches
