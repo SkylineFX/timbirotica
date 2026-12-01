@@ -1,4 +1,4 @@
-import { fromBani, toBani } from '../../shared/utils/money'
+import { fromBani, isWholeBani, toBani } from '../../shared/utils/money'
 
 /**
  * The shop sells at this percentage of the crawled price, rounded to the ban.
@@ -24,9 +24,9 @@ export interface CrawlEntry {
  * The shop price for a crawled price, or null when it isn't clearly a price
  * above 0: empty, zero, negative, or not a number.
  *
- * The spiders save prices as numbers or as texts such as "12.50". A text with
- * a comma or with more than two decimals is refused, because "1.234" can mean
- * 1,23 lei or 1234 lei.
+ * The spiders save prices as numbers or as texts such as "12.50". A price with
+ * a comma or with parts of a ban is refused, as a text or as a number: 1.234
+ * can mean 1,23 lei or 1234 lei. A floating-point tail is fine.
  */
 export function shopPriceFromCrawl(value: unknown): number | null {
   let lei: number
@@ -37,7 +37,7 @@ export function shopPriceFromCrawl(value: unknown): number | null {
   } else {
     return null
   }
-  if (!Number.isFinite(lei) || lei <= 0) return null
+  if (!Number.isFinite(lei) || lei <= 0 || !isWholeBani(lei)) return null
 
   const bani = Math.round((toBani(lei) * SHOP_PRICE_PERCENT) / 100)
   return bani > 0 && Number.isSafeInteger(bani) ? fromBani(bani) : null

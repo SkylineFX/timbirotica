@@ -36,6 +36,8 @@ describe('shopPriceFromCrawl', () => {
     ['a negative number', -5],
     ['a negative text', '-5'],
     ['a price that rounds to 0', 0.004],
+    ['a number with parts of a ban', 1.495],
+    ['a number with three decimals, perhaps thousands', 1.234],
     ['NaN', Number.NaN],
     ['Infinity', Number.POSITIVE_INFINITY],
     ['a huge number', 1e300],
