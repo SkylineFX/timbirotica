@@ -3,6 +3,7 @@ import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import {
   addGuestProduct,
   GUEST_CART_KEY,
+  moveGuestCart,
   readGuestCart,
   saveGuestCart,
   withoutSentLines
@@ -113,5 +114,62 @@ describe('withoutSentLines', () => {
   it('counts every sent line of a repeated product', () => {
     const repeated = [line(1, 1), { ...line(1, 2), id: 7 }]
     expect(withoutSentLines(repeated, repeated)).toEqual([])
+  })
+})
+
+describe('moveGuestCart', () => {
+  it('sends only the product ids and quantities, then leaves nothing saved', async () => {
+    saveGuestCart([line(1, 2), line(2, 1)])
+    const send = vi.fn(async () => {})
+    await moveGuestCart(send)
+    expect(send).toHaveBeenCalledExactlyOnceWith([
+      { productId: 1, quantity: 2 },
+      { productId: 2, quantity: 1 }
+    ])
+    expect(saved.has(GUEST_CART_KEY)).toBe(false)
+  })
+
+  it('sends nothing for an empty cart', async () => {
+    const send = vi.fn(async () => {})
+    await moveGuestCart(send)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('keeps what another tab adds while it is being sent', async () => {
+    saveGuestCart([line(1, 2)])
+    await moveGuestCart(async () => {
+      saveGuestCart([line(1, 3), line(4, 1)])
+    })
+    expect(readGuestCart()).toEqual([line(1, 1), line(4, 1)])
+  })
+
+  it('keeps the cart when sending fails, and the next move sends it', async () => {
+    saveGuestCart([line(1, 2)])
+    await expect(moveGuestCart(() => Promise.reject(new Error('refused')))).rejects.toThrow(
+      'refused'
+    )
+    expect(readGuestCart()).toEqual([line(1, 2)])
+
+    const send = vi.fn(async () => {})
+    await moveGuestCart(send)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('never sends the same lines to two accounts at once', async () => {
+    saveGuestCart([line(1, 2)])
+    let answer!: () => void
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    const sendToA = vi.fn(() => answered)
+    const sendToB = vi.fn(async () => {})
+    const moves = [moveGuestCart(sendToA), moveGuestCart(sendToB)]
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(sendToB).not.toHaveBeenCalled()
+
+    answer()
+    await Promise.all(moves)
+    expect(sendToA).toHaveBeenCalledTimes(1)
+    expect(sendToB).not.toHaveBeenCalled()
   })
 })

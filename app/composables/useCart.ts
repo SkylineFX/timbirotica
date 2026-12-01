@@ -3,9 +3,9 @@ import { nextCartQuantity } from '~~/shared/utils/cart'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import {
   addGuestProduct,
+  moveGuestCart,
   readGuestCart,
   saveGuestCart,
-  withoutSentLines,
   type GuestCartLine
 } from '~~/shared/utils/guestCart'
 import { fromBani, sumLines } from '~~/shared/utils/money'
@@ -150,7 +150,7 @@ export const useCart = () => {
    */
   const syncCart = async (): Promise<boolean> => {
     try {
-      await account?.load(moveGuestCart)
+      await account?.load(addGuestCart)
       return true
     } catch (e) {
       console.error('Sync failed', e)
@@ -163,16 +163,15 @@ export const useCart = () => {
     }
   }
 
-  const moveGuestCart = async () => {
-    const sent = readGuestCart<CartProduct>()
-    if (sent.length === 0) return
-    await $fetch('/api/cart/sync', {
-      method: 'POST',
-      body: { items: sent.map(({ productId, quantity }) => ({ productId, quantity })) },
-      signal: requestLimit()
+  const addGuestCart = async () => {
+    await moveGuestCart(async (items): Promise<void> => {
+      await $fetch('/api/cart/sync', {
+        method: 'POST',
+        body: { items },
+        signal: requestLimit()
+      })
     })
-    saveGuestCart(withoutSentLines(readGuestCart(), sent))
-    // Signed out while it was being sent: the guest cart is on screen again.
+    // Signed out while it was being sent: the guest cart is on screen.
     showGuestCart()
   }
 

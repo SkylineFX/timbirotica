@@ -63,6 +63,28 @@ export function addGuestProduct<Product extends { id: number }>(
   return lines.map((line) => (line === existing ? { ...line, quantity: total } : line))
 }
 
+// The last move of the guest cart to an account's cart in this tab.
+let lastMove: Promise<void> = Promise.resolve()
+
+/**
+ * Sends the saved guest cart to the signed-in account's cart, then takes what
+ * was sent out of it. If sending fails, it stays saved.
+ *
+ * Moves in this tab run one at a time, also when the account changes between
+ * them: each one reads the saved cart after the one before has taken its lines
+ * out, so two accounts never get the same lines.
+ */
+export function moveGuestCart(send: (lines: CartLine[]) => Promise<void>): Promise<void> {
+  const move = lastMove.then(async () => {
+    const sent = readGuestCart().map(({ productId, quantity }) => ({ productId, quantity }))
+    if (sent.length === 0) return
+    await send(sent)
+    saveGuestCart(withoutSentLines(readGuestCart(), sent))
+  })
+  lastMove = move.catch(() => {})
+  return move
+}
+
 /**
  * What is left of the guest cart once the lines in `sent` are in an account's
  * cart: normally nothing, or what another tab added while they were being sent.
