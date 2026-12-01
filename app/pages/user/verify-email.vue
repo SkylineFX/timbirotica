@@ -4,7 +4,7 @@ import { fetchFailure } from '~~/shared/utils/fetchFailure'
 const route = useRoute()
 const toast = useToast()
 const { loggedIn } = useUserSession()
-const { cartItems } = useCart()
+const { cartItems, isLoading: isCartLoading } = useCart()
 
 const token = computed(() => {
   const q = route.query.token
@@ -15,8 +15,9 @@ const status = ref<'pending' | 'success' | 'already-verified' | 'invalid' | 'err
 const redirectIn = ref(5)
 let redirectTimer: ReturnType<typeof setInterval> | null = null
 
-// Checkout only makes sense with products in the cart. The header loads the
-// cart when the page mounts, so it is known well before the countdown ends.
+// Checkout only makes sense with products in the cart. Until the cart has
+// loaded, the button and the countdown wait, but not the message above them.
+const destinationKnown = computed(() => !loggedIn.value || !isCartLoading.value)
 const goesToCheckout = computed(() => loggedIn.value && cartItems.value.length > 0)
 const redirectTarget = computed(() => {
   if (!loggedIn.value) return '/user/login'
@@ -29,6 +30,7 @@ const redirectDestination = computed(() =>
 function startRedirect() {
   redirectIn.value = loggedIn.value ? 5 : 10
   redirectTimer = setInterval(() => {
+    if (!destinationKnown.value) return
     redirectIn.value -= 1
     if (redirectIn.value <= 0) {
       if (redirectTimer) clearInterval(redirectTimer)
@@ -145,7 +147,10 @@ onUnmounted(() => {
       >
         <UIcon name="i-lucide-mail-check" class="h-12 w-12 text-primary" />
         <h2 class="text-xl font-bold text-gray-900">Adresa de email confirmata</h2>
-        <p v-if="loggedIn" class="text-sm text-gray-500">
+        <p v-if="!destinationKnown" class="text-sm text-gray-500">
+          Iti multumim. Se incarca cosul tau...
+        </p>
+        <p v-else-if="loggedIn" class="text-sm text-gray-500">
           Iti multumim. Vei fi redirectionat {{ redirectDestination }} in {{ redirectIn }}
           {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
         </p>
@@ -153,7 +158,13 @@ onUnmounted(() => {
           Iti multumim. Poti inchide aceasta fereastra, sau poti continua aici dupa autentificare.
           Vei fi redirectionat in {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
         </p>
-        <UButton :to="redirectTarget" color="primary" variant="solid" class="mt-2 rounded-sm">
+        <UButton
+          :to="redirectTarget"
+          :loading="!destinationKnown"
+          color="primary"
+          variant="solid"
+          class="mt-2 rounded-sm"
+        >
           {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
         </UButton>
       </div>
@@ -164,7 +175,10 @@ onUnmounted(() => {
       >
         <UIcon name="i-lucide-mail-check" class="h-12 w-12 text-primary" />
         <h2 class="text-xl font-bold text-gray-900">Contul este deja confirmat</h2>
-        <p v-if="loggedIn" class="text-sm text-gray-500">
+        <p v-if="!destinationKnown" class="text-sm text-gray-500">
+          Adresa de email a fost deja confirmata. Se incarca cosul tau...
+        </p>
+        <p v-else-if="loggedIn" class="text-sm text-gray-500">
           Adresa de email a fost deja confirmata. Vei fi redirectionat {{ redirectDestination }} in
           {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
         </p>
@@ -173,7 +187,13 @@ onUnmounted(() => {
           aici dupa autentificare. Vei fi redirectionat in {{ redirectIn }}
           {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
         </p>
-        <UButton :to="redirectTarget" color="primary" variant="solid" class="mt-2 rounded-sm">
+        <UButton
+          :to="redirectTarget"
+          :loading="!destinationKnown"
+          color="primary"
+          variant="solid"
+          class="mt-2 rounded-sm"
+        >
           {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
         </UButton>
       </div>
