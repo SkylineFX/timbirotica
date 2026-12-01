@@ -1,4 +1,4 @@
-import type { Client } from '@libsql/client'
+import type { Client, Row } from '@libsql/client'
 import { isWholeBani } from '../../shared/utils/money'
 
 const CDN_BASE = 'https://cdn.timbirotica.ro'
@@ -51,9 +51,8 @@ function sqlValue(v: unknown): string {
 const rewriteImages = (val: string): string =>
   val.replace(/(^|[^a-zA-Z0-9.:])\/uploads\//g, `$1${CDN_BASE}/uploads/`)
 
-/** Throws when a local price must not reach production: 0 or less, or with parts of a ban. */
-async function refuseBadPrices(client: Client): Promise<void> {
-  const { rows } = await client.execute('SELECT id, name, price FROM products')
+/** Throws when a price must not reach production: 0 or less, or with parts of a ban. */
+function refuseBadPrices(rows: readonly Row[]): void {
   const bad = rows.filter(({ price }) => {
     return typeof price !== 'number' || !(price > 0) || !isWholeBani(price)
   })
@@ -75,8 +74,6 @@ export async function buildSyncStatements(
   client: Client,
   { includeLocalities = false } = {}
 ): Promise<{ statements: string[]; counts: Record<string, number> }> {
-  await refuseBadPrices(client)
-
   const statements: string[] = []
   const counts: Record<string, number> = {}
   for (const table of includeLocalities ? TABLES_WITH_LOCALITIES : TABLES) {
@@ -89,6 +86,8 @@ export async function buildSyncStatements(
     const conflict = (ON_CONFLICT[table] ?? DEFAULT_ON_CONFLICT).replace(/\s+/g, ' ')
 
     const res = await client.execute(`SELECT * FROM "${table}" ${ORDER_BY[table] ?? ''}`.trim())
+    // The rows that are exported, so a change made meanwhile can't get past the check.
+    if (table === 'products') refuseBadPrices(res.rows)
     for (const row of res.rows) {
       const vals = cols.map((c) => {
         let v = (row as Record<string, unknown>)[c]
