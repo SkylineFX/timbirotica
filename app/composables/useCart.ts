@@ -9,6 +9,7 @@ import {
   type GuestCartLine
 } from '~~/shared/utils/guestCart'
 import { fromBani, sumLines } from '~~/shared/utils/money'
+import { requestLimit } from '~~/shared/utils/requestLimit'
 import type { InternalApi } from 'nitropack/types'
 
 /**
@@ -39,13 +40,6 @@ const QUANTITY_SEND_DELAY_MS = 300
 // double click adds once, signed in or not. A double click's second click
 // comes 100-300 ms after the first.
 const ADD_MIN_BUSY_MS = 400
-
-// How long a cart request waits for the server. The requests that change or
-// read the whole cart run one at a time, so without a limit one that never
-// answers (a dropped connection, a stuck Worker) would hold up all the others.
-// Placing an order has no limit: giving up on one that was saved would invite
-// a second order.
-export const CART_REQUEST_TIMEOUT_MS = 15_000
 
 /**
  * Saves the cart edits still waiting, and resolves when the server has
@@ -97,7 +91,7 @@ export const useCart = () => {
       isBusy: isLoading,
       editsPaused,
       readLines: async () => {
-        const { items } = await $fetch('/api/cart', { timeout: CART_REQUEST_TIMEOUT_MS })
+        const { items } = await $fetch('/api/cart', { signal: requestLimit() })
         return items.map(({ id, productId, quantity, product }) => ({
           id,
           productId,
@@ -110,13 +104,13 @@ export const useCart = () => {
           method: 'PATCH',
           body: { quantity },
           keepalive,
-          timeout: CART_REQUEST_TIMEOUT_MS
+          signal: requestLimit()
         })
       },
       saveRemoval: async (lineId): Promise<void> => {
         await $fetch(`/api/cart/${lineId}`, {
           method: 'DELETE',
-          timeout: CART_REQUEST_TIMEOUT_MS
+          signal: requestLimit()
         })
       },
       onEditFailed: (edit, e) => {
@@ -175,7 +169,7 @@ export const useCart = () => {
     await $fetch('/api/cart/sync', {
       method: 'POST',
       body: { items: sent.map(({ productId, quantity }) => ({ productId, quantity })) },
-      timeout: CART_REQUEST_TIMEOUT_MS
+      signal: requestLimit()
     })
     saveGuestCart(withoutSentLines(readGuestCart(), sent))
     // Signed out while it was being sent: the guest cart is on screen again.
@@ -201,7 +195,7 @@ export const useCart = () => {
           await $fetch('/api/cart', {
             method: 'POST',
             body: { productId: product.id, quantity },
-            timeout: CART_REQUEST_TIMEOUT_MS
+            signal: requestLimit()
           })
         } else {
           changeGuestCart((lines) => addGuestProduct(lines, product, quantity))
