@@ -25,7 +25,6 @@ useSeoMeta({
 })
 
 const { loggedIn } = useUserSession()
-const { syncCart, clearCart } = useCart()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
@@ -59,36 +58,7 @@ function announceGoogleLogin() {
   router.replace({ query })
 }
 
-// Sync any guest-cart items that accumulated before this page loaded.
-// This covers OAuth flows (e.g. Google) where the server sets the session and
-// redirects directly — there is no client-side login handler to call syncCart().
-// For email/password login, syncCart() is already called in the form submit
-// handler and app.vue is never remounted during that client-side navigation.
-onMounted(async () => {
-  announceGoogleLogin()
-  if (loggedIn.value && localStorage.getItem('guest-cart')) {
-    await syncCart()
-  }
-})
-
-// When the user logs out, clear the in-memory cart immediately.
-// Without this, cartItems still holds the DB items after logout. If the user
-// then adds a new item as a guest, the watcher would persist the entire
-// cartItems array (DB items + new item) to localStorage, causing those DB
-// items to be re-synced (and their quantities doubled) on the next login.
-//
-// When the browser learns the user is signed in, merge the guest cart. This
-// covers every way of signing in without a page load: the login form,
-// registration, and a tab that still showed the guest view until a protected
-// page refreshed the session. Without it, products added as a guest stay only
-// in this browser and the order fails because the server cart is empty.
-watch(loggedIn, (isLoggedIn) => {
-  if (!isLoggedIn) {
-    clearCart()
-  } else {
-    syncCart()
-  }
-})
+onMounted(announceGoogleLogin)
 </script>
 
 <template>

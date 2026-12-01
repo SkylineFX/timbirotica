@@ -88,7 +88,6 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       body: { ...payload.data, turnstileToken: turnstileToken.value }
     })
     await fetch()
-    await useCart().syncCart()
     toast.add({ title: 'Autentificare reusita', color: 'success' })
     await navigateTo(redirectTo ?? '/')
   } catch (err) {

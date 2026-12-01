@@ -11,7 +11,7 @@ definePageMeta({
 })
 
 // Cart integration
-const { cartItems, total, fetchCart, syncCart, cartLocked } = useCart()
+const { cartItems, total, changeCart, syncCart, cartLocked } = useCart()
 
 // Always show the server's cart, because the order is built from it. Merge any
 // guest products first: a tab that showed the guest view can hold products the
@@ -293,21 +293,22 @@ async function submitOrder() {
       quantity: item.quantity
     }))
 
-    // The server orders the cart it holds, so send any quantity change still
-    // waiting, before syncCart(): it sends them too but ignores a failure. The
-    // cart is locked, so nothing changes after this. If a change failed, the
+    // The server orders the cart it holds, so save any edit still waiting,
+    // before syncCart(): it saves them too but ignores a failure. The cart is
+    // locked, so nothing changes after this. If a quantity change failed, the
     // line is back at the server's quantity, with a toast: stop, so the
     // customer sees what would be ordered.
-    if (!(await flushCartQuantityUpdates())) return
+    if (!(await saveCartEdits())) return
 
     // Merge any guest products first, so the cart the server orders is the cart
-    // shown here.
+    // shown here. This also waits for a product still being added.
     await syncCart()
 
     // The cart read back from the server can differ from the one on screen:
-    // a quantity change that failed on screen but was saved, or a change from
-    // another tab. The page now shows the server's cart; stop so the customer
-    // checks it, and the next click orders what is shown.
+    // a product added just before the order, a quantity change that failed on
+    // screen but was saved, or a change from another tab. The page now shows
+    // the server's cart; stop so the customer checks it, and the next click
+    // orders what is shown.
     if (!sameCartQuantities(priceSnapshots, cartItems.value)) {
       toast.add({
         title: 'Cosul s-a actualizat',
@@ -378,12 +379,16 @@ async function submitOrder() {
       priceSnapshots
     }
 
-    const res = await $fetch('/api/orders', {
-      method: 'POST',
-      body: payload
-    })
-
-    await fetchCart() // Refresh local cart composable to empty state
+    // changeCart then reads the cart again, whether this works or not: empty
+    // after an order, and after a failure (e.g. a product just became
+    // unavailable) the page never keeps showing a cart that can't be ordered.
+    const res = await changeCart(() =>
+      $fetch('/api/orders', {
+        method: 'POST',
+        body: payload
+      })
+    )
+    if (!res) return // the account changed
 
     navigateTo(
       {
@@ -398,10 +403,9 @@ async function submitOrder() {
     )
   } catch (e) {
     const failure = fetchFailure(e)
-    // Price-change retry path: refresh the cart so the right column reflects
-    // the new prices and the user can re-confirm.
+    // Price-change retry path: the right column now has the new prices, so the
+    // user can re-confirm.
     if (failure.status === 409 && failure.data.priceChanged) {
-      await fetchCart()
       toast.add({
         title: 'Preturi actualizate',
         description: 'Verifica suma totala si reincearca.',
@@ -409,10 +413,9 @@ async function submitOrder() {
       })
       return
     }
-    // The server's cart differs from the one shown (see the check before the
-    // order): show its cart, and the next click orders what is shown.
+    // The server's cart differed from the one shown (see the check before the
+    // order). The page now shows it, and the next click orders what is shown.
     if (failure.status === 409 && failure.data.cartChanged) {
-      await fetchCart()
       toast.add({
         title: 'Cosul s-a actualizat',
         description: 'Verifica produsele si cantitatile, apoi plaseaza comanda din nou.',
@@ -425,9 +428,6 @@ async function submitOrder() {
       description: failure.message || 'Te rugam sa incerci din nou.',
       color: 'error'
     })
-    // Show the server's cart after a failure (e.g. a product just became
-    // unavailable), so the page never keeps showing a cart that can't be ordered.
-    await fetchCart()
   } finally {
     isSubmitting.value = false
     cartLocked.value = false

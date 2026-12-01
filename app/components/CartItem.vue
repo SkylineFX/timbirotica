@@ -7,8 +7,9 @@ const { item, variant = 'slideover' } = defineProps<{
   variant?: string
 }>()
 
-// cartLocked: an order is being placed, so the cart can't change.
-const { removeFromCart, updateQuantity, cartLocked } = useCart()
+// linesLocked: an order is being placed or the whole cart is changing, so the
+// lines can't be edited.
+const { removeFromCart, updateQuantity, linesLocked } = useCart()
 </script>
 
 <template>
@@ -45,7 +46,7 @@ const { removeFromCart, updateQuantity, cartLocked } = useCart()
             variant="soft"
             icon="i-lucide-trash-2"
             aria-label="Sterge din cos"
-            :disabled="cartLocked"
+            :disabled="linesLocked"
             class="p-1.5"
             @click="removeFromCart(item.id)"
           />
@@ -59,7 +60,7 @@ const { removeFromCart, updateQuantity, cartLocked } = useCart()
             :max="CART_MAX_QUANTITY"
             :step="1"
             disable-wheel-change
-            :disabled="cartLocked"
+            :disabled="linesLocked"
             @update:model-value="(val) => updateQuantity(item.id, Number(val))"
           />
         </div>
