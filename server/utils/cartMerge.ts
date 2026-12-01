@@ -1,5 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
-import type { BatchItem } from 'drizzle-orm/batch'
+import { inArray, sql } from 'drizzle-orm'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
@@ -12,7 +11,10 @@ import { splitIntoChunks } from '~~/shared/utils/chunk'
 /** Product ids per `IN (...)` lookup. Each id is one parameter. */
 export const PRODUCT_IDS_PER_LOOKUP = 90
 
-/** Cart lines per INSERT. Each line uses three parameters (cart, product, quantity). */
+/**
+ * Cart lines per INSERT. Each line uses three parameters (cart, product,
+ * quantity), and the maximum quantity is one more.
+ */
 export const CART_ITEMS_PER_INSERT = 30
 
 type Db = LibSQLDatabase<typeof schema>
@@ -31,63 +33,44 @@ export function buildProductLookups(db: Db, productIds: readonly number[]) {
 }
 
 /**
- * Writes that merge guest-cart lines into a cart, to run in one
- * `db.batch(...)`: an UPDATE for each product already in the cart and INSERTs
- * for new products, split to fit D1's parameter limit. A batch is one
- * transaction, so the cart is never left half-merged.
+ * Writes that add products to a cart, split to fit D1's parameter limit. Run
+ * them in one `db.batch(...)`, which is one transaction, so the cart never ends
+ * up with only some of them.
  *
- * `merged` comes from mergeCartItems, which adds up every existing row of a
- * product. Quantities are capped at the maximum, because adding guest and
- * existing quantities can go over it.
- *
- * `existingItems` are the cart's rows. A product can have two rows (two quick
- * adds, until rank 22 adds a unique index). For a product being merged, the
- * first row takes the merged quantity, which counts every row, and the others
- * are deleted, so the extra row can't push the product past the maximum. A
- * product not being merged keeps its rows: nothing writes its total back.
+ * A product already in the cart gets the sum of both quantities, up to the
+ * maximum. The database adds them in the statement that saves them, so nothing
+ * needs to read the cart first, and two adds at the same moment (a phone and a
+ * computer) both count. It needs the unique index on cart and product.
  */
-export function buildCartMergeWrites(
+export function buildCartAdds(
   db: Db,
-  {
-    cartId,
-    merged,
-    existingItems
-  }: {
-    cartId: number
-    merged: readonly CartLine[]
-    existingItems: readonly { id: number; productId: number }[]
-  }
-): BatchItem<'sqlite'>[] {
-  const writes: BatchItem<'sqlite'>[] = []
-  const newLines: (typeof schema.cartItems.$inferInsert)[] = []
-
-  const mergedProductIds = new Set(merged.map((line) => line.productId))
-  const existingItemIdByProduct = new Map<number, number>()
-  const duplicateItemIds: number[] = []
-  for (const item of existingItems) {
-    if (!existingItemIdByProduct.has(item.productId))
-      existingItemIdByProduct.set(item.productId, item.id)
-    else if (mergedProductIds.has(item.productId)) duplicateItemIds.push(item.id)
-  }
-  for (const ids of splitIntoChunks(duplicateItemIds, PRODUCT_IDS_PER_LOOKUP)) {
-    writes.push(db.delete(schema.cartItems).where(inArray(schema.cartItems.id, ids)))
-  }
-
-  for (const line of merged) {
-    const quantity = Math.min(line.quantity, CART_MAX_QUANTITY)
-    const existingItemId = existingItemIdByProduct.get(line.productId)
-    if (existingItemId === undefined) {
-      newLines.push({ cartId, productId: line.productId, quantity })
-    } else {
-      writes.push(
-        db.update(schema.cartItems).set({ quantity }).where(eq(schema.cartItems.id, existingItemId))
+  { cartId, lines }: { cartId: number; lines: readonly CartLine[] }
+) {
+  const { cartItems } = schema
+  return splitIntoChunks(lines, CART_ITEMS_PER_INSERT).map((chunk) =>
+    db
+      .insert(cartItems)
+      .values(
+        chunk.map(({ productId, quantity }) => ({
+          cartId,
+          productId,
+          quantity: Math.min(quantity, CART_MAX_QUANTITY)
+        }))
       )
-    }
-  }
+      .onConflictDoUpdate({
+        target: [cartItems.cartId, cartItems.productId],
+        set: {
+          quantity: sql`min(${cartItems.quantity} + excluded.quantity, ${CART_MAX_QUANTITY})`
+        }
+      })
+  )
+}
 
-  for (const chunk of splitIntoChunks(newLines, CART_ITEMS_PER_INSERT)) {
-    writes.push(db.insert(schema.cartItems).values(chunk))
-  }
-
-  return writes
+/** Adds products to a cart: all of them, or none if one fails (see buildCartAdds). */
+export async function addCartLines(
+  db: Db,
+  cart: { cartId: number; lines: readonly CartLine[] }
+): Promise<void> {
+  const [firstAdd, ...moreAdds] = buildCartAdds(db, cart)
+  if (firstAdd) await db.batch([firstAdd, ...moreAdds])
 }

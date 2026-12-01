@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { eq } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
-import { mergeCartItems, type CartLine } from '~~/shared/utils/cart'
+import type { CartLine } from '~~/shared/utils/cart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import {
+  addCartLines,
   buildProductLookups,
-  buildCartMergeWrites,
+  buildCartAdds,
   PRODUCT_IDS_PER_LOOKUP,
   CART_ITEMS_PER_INSERT
 } from '~~/server/utils/cartMerge'
@@ -18,7 +19,7 @@ import {
   type TestDb
 } from './testDb'
 
-// Runs the login cart merge queries against an in-memory SQLite database built
+// Runs the queries that add to a cart against an in-memory SQLite database built
 // from server/db/schema.ts, with foreign keys on as in D1.
 const PRODUCT_COUNT = 300
 
@@ -35,25 +36,7 @@ const cartLines = async () => {
   return new Map(rows.map((r) => [r.productId, r.quantity]))
 }
 
-// The same steps as server/api/cart/sync.post.ts after the product lookup.
-async function mergeIntoCart(incoming: CartLine[]) {
-  const existing = await db
-    .select()
-    .from(schema.cartItems)
-    .where(eq(schema.cartItems.cartId, TEST_CART_ID))
-  const merged = mergeCartItems(
-    existing.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-    incoming
-  )
-  const writes = buildCartMergeWrites(db, {
-    cartId: TEST_CART_ID,
-    merged,
-    existingItems: existing
-  })
-  const [first, ...rest] = writes
-  if (first) await db.batch([first, ...rest])
-  return writes
-}
+const add = (lines: CartLine[]) => addCartLines(db, { cartId: TEST_CART_ID, lines })
 
 beforeEach(async () => {
   db = await createTestDb()
@@ -87,7 +70,7 @@ describe('buildProductLookups', () => {
   })
 })
 
-describe('buildCartMergeWrites', () => {
+describe('adding to the cart', () => {
   it('merges a 200-product guest cart into an existing cart', async () => {
     const incoming = [
       ...range(1, 200).map((productId) => ({ productId, quantity: 2 })),
@@ -95,13 +78,13 @@ describe('buildCartMergeWrites', () => {
       { productId: 150, quantity: 3 } // a second line for the same product
     ]
 
-    const writes = await mergeIntoCart(incoming)
-
-    // 6 updates for the products already in the cart, inserts in chunks for the other 194
-    expect(writes).toHaveLength(6 + Math.ceil(194 / CART_ITEMS_PER_INSERT))
-    for (const write of writes) {
-      expect(boundParameterCount(write)).toBeLessThanOrEqual(D1_MAX_BOUND_PARAMETERS)
+    const adds = buildCartAdds(db, { cartId: TEST_CART_ID, lines: incoming })
+    expect(adds).toHaveLength(Math.ceil(202 / CART_ITEMS_PER_INSERT))
+    for (const statement of adds) {
+      expect(boundParameterCount(statement)).toBeLessThanOrEqual(D1_MAX_BOUND_PARAMETERS)
     }
+
+    await add(incoming)
 
     const lines = await cartLines()
     expect(lines.size).toBe(200)
@@ -111,6 +94,35 @@ describe('buildCartMergeWrites', () => {
     expect(lines.get(200)).toBe(2)
   })
 
+  it('adds up two lines of one product in the same statement', async () => {
+    await add([
+      { productId: 7, quantity: 2 },
+      { productId: 7, quantity: 3 }
+    ])
+    expect((await cartLines()).get(7)).toBe(5)
+  })
+
+  it('caps a new line and an existing one at the maximum', async () => {
+    await add([
+      { productId: 7, quantity: CART_MAX_QUANTITY + 1 },
+      { productId: 6, quantity: 2 }
+    ])
+    const lines = await cartLines()
+    expect(lines.get(7)).toBe(CART_MAX_QUANTITY)
+    expect(lines.get(6)).toBe(CART_MAX_QUANTITY)
+  })
+
+  it('keeps the row of a product already in the cart and leaves the other products alone', async () => {
+    const rowsOf = () => db.select().from(schema.cartItems).orderBy(schema.cartItems.id)
+    const before = await rowsOf()
+
+    await add([{ productId: 2, quantity: 4 }])
+
+    expect(await rowsOf()).toEqual(
+      before.map((row) => (row.productId === 2 ? { ...row, quantity: 5 } : row))
+    )
+  })
+
   it('changes nothing when one line fails', async () => {
     const before = await cartLines()
     const incoming = [
@@ -118,50 +130,55 @@ describe('buildCartMergeWrites', () => {
       { productId: 999_999, quantity: 1 } // unknown product: foreign key fails in the last insert
     ]
 
-    await expect(mergeIntoCart(incoming)).rejects.toThrow()
+    await expect(add(incoming)).rejects.toThrow()
 
     expect(await cartLines()).toEqual(before)
   })
 
-  it('builds no writes when there is nothing to merge', async () => {
-    expect(await mergeIntoCart([])).toEqual([])
+  it('does nothing for no lines', async () => {
+    const before = await cartLines()
+    await add([])
+    expect(await cartLines()).toEqual(before)
+  })
+})
+
+describe('two adds at the same moment', () => {
+  // Adds used to read the cart, then save. Two that both read before either
+  // saved made two rows, or the second overwrote the first. Now nothing is
+  // read first, so the result can't depend on their order.
+  const both = () =>
+    Promise.all([add([{ productId: 10, quantity: 1 }]), add([{ productId: 10, quantity: 1 }])])
+
+  const rowsOfProduct10 = () =>
+    db.select().from(schema.cartItems).where(eq(schema.cartItems.productId, 10))
+
+  it('make one row with both quantities', async () => {
+    await both()
+    expect((await rowsOfProduct10()).map((row) => row.quantity)).toEqual([2])
   })
 
-  it('folds two rows of one product into one, with their quantities added', async () => {
-    // Two quick adds can leave two rows for a product (no unique index yet).
-    await db.insert(schema.cartItems).values([
-      { cartId: TEST_CART_ID, productId: 7, quantity: 2 },
-      { cartId: TEST_CART_ID, productId: 7, quantity: 2 }
-    ])
-
-    await mergeIntoCart([{ productId: 7, quantity: 3 }])
-
-    const rows = await db.select().from(schema.cartItems).where(eq(schema.cartItems.productId, 7))
-    expect(rows.map((r) => r.quantity)).toEqual([7])
+  it('both count for a product already in the cart', async () => {
+    await add([{ productId: 10, quantity: 1 }])
+    await both()
+    expect((await rowsOfProduct10()).map((row) => row.quantity)).toEqual([3])
   })
 
-  it('leaves the rows of a product that is not being merged alone', async () => {
-    // Product 9 has two rows; the guest cart only brings product 10.
-    await db.insert(schema.cartItems).values([
-      { cartId: TEST_CART_ID, productId: 9, quantity: 2 },
-      { cartId: TEST_CART_ID, productId: 9, quantity: 3 }
-    ])
+  it('send only the statement that saves, with no read before it', async () => {
+    const execute = vi.spyOn(db.$client, 'execute')
+    const batch = vi.spyOn(db.$client, 'batch')
 
-    await mergeIntoCart([{ productId: 10, quantity: 1 }])
+    await add([{ productId: 10, quantity: 1 }])
 
-    const rows = await db.select().from(schema.cartItems).where(eq(schema.cartItems.productId, 9))
-    expect(rows.reduce((sum, r) => sum + r.quantity, 0)).toBe(5)
+    expect(execute).not.toHaveBeenCalled()
+    expect(batch).toHaveBeenCalledTimes(1)
+    expect(batch.mock.calls[0]![0]).toHaveLength(1)
   })
 
-  it('keeps a product with two rows within the maximum', async () => {
-    await db.insert(schema.cartItems).values([
-      { cartId: TEST_CART_ID, productId: 8, quantity: 200 },
-      { cartId: TEST_CART_ID, productId: 8, quantity: 2 }
-    ])
-
-    await mergeIntoCart([{ productId: 8, quantity: 50 }])
-
-    const rows = await db.select().from(schema.cartItems).where(eq(schema.cartItems.productId, 8))
-    expect(rows.map((r) => r.quantity)).toEqual([CART_MAX_QUANTITY])
+  it('can never leave two rows of one product, whatever the code does', async () => {
+    const insert = () =>
+      db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 10, quantity: 1 })
+    await insert()
+    await expect(insert()).rejects.toThrow()
+    expect(await rowsOfProduct10()).toHaveLength(1)
   })
 })
