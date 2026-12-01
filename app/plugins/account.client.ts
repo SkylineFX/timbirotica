@@ -11,17 +11,38 @@ import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
-  const { user } = useUserSession()
+  const { user, fetch: refreshSession } = useUserSession()
   const { openCart, retryCart, showGuestCart } = useCart()
   const { openFavorites, loadFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
 
   const start = () => {
+    // Tabs tell each other who is signed in. One that shows someone else asks
+    // the server, so open tabs follow a sign-in or sign-out. A hidden tab does
+    // so once it is looked at: each one sends about three requests, so many
+    // tabs at once would reach Cloudflare's limit (50 in 10 s for each IP
+    // address) and block the customer.
+    let outdated = false
+    const catchUp = () => {
+      if (!outdated || document.visibilityState === 'hidden') return
+      outdated = false
+      void refreshSession()
+    }
+    const otherTabs = new BroadcastChannel('account')
+    otherTabs.onmessage = ({ data }) => {
+      outdated = data !== userId.value
+      catchUp()
+    }
+    document.addEventListener('visibilitychange', catchUp)
+
     watch(
       userId,
-      (id) => {
+      async (id) => {
         void openFavorites(id !== null)
-        void openCart(id !== null)
+        // Tell the other tabs only once the guest cart is in the account's
+        // cart: they share the saved guest cart, and would add it as well.
+        const guestCartMoved = await openCart(id !== null)
+        if (guestCartMoved && id === userId.value) otherTabs.postMessage(id)
       },
       // Sync: between the new session and this, a click must not act on the
       // last account's cart.
