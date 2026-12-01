@@ -3,9 +3,11 @@
  * new one is made each time the account changes, and the old one is closed, so
  * one account's favorites never reach the next one's list or screen.
  *
- * Changes show at once. Those to one product are saved in order, so removing
- * it while it is still being added, or adding it again while it is being
- * removed, ends the way the customer left it.
+ * The screen always shows two things together: the saved favorites, as far as
+ * the server has confirmed them, and the customer's newest choice for each
+ * product that isn't settled yet. Choices show at once. Those for one product
+ * are saved in order. When the last one is answered, it is dropped, so the
+ * screen then shows what is saved. A failure never has to be undone on screen.
  */
 export interface AccountFavorites<Favorite> {
   /**
@@ -43,31 +45,55 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
 }: AccountFavoritesOptions<Favorite>): AccountFavorites<Favorite> {
   let closed = false
   let loading: Promise<boolean> | null = null
+  // The favorites the server has confirmed, in its order.
+  let saved: Favorite[] = []
+  // By product, oldest first: the customer's newest choice, until it is
+  // settled. The favorite they added, or null if they removed it.
+  const choices = new Map<number, Favorite | null>()
   // The last change to each product: resolves once it is saved or has failed.
-  const lastChanges = new Map<number, Promise<unknown>>()
-
-  const isListed = (productId: number) => favorites.value.some((f) => f.productId === productId)
+  const lastChanges = new Map<number, Promise<void>>()
 
   const notifyIfOpen = (event: FavoritesEvent) => {
     if (!closed) notify(event)
   }
 
-  /** Saves a change after the ones before it. `isLast` tells whether no newer change to the product came. */
-  const saveInOrder = <T>(productId: number, save: () => Promise<T>) => {
-    const result = (lastChanges.get(productId) ?? Promise.resolve()).then(() => {
-      // Sent now, it would change the next account's favorites.
-      if (closed) throw new Error('The account changed before this was saved')
-      return save()
+  const show = () => {
+    if (closed) return
+    const added = [...choices.values()].filter((choice) => choice !== null).reverse()
+    favorites.value = [...added, ...saved.filter(({ productId }) => !choices.has(productId))]
+  }
+
+  /**
+   * Shows a choice at once, and saves it after the ones before it for the same
+   * product. Resolves or fails with `save`, which updates `saved`.
+   */
+  const choose = async (
+    productId: number,
+    choice: Favorite | null,
+    save: () => Promise<void>
+  ): Promise<void> => {
+    choices.delete(productId) // so the new one goes last
+    choices.set(productId, choice)
+    show()
+    const change = (lastChanges.get(productId) ?? Promise.resolve()).then(async () => {
+      // Sent after closing, it would change the next account's favorites.
+      if (!closed) await save()
     })
-    const settled = result.catch(() => {})
+    const settled = change.catch(() => {})
     lastChanges.set(productId, settled)
-    return { result, isLast: () => lastChanges.get(productId) === settled }
+    try {
+      await change
+    } finally {
+      if (lastChanges.get(productId) === settled) choices.delete(productId)
+      show()
+    }
   }
 
   const readList = async () => {
     try {
       const latest = await readFavorites()
-      if (!closed) favorites.value = latest
+      saved = latest
+      show()
       return !closed
     } catch (error) {
       console.error('Failed to fetch favorites', error)
@@ -84,46 +110,40 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
 
     async add(favorite) {
       if (!(await load()) || closed) return
-      const { id: temporaryId, productId } = favorite
-      if (isListed(productId)) {
+      const { productId } = favorite
+      if (favorites.value.some((f) => f.productId === productId)) {
         notify('alreadyAdded')
         return
       }
-      favorites.value = [favorite, ...favorites.value]
-      const added = favorites.value[0]
       try {
-        const id = await saveInOrder(productId, () => saveFavorite(productId)).result
-        // A removal still waiting for this deletes the saved favorite.
-        if (added) added.id = id
+        await choose(productId, favorite, async () => {
+          const id = await saveFavorite(productId)
+          // Still saved if removing it failed: it keeps its place and date, as
+          // on the server.
+          const isSaved = saved.some((f) => f.productId === productId)
+          saved = isSaved
+            ? saved.map((f) => (f.productId === productId ? { ...f, id } : f))
+            : [{ ...favorite, id }, ...saved]
+        })
         notifyIfOpen('added')
       } catch {
-        if (closed) return
-        favorites.value = favorites.value.filter((f) => f.id !== temporaryId)
-        notify('addFailed')
+        notifyIfOpen('addFailed')
       }
     },
 
     async remove(id) {
-      const index = favorites.value.findIndex((f) => f.id === id)
-      const removed = favorites.value[index]
-      if (!removed || closed) return
-      favorites.value = favorites.value.filter((f) => f.id !== id)
-      const removal = saveInOrder(removed.productId, () => deleteFavorite(removed.id))
+      const productId = favorites.value.find((f) => f.id === id)?.productId
+      if (productId === undefined || closed) return
       try {
-        await removal.result
+        await choose(productId, null, async () => {
+          const favorite = saved.find((f) => f.productId === productId)
+          if (!favorite) return // adding it failed, so there is nothing to delete
+          await deleteFavorite(favorite.id)
+          saved = saved.filter((f) => f !== favorite)
+        })
         notifyIfOpen('removed')
       } catch {
-        if (closed) return
-        // Put back only this one. A newer change to it, such as adding it
-        // again, decides what the screen shows.
-        if (removal.isLast()) {
-          favorites.value = [
-            ...favorites.value.slice(0, index),
-            removed,
-            ...favorites.value.slice(index)
-          ]
-        }
-        notify('removeFailed')
+        notifyIfOpen('removeFailed')
       }
     },
 
