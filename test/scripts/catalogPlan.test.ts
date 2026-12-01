@@ -192,7 +192,7 @@ describe('planCatalogUpdate', () => {
     const other = entry(products[0]!, { price: 150, url: 'https://example.com/p/alta.html' })
     const plan = planCatalogUpdate(products, [...crawl, other])
     expect(plan.conflicts).toEqual([
-      { product: products[0], reason: '2 crawled products disagree on the price' }
+      { product: products[0], reason: '2 crawled products disagree on the price: nothing changes' }
     ])
     expect(plan.updates).toEqual([])
   })
@@ -217,7 +217,7 @@ describe('planCatalogUpdate', () => {
       expect(plan.conflicts).toEqual([
         {
           product: products[0],
-          reason: '2 crawled products disagree on the price and the availability'
+          reason: '2 crawled products disagree on the price and the availability: nothing changes'
         }
       ])
       expect(plan.updates).toEqual([])

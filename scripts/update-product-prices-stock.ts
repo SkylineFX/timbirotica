@@ -124,7 +124,7 @@ function printReport(plan: CatalogPlan, crawlSize: number) {
     )
   )
   printList(
-    'The crawl disagrees with itself, nothing changed there',
+    'Conflicts (each line says what stays as it is)',
     plan.conflicts.map(({ product, reason }) => `${label(product)}: ${reason}`)
   )
   printList(
