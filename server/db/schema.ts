@@ -26,7 +26,7 @@ export const categories = sqliteTable(
   {
     id: integer().primaryKey({ autoIncrement: true }),
     name: text().notNull(),
-    slug: text().notNull(),
+    slug: text().notNull().unique(), // the category page's address
     parentId: integer('parent_id').references((): AnySQLiteColumn => categories.id),
     image: text()
   },
@@ -218,7 +218,11 @@ export const orders = sqliteTable(
     termsAcceptedAt: integer('terms_accepted_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
   },
-  (t) => [index('orders_user_id_idx').on(t.userId)]
+  (t) => [
+    index('orders_user_id_idx').on(t.userId),
+    // The admin's pending count, and its order list filtered by status.
+    index('orders_status_created_at_idx').on(t.status, t.createdAt)
+  ]
 )
 
 export const orderItems = sqliteTable(
@@ -288,25 +292,33 @@ export const billingAddressesRelations = relations(billingAddresses, ({ one }) =
   })
 }))
 
-export const passwordResetTokens = sqliteTable('password_reset_tokens', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  userId: integer('user_id')
-    .notNull()
-    .references(() => users.id),
-  tokenHash: text('token_hash').notNull().unique(),
-  expiresAt: integer('expires_at').notNull(),
-  createdAt: integer('created_at').notNull()
-})
+export const passwordResetTokens = sqliteTable(
+  'password_reset_tokens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at').notNull(),
+    createdAt: integer('created_at').notNull()
+  },
+  (t) => [index('password_reset_tokens_user_id_idx').on(t.userId)]
+)
 
-export const emailVerificationTokens = sqliteTable('email_verification_tokens', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  userId: integer('user_id')
-    .notNull()
-    .references(() => users.id),
-  tokenHash: text('token_hash').notNull().unique(),
-  expiresAt: integer('expires_at').notNull(),
-  createdAt: integer('created_at').notNull()
-})
+export const emailVerificationTokens = sqliteTable(
+  'email_verification_tokens',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: integer('expires_at').notNull(),
+    createdAt: integer('created_at').notNull()
+  },
+  (t) => [index('email_verification_tokens_user_id_idx').on(t.userId)]
+)
 
 export const counties = sqliteTable('counties', {
   id: integer().primaryKey(),
