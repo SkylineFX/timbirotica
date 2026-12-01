@@ -30,15 +30,21 @@ export interface AccountCart {
    */
   saveEdits(options?: { keepalive?: boolean }): Promise<boolean>
   /**
-   * Runs whole-cart work, then shows the cart the server holds, also when the
-   * work failed: it may have been saved without an answer. Gives back what the
-   * work gives, or undefined, without running it, if the cart was closed first.
+   * Runs whole-cart work and gives back what it gives, or throws what it
+   * throws. The server's cart is read after that and shown, also when the work
+   * failed: it may have been saved without an answer. Throws, without running
+   * the work, if the cart was closed first.
    */
-  change<T>(work: () => Promise<T>): Promise<T | undefined>
-  /** Runs `before`, then shows the cart the server holds. If `before` fails, the screen stays as it is. */
+  change<T>(work: () => Promise<T>): Promise<T>
+  /**
+   * Runs `before`, calls `onReady`, then shows the cart the server holds. If
+   * `before` fails, the screen stays as it is.
+   */
   load(before: () => Promise<void>): Promise<void>
-  /** Whether the server's cart has been shown. */
-  isLoaded(): boolean
+  /** Resolves once all whole-cart work asked for so far is done, its reads included. */
+  whenIdle(): Promise<void>
+  /** Whether the last read of the server's cart failed, or there was none yet. */
+  needsRead(): boolean
   /** The account changed: drops the edits and work still waiting, and shows nothing more. */
   close(): void
 }
@@ -53,6 +59,8 @@ interface AccountCartOptions<Line> {
   readLines: () => Promise<Line[]>
   saveQuantity: (lineId: number, quantity: number, options: { keepalive: boolean }) => Promise<void>
   saveRemoval: (lineId: number) => Promise<void>
+  /** Called each time the `before` of a `load` worked, unless the cart was closed by then. */
+  onReady: () => void
   /** An edit failed, and the screen no longer shows it. */
   onEditFailed: (edit: 'quantity' | 'removal', error: unknown) => void
   /** How long a line's quantity must stay unchanged before it is saved. */
@@ -66,11 +74,14 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
   readLines,
   saveQuantity,
   saveRemoval,
+  onReady,
   onEditFailed,
   quantityDelayMs
 }: AccountCartOptions<Line>): AccountCart {
   let closed = false
+  // Whether the server's cart has been shown, so its lines can be edited.
   let loaded = false
+  let needsRead = true
   // Whole-cart work waiting or running, and when the last of it is done.
   let workCount = 0
   let lastWork: Promise<unknown> = Promise.resolve()
@@ -110,19 +121,21 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
       if (closed) return
       lines.value = latest
       loaded = true
+      needsRead = false
     } catch (error) {
       console.error('Failed to fetch cart', error)
       // The screen stays as it is.
+      needsRead = true
     }
   }
 
-  const runInTurn = <T>(work: () => Promise<T>): Promise<T | undefined> => {
+  const runInTurn = <T>(work: () => Promise<T>): Promise<T> => {
     workCount++
     showStatus()
     const result = lastWork.then(async () => {
       try {
         await saveEdits()
-        return closed ? undefined : await work()
+        return await work()
       } finally {
         workCount--
         showStatus()
@@ -168,22 +181,30 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
 
     saveEdits,
 
-    change: (work) =>
-      runInTurn(async () => {
-        try {
-          return await work()
-        } finally {
-          await showServerCart()
-        }
-      }),
+    change(work) {
+      const result = runInTurn(() => {
+        if (closed) throw new Error('The account changed before the cart did')
+        return work()
+      })
+      // Asked for now, so nothing runs between the work and its read, but the
+      // result doesn't wait for the read.
+      void runInTurn(showServerCart)
+      return result
+    },
 
     load: (before) =>
       runInTurn(async () => {
+        if (closed) return
         await before()
+        if (!closed) onReady()
         await showServerCart()
       }),
 
-    isLoaded: () => loaded,
+    whenIdle: async () => {
+      await lastWork
+    },
+
+    needsRead: () => needsRead,
 
     close() {
       closed = true

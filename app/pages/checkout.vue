@@ -11,7 +11,7 @@ definePageMeta({
 })
 
 // Cart integration
-const { cartItems, total, changeCart, syncCart, cartLocked } = useCart()
+const { cartItems, total, changeCart, whenCartIsIdle, syncCart, cartLocked } = useCart()
 
 // Always show the server's cart, because the order is built from it. Merge any
 // guest products first: a tab that showed the guest view can hold products the
@@ -379,16 +379,17 @@ async function submitOrder() {
       priceSnapshots
     }
 
-    // changeCart then reads the cart again, whether this works or not: empty
-    // after an order, and after a failure (e.g. a product just became
+    // changeCart reads the cart again afterwards, whether this works or not:
+    // empty after an order, and after a failure (e.g. a product just became
     // unavailable) the page never keeps showing a cart that can't be ordered.
+    // whenCartIsIdle waits for that read.
     const res = await changeCart(() =>
       $fetch('/api/orders', {
         method: 'POST',
         body: payload
       })
     )
-    if (!res) return // the account changed
+    await whenCartIsIdle()
 
     navigateTo(
       {
@@ -403,9 +404,10 @@ async function submitOrder() {
     )
   } catch (e) {
     const failure = fetchFailure(e)
-    // Price-change retry path: the right column now has the new prices, so the
-    // user can re-confirm.
+    // Price-change retry path: wait until the right column has the new prices,
+    // so the user can re-confirm.
     if (failure.status === 409 && failure.data.priceChanged) {
+      await whenCartIsIdle()
       toast.add({
         title: 'Preturi actualizate',
         description: 'Verifica suma totala si reincearca.',
@@ -413,9 +415,10 @@ async function submitOrder() {
       })
       return
     }
-    // The server's cart differed from the one shown (see the check before the
-    // order). The page now shows it, and the next click orders what is shown.
+    // The server's cart differs from the one shown (see the check before the
+    // order): wait until it is shown, and the next click orders that.
     if (failure.status === 409 && failure.data.cartChanged) {
+      await whenCartIsIdle()
       toast.add({
         title: 'Cosul s-a actualizat',
         description: 'Verifica produsele si cantitatile, apoi plaseaza comanda din nou.',
@@ -428,6 +431,8 @@ async function submitOrder() {
       description: failure.message || 'Te rugam sa incerci din nou.',
       color: 'error'
     })
+    // The order button unlocks only once the server's cart is shown.
+    await whenCartIsIdle()
   } finally {
     isSubmitting.value = false
     cartLocked.value = false

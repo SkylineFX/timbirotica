@@ -37,12 +37,11 @@ export default defineNuxtPlugin((nuxtApp) => {
 
     watch(
       userId,
-      async (id) => {
+      (id) => {
         void openFavorites(id !== null)
         // Tell the other tabs only once the guest cart is in the account's
         // cart: they share the saved guest cart, and would add it as well.
-        const guestCartMoved = await openCart(id !== null)
-        if (guestCartMoved && id === userId.value) otherTabs.postMessage(id)
+        void openCart(id !== null, () => otherTabs.postMessage(id))
       },
       // Sync: between the new session and this, a click must not act on the
       // last account's cart.
