@@ -154,6 +154,13 @@ describe('buildSyncStatements', () => {
       await local.insert(schema.products).values(base(4, 'produs-3'))
       await expectRefused('UNIQUE constraint failed: products.slug')
     })
+
+    it("changes nothing when a category's slug has another id in production", async () => {
+      await local.update(schema.products).set({ price: 5 })
+      await local.insert(schema.categories).values({ id: 2, name: 'Pixuri', slug: 'pixuri' })
+      await production.insert(schema.categories).values({ id: 3, name: 'Pixuri', slug: 'pixuri' })
+      await expectRefused('UNIQUE constraint failed: categories.slug')
+    })
   })
 
   it.each([0, -1, 9.999])('exports nothing when a price is %d', async (price) => {

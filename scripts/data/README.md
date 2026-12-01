@@ -91,7 +91,7 @@ Every step that changes production needs the owner's OK.
    npx wrangler@4.164.0 d1 execute timbirotica-prod --remote --file=sync.sql
    ```
 
-   Products must have the same id and slug locally and in production. `NOT NULL constraint failed: products.price` or `UNIQUE constraint failed: products.slug` means they don't, and D1 rolls the whole file back. Don't edit the file to get past the error: the local database doesn't match production. Find out why first.
+   Products must have the same id and slug locally and in production. `NOT NULL constraint failed: products.price` or `UNIQUE constraint failed: products.slug` means they don't. `UNIQUE constraint failed: categories.slug` means a category that is new to production has a slug another category already uses there. With any of these errors, D1 rolls the whole file back. Don't edit the file to get past the error: the local database doesn't match production. Find out why first.
 
 ### Backups
 
