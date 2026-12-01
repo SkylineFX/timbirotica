@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { combineCartLines, nextCartQuantity, sameCartQuantities } from '~~/shared/utils/cart'
+import {
+  cartAddFailureText,
+  combineCartLines,
+  nextCartQuantity,
+  sameCartQuantities
+} from '~~/shared/utils/cart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 
 describe('combineCartLines', () => {
@@ -76,5 +81,23 @@ describe('sameCartQuantities', () => {
     ).toBe(false)
     expect(sameCartQuantities(cart, [...cart, { productId: 3, quantity: 1 }])).toBe(false)
     expect(sameCartQuantities(cart, [cart[0]!])).toBe(false)
+  })
+})
+
+describe('cartAddFailureText', () => {
+  it('gives the message the server answered with', () => {
+    const error = {
+      response: {},
+      statusCode: 409,
+      data: { message: 'Produsul nu este disponibil.' }
+    }
+    expect(cartAddFailureText(error)).toBe('Produsul nu este disponibil.')
+    expect(cartAddFailureText({ response: {}, statusCode: 500 })).toBeUndefined()
+  })
+
+  it('asks to check the cart when there was no answer', () => {
+    const text = 'Serverul nu a raspuns. Verifica cosul inainte sa adaugi din nou.'
+    expect(cartAddFailureText({ statusCode: undefined })).toBe(text)
+    expect(cartAddFailureText(new DOMException('stopped', 'TimeoutError'))).toBe(text)
   })
 })

@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { shippingMethodLabel, paymentMethodLabel } from '~~/shared/constants/order'
 import { formatShopDateTime, formatShopLongDate } from '~~/shared/utils/format'
+import { cartAddFailureText } from '~~/shared/utils/cart'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import { requestLimit } from '~~/shared/utils/requestLimit'
 import type { BillingAddressSnapshot, ShippingAddressSnapshot } from '~~/shared/types/account'
@@ -115,8 +116,12 @@ async function performReorder({ replace }: { replace: boolean }) {
         color: 'success'
       })
     }
-  } catch {
-    toast.add({ title: 'Eroare la adaugarea in cos', color: 'error' })
+  } catch (e) {
+    toast.add({
+      title: 'Eroare la adaugarea in cos',
+      description: cartAddFailureText(e),
+      color: 'error'
+    })
   } finally {
     // The next click asks before changing a cart that isn't empty, so wait
     // until the new cart is known.
