@@ -1,5 +1,5 @@
 import { createAccountCart, type AccountCart } from '~~/shared/utils/accountCart'
-import { cartAddFailureText, nextCartQuantity } from '~~/shared/utils/cart'
+import { CartChangeNotSentError, cartAddFailureText, nextCartQuantity } from '~~/shared/utils/cart'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import {
   addGuestProduct,
@@ -176,14 +176,15 @@ export const useCart = () => {
    * one at a time, after the edits made before them, and lines can't be edited
    * until the cart has been read again. Gives what the request gives as soon
    * as it is answered; whenCartIsIdle waits for the read. Throws what the
-   * request throws, or, without sending it, if nobody is signed in any more.
+   * request throws, or a CartChangeNotSentError, without sending it, if the
+   * account changed first.
    *
    * Give each request `signal: requestLimit()`: the ones after it wait for it.
    * Only placing an order has no limit, because giving up on one that was
    * saved would invite a second order.
    */
   const changeCart = async <T>(request: () => Promise<T>): Promise<T> => {
-    if (!account) throw new Error('Nobody is signed in')
+    if (!account) throw new CartChangeNotSentError('Nobody is signed in')
     return account.change(request)
   }
 

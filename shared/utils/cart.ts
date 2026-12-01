@@ -44,12 +44,20 @@ export function sameCartQuantities(a: readonly CartLine[], b: readonly CartLine[
   return x.size === y.size && [...x].every(([productId, quantity]) => y.get(productId) === quantity)
 }
 
+/** A change to an account's cart that was never sent, because the account changed first. */
+export class CartChangeNotSentError extends Error {
+  override name = 'CartChangeNotSentError'
+}
+
 /**
  * What to tell a signed-in customer when adding products failed. With no
  * answer at all (the limit, a dropped connection), they may still have been
  * saved, and adding them again would count them twice.
  */
 export function cartAddFailureText(error: unknown): string | undefined {
+  if (error instanceof CartChangeNotSentError) {
+    return 'Contul s-a schimbat, iar produsele nu au fost adaugate.'
+  }
   const failure = fetchFailure(error)
   return failure.answered
     ? failure.message
