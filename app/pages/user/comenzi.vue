@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { shippingMethodLabel, paymentMethodLabel } from '~~/shared/constants/order'
 import { formatShopDateTime, formatShopLongDate } from '~~/shared/utils/format'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
+import { requestLimit } from '~~/shared/utils/requestLimit'
 import type { BillingAddressSnapshot, ShippingAddressSnapshot } from '~~/shared/types/account'
 
 definePageMeta({
@@ -92,7 +93,7 @@ async function performReorder({ replace }: { replace: boolean }) {
       $fetch(`/api/user/orders/${orderId}/reorder`, {
         method: 'POST',
         body: { replace },
-        timeout: CART_REQUEST_TIMEOUT_MS
+        signal: requestLimit()
       })
     )
     if (!result) return // the account changed
