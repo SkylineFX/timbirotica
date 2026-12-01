@@ -43,7 +43,7 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
 }: AccountFavoritesOptions<Favorite>): AccountFavorites<Favorite> {
   let closed = false
   let loading: Promise<boolean> | null = null
-  // The last change to each product.
+  // The last change to each product: resolves once it is saved or has failed.
   const lastChanges = new Map<number, Promise<unknown>>()
 
   const isListed = (productId: number) => favorites.value.some((f) => f.productId === productId)
@@ -52,17 +52,16 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
     if (!closed) notify(event)
   }
 
-  const saveInOrder = <T>(productId: number, save: () => Promise<T>): Promise<T> => {
+  /** Saves a change after the ones before it. `isLast` tells whether no newer change to the product came. */
+  const saveInOrder = <T>(productId: number, save: () => Promise<T>) => {
     const result = (lastChanges.get(productId) ?? Promise.resolve()).then(() => {
       // Sent now, it would change the next account's favorites.
       if (closed) throw new Error('The account changed before this was saved')
       return save()
     })
-    lastChanges.set(
-      productId,
-      result.catch(() => {})
-    )
-    return result
+    const settled = result.catch(() => {})
+    lastChanges.set(productId, settled)
+    return { result, isLast: () => lastChanges.get(productId) === settled }
   }
 
   const readList = async () => {
@@ -93,7 +92,7 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
       favorites.value = [favorite, ...favorites.value]
       const added = favorites.value[0]
       try {
-        const id = await saveInOrder(productId, () => saveFavorite(productId))
+        const id = await saveInOrder(productId, () => saveFavorite(productId)).result
         // A removal still waiting for this deletes the saved favorite.
         if (added) added.id = id
         notifyIfOpen('added')
@@ -109,13 +108,15 @@ export function createAccountFavorites<Favorite extends { id: number; productId:
       const removed = favorites.value[index]
       if (!removed || closed) return
       favorites.value = favorites.value.filter((f) => f.id !== id)
+      const removal = saveInOrder(removed.productId, () => deleteFavorite(removed.id))
       try {
-        await saveInOrder(removed.productId, () => deleteFavorite(removed.id))
+        await removal.result
         notifyIfOpen('removed')
       } catch {
         if (closed) return
-        // Put back only this one, unless it was added again meanwhile.
-        if (!isListed(removed.productId)) {
+        // Put back only this one. A newer change to it, such as adding it
+        // again, decides what the screen shows.
+        if (removal.isLast()) {
           favorites.value = [
             ...favorites.value.slice(0, index),
             removed,
