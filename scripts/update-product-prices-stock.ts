@@ -118,16 +118,19 @@ function printReport(plan: CatalogPlan, crawlSize: number) {
     Number.POSITIVE_INFINITY
   )
   printList(
-    'Not changed, the URL matches a SKU but the names differ',
-    plan.doubtful.map(({ entry, product }) => `crawl "${entry.name}", shop "${product.name}"`)
+    'Unclear matches, not used',
+    plan.unclear.map(({ entry, couldBe, reason }) => {
+      const names = couldBe.map(({ name, sku }) => `"${name}" (${sku})`).join(', ')
+      return `crawl "${entry.name}", shop ${names}: ${reason}`
+    })
   )
   printList(
-    'Conflicts',
+    'The crawl disagrees with itself, nothing changed there',
     plan.conflicts.map(({ product, reason }) => `"${product.name}" (${product.sku}): ${reason}`)
   )
   printList(
     'Price missing or invalid, the old one stays',
-    plan.invalidPrices.map(({ product, value }) => `${JSON.stringify(value)} "${product.name}"`)
+    plan.invalidPrices.map(({ product, value }) => `${value} "${product.name}"`)
   )
   printList(
     'Unknown availability, the old one stays',
