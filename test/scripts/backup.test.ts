@@ -1,6 +1,6 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { createClient } from '@libsql/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { backupDatabase } from '~~/scripts/lib/backup'
@@ -52,6 +52,29 @@ describe('backupDatabase', () => {
       'catalog-20261204-000000-000.sqlite',
       'sqlite.db.bak-mine'
     ])
+  })
+
+  it('never deletes the copy it just made, even if the clock went back', async () => {
+    const client = await openDatabase()
+    for (const day of [5, 6]) {
+      const now = new Date(Date.UTC(2026, 11, day))
+      await backupDatabase(client, { directory, keep: 2, now })
+    }
+    const now = new Date(Date.UTC(2026, 11, 1))
+    const path = await backupDatabase(client, { directory, keep: 2, now })
+    client.close()
+
+    expect((await readdir(directory)).sort()).toEqual([
+      basename(path),
+      'catalog-20261206-000000-000.sqlite'
+    ])
+  })
+
+  it('makes the folder private to this user', async () => {
+    const client = await openDatabase()
+    await backupDatabase(client, { directory })
+    client.close()
+    expect((await stat(directory)).mode & 0o777).toBe(0o700)
   })
 
   it('throws when the copy can’t be made, so the script stops', async () => {
