@@ -23,28 +23,18 @@ Run your catalog crawl in your Scrapy project, outputting to:
 
 ### Step 2: Update Prices & Auto-Export New Products
 
-Run from the project root, the preview first:
+Run these from the project root. **Always do the dry run first and check its report**, because the script saves whatever the crawl says:
 
 ```bash
-npx tsx scripts/update-product-prices-stock.ts --dry-run   # shows the report, saves nothing
+npx tsx scripts/update-product-prices-stock.ts --dry-run   # lists every change, saves nothing
 npx tsx scripts/update-product-prices-stock.ts
 ```
 
 - **Auto-detects** the newest `listings_*.json` file.
 - **The shop sells at 97% of the crawled price**, rounded to the ban. The setting is `SHOP_PRICE_PERCENT` in `scripts/lib/crawl.ts`, and Step 4 uses it too. A price that isn't clearly above 0 (empty, `"0"`, `"12,50"`, `"1.234"`) is listed, and the old price stays.
-- **Updates prices and availability** in `.data/db/sqlite.db`, in one transaction, after a backup (see below). Products missing from a crawl that finds at least 90% of the shop's products become unavailable and are listed. A later crawl that finds them in stock brings them back. If the crawl finds fewer, missing products stay as they are, even with `--force`.
+- **Updates prices and availability** in `.data/db/sqlite.db`, in one transaction, after a backup (see below). Products missing from the crawl become unavailable and are listed, so **an incomplete crawl makes every available product it missed unavailable**. A later crawl that finds them in stock brings them back.
 - **Leaves alone and lists** what it can't be sure of, so the order of the crawl never changes the result: a code or name that fits several products, a URL that ends with a SKU when the names share less than half their words, entries that disagree about a product (such as one page crawled twice with two prices), a SKU that two products have or want, and unknown statuses. Products an unclear entry could be aren't treated as missing.
-- **Stops before saving anything** (exit code 2) when the update looks wrong. The limits are `UPDATE_LIMITS` in `scripts/lib/catalogPlan.ts`:
-
-  | Stops when                                               | Catches                                             |
-  | -------------------------------------------------------- | --------------------------------------------------- |
-  | the middle (median) price change is over 2%, up or down  | a shift of most prices, such as losing the 97% rule |
-  | over 1% of the products change price by more than 30%    | broken prices                                       |
-  | over 10% of the products become available or unavailable | broken availability                                 |
-  | the crawl finds fewer than 90% of the products           | an incomplete crawl                                 |
-
-  Check the report, and the crawl if it looks wrong. If the owner approves the changes, run it again with `--force`. Changing `SHOP_PRICE_PERCENT` moves every price, but stops the next update only when prices move by more than 2%: 97 to 96 is about 1%, and goes through.
-
+- **The report** counts the products found and not in the crawl, then lists every change (prices first, the biggest change at the top) and everything left alone. Look for an unexpected number of price or availability changes, a price that changes too much, and a long list of missing products. After a change to `SHOP_PRICE_PERCENT`, almost every price is listed.
 - **Automatically exports** all unmatched products to `scripts/data/new_YYYY-MM-DD.json`.
 
 ### Step 3: Scrape Descriptions for New Products (Spider 2)

@@ -1,17 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { fromBani } from '~~/shared/utils/money'
 import {
-  coverage,
   createMatcher,
   namesAgree,
   planCatalogUpdate,
-  reasonsToStop,
-  UPDATE_LIMITS,
   withoutRepeatedUrls,
-  type CatalogPlan,
   type ShopProduct
 } from '~~/scripts/lib/catalogPlan'
-import { shopPriceFromCrawl, type CrawlEntry } from '~~/scripts/lib/crawl'
+import type { CrawlEntry } from '~~/scripts/lib/crawl'
 
 const product = (id: number, change: Partial<ShopProduct> = {}): ShopProduct => ({
   id,
@@ -130,8 +125,7 @@ describe('planCatalogUpdate', () => {
       products.map((p) => entry(p))
     )
     expect(plan.updates).toEqual([])
-    expect(plan.stats).toMatchObject({ found: 10, notFound: 0, medianPriceChange: 0 })
-    expect(reasonsToStop(plan)).toEqual([])
+    expect(plan.stats).toMatchObject({ found: 10, notFound: 0, priceChanges: 0, stockChanges: 0 })
   })
 
   it('sets the price (3% below the crawl), availability and SKU that changed', () => {
@@ -245,7 +239,6 @@ describe('planCatalogUpdate', () => {
     const crawl = products.slice(0, 18).map((p) => entry(p))
     const plan = planCatalogUpdate(products, [...crawl, { sku: 'A/B12', price: 500 }])
 
-    expect(coverage(plan)).toBe(0.9)
     expect(plan.unclear.map(({ couldBe }) => couldBe)).toEqual([products.slice(18)])
     expect(plan.missing).toEqual([])
     expect(plan.unmatched).toEqual([])
@@ -372,7 +365,7 @@ describe('planCatalogUpdate', () => {
   })
 
   describe('products missing from the crawl', () => {
-    it('become unavailable when the crawl finds at least 90%', () => {
+    it('become unavailable, and are listed', () => {
       const products = shop(20)
       products[18]!.stock = 0
       const plan = planCatalogUpdate(
@@ -380,23 +373,10 @@ describe('planCatalogUpdate', () => {
         products.slice(0, 18).map((p) => entry(p))
       )
 
-      expect(coverage(plan)).toBe(0.9)
       // Product 19 was already unavailable.
       expect(plan.missing.map((p) => p.id)).toEqual([20])
       expect(plan.updates).toEqual([{ product: products[19], changes: { stock: 0 } }])
       expect(plan.stats).toMatchObject({ notFound: 2, stockChanges: 1 })
-    })
-
-    it('stay as they are below that, so --force on a partial crawl cannot hide them', () => {
-      const products = shop(20)
-      const plan = planCatalogUpdate(
-        products,
-        products.slice(0, 17).map((p) => entry(p))
-      )
-      expect(plan.missing).toEqual([])
-      expect(plan.updates).toEqual([])
-      expect(plan.stats.notFound).toBe(3)
-      expect(reasonsToStop(plan)).toHaveLength(1)
     })
 
     it('become available again when a later crawl finds them in stock', () => {
@@ -407,130 +387,5 @@ describe('planCatalogUpdate', () => {
         { product: products[0], changes: { stock: 1 } }
       ])
     })
-  })
-})
-
-describe('reasonsToStop', () => {
-  const plan = (change: Partial<CatalogPlan['stats']>): Pick<CatalogPlan, 'stats'> => ({
-    stats: {
-      products: 10000,
-      found: 9800,
-      notFound: 200,
-      matchedBy: { sku: 9800, url: 0, name: 0 },
-      priceChanges: 0,
-      stockChanges: 0,
-      skuChanges: 0,
-      medianPriceChange: 0,
-      bigPriceChanges: 0,
-      ...change
-    }
-  })
-
-  it('has the limits the owner chose', () => {
-    expect(UPDATE_LIMITS).toEqual({
-      medianPriceChange: 0.02,
-      bigPriceChange: 0.3,
-      bigPriceChangeShare: 0.01,
-      stockChangeShare: 0.1,
-      minCoverage: 0.9
-    })
-  })
-
-  it.each([
-    ['median price change up', { medianPriceChange: 0.02 }, { medianPriceChange: 0.0201 }],
-    ['median price change down', { medianPriceChange: -0.02 }, { medianPriceChange: -0.0201 }],
-    ['big price changes', { bigPriceChanges: 100 }, { bigPriceChanges: 101 }],
-    ['availability changes', { stockChanges: 1000 }, { stockChanges: 1001 }],
-    ['products found', { found: 9000 }, { found: 8999 }]
-  ])('stops just over the limit, not at it: %s', (_, atLimit, overLimit) => {
-    expect(reasonsToStop(plan(atLimit))).toEqual([])
-    expect(reasonsToStop(plan(overLimit))).toHaveLength(1)
-  })
-
-  describe('for prices that change by exactly a limit, or a ban more', () => {
-    /** All 100 products cost 97,00, and the first `count` of them now cost `crawled`. */
-    const planWith = (crawled: number, count: number) => {
-      const products = shop(100)
-      return planCatalogUpdate(
-        products,
-        products.map((p, i) => entry(p, i < count ? { price: crawled } : {}))
-      )
-    }
-
-    it('accepts a median of exactly 2%, up or down', () => {
-      // 97.00 -> 98.94 and 95.06
-      for (const crawled of [102, 98]) {
-        const plan = planWith(crawled, 100)
-        expect(Math.abs(plan.stats.medianPriceChange)).toBe(0.02)
-        expect(reasonsToStop(plan)).toEqual([])
-      }
-      expect(reasonsToStop(planWith(102.01, 100))).toHaveLength(1)
-      expect(reasonsToStop(planWith(97.99, 100))).toHaveLength(1)
-    })
-
-    it('does not count a change of exactly 30% as a big one', () => {
-      // 97.00 -> 126.10 and 67.90
-      expect(planWith(130, 2).stats.bigPriceChanges).toBe(0)
-      expect(planWith(70, 2).stats.bigPriceChanges).toBe(0)
-      expect(planWith(130.01, 2).stats.bigPriceChanges).toBe(2)
-      expect(planWith(69.99, 2).stats.bigPriceChanges).toBe(2)
-    })
-  })
-
-  it('gives every reason at once', () => {
-    expect(
-      reasonsToStop(
-        plan({ found: 10, medianPriceChange: 1, bigPriceChanges: 5000, stockChanges: 5000 })
-      )
-    ).toHaveLength(4)
-  })
-
-  it('stops for an empty shop or an empty crawl', () => {
-    expect(reasonsToStop(planCatalogUpdate([], []))).toHaveLength(1)
-    expect(reasonsToStop(planCatalogUpdate(shop(10), []))).toHaveLength(1)
-  })
-})
-
-describe('broken crawls', () => {
-  /** Whole bani, as the spiders save prices. */
-  const crawled = (p: ShopProduct, times = 1) => fromBani(Math.round((p.id + 5) * 100 * times))
-  const products = shop(1000).map((p) => ({ ...p, price: shopPriceFromCrawl(crawled(p))! }))
-  const crawlOf = (change: (p: ShopProduct) => Partial<CrawlEntry>) =>
-    products.map((p) => entry(p, { price: crawled(p), ...change(p) }))
-  const reasons = (crawl: CrawlEntry[]) => reasonsToStop(planCatalogUpdate(products, crawl))
-
-  it('passes a normal crawl', () => {
-    expect(reasons(crawlOf(() => ({})))).toEqual([])
-  })
-
-  it('stops when every price moves by 3%, as without the 0.97 rule', () => {
-    const crawl = crawlOf((p) => ({ price: crawled(p, 1 / 0.97) }))
-    expect(reasons(crawl)).toEqual([expect.stringContaining('the middle price change is 3.1%')])
-  })
-
-  it('stops when every price is halved', () => {
-    expect(reasons(crawlOf((p) => ({ price: crawled(p, 0.5) })))).toHaveLength(2)
-  })
-
-  it('stops when 2% of the prices are ten times higher', () => {
-    const crawl = crawlOf((p) => (p.id % 50 === 0 ? { price: crawled(p, 10) } : {}))
-    expect(reasons(crawl)).toEqual([expect.stringContaining('20 prices change by more than 30.0%')])
-  })
-
-  it('stops when everything is out of stock', () => {
-    expect(reasons(crawlOf(() => ({ stock_status: 'nu este in stoc' })))).toHaveLength(1)
-  })
-
-  it('stops when half the crawl is missing', () => {
-    expect(reasons(crawlOf(() => ({})).slice(0, 500))).toHaveLength(1)
-  })
-
-  it('saves no price when every price is empty', () => {
-    const plan = planCatalogUpdate(
-      products,
-      crawlOf(() => ({ price: '' }))
-    )
-    expect(plan.updates).toEqual([])
-    expect(plan.invalidPrices).toHaveLength(1000)
   })
 })

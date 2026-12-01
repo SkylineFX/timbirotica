@@ -10,23 +10,6 @@ export interface ShopProduct {
   stock: number
 }
 
-/**
- * When an update must stop for the owner's approval (chosen on 1 December
- * 2026). Shares are of all the products in the shop.
- */
-export const UPDATE_LIMITS = {
-  /** The middle price change, up or down. Catches a shift of most prices, however small each one is. */
-  medianPriceChange: 0.02,
-  /** A price change above this is a big one... */
-  bigPriceChange: 0.3,
-  /** ...and at most this share of the products may have one. */
-  bigPriceChangeShare: 0.01,
-  /** The share of products that may become available or unavailable, missing ones included. */
-  stockChangeShare: 0.1,
-  /** The share of products the crawl must find. */
-  minCoverage: 0.9
-} as const
-
 /** A URL match needs at least this share of the shorter name's words in both names. */
 const MIN_COMMON_WORDS = 0.5
 
@@ -155,7 +138,7 @@ export interface CatalogPlan {
   updates: ProductUpdate[]
   /** Crawled products the shop doesn't have, for the second spider. */
   unmatched: CrawlEntry[]
-  /** Products not found in the crawl that become unavailable. Empty when the crawl finds too few. */
+  /** Products not found in the crawl that become unavailable. */
   missing: ShopProduct[]
   /**
    * Crawled products that aren't clearly one product. None of the products
@@ -176,27 +159,7 @@ export interface CatalogPlan {
     priceChanges: number
     stockChanges: number
     skuChanges: number
-    /** The middle price change of all the prices compared, unchanged ones included: 0.03 is 3% up. */
-    medianPriceChange: number
-    bigPriceChanges: number
   }
-}
-
-/**
- * A price change as a share of the old price. The difference is taken first, in
- * whole bani, so exactly 2% gives 0.02: 98.94 / 97 - 1 gives
- * 0.020000000000000018, which is over a 2% limit.
- */
-export function priceChange(oldPrice: number, newPrice: number): number {
-  const old = toBani(oldPrice)
-  return old > 0 ? (toBani(newPrice) - old) / old : Number.POSITIVE_INFINITY
-}
-
-function median(values: number[]): number {
-  if (values.length === 0) return 0
-  const sorted = [...values].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
 /** Keeps one entry for each address, the one with a SKU when there are several. */
@@ -260,9 +223,7 @@ export function planCatalogUpdate(
       matchedBy: { sku: 0, url: 0, name: 0 },
       priceChanges: 0,
       stockChanges: 0,
-      skuChanges: 0,
-      medianPriceChange: 0,
-      bigPriceChanges: 0
+      skuChanges: 0
     }
   }
   const { stats } = plan
@@ -271,7 +232,6 @@ export function planCatalogUpdate(
   // by URL, and that one is surer than one by name, so only the surest count,
   // with the entries from their own pages: the same page can be crawled twice,
   // once without its SKU, and with another price.
-  const changesOfPrice: number[] = []
   const planned = new Map<ShopProduct, ProductUpdate['changes']>()
   const wantedSkus = new Map<ShopProduct, string>()
 
@@ -302,17 +262,11 @@ export function planCatalogUpdate(
 
     const price = prices[0]!
     if (price === null) {
-      // A missing price too: a broken crawl without prices must not look fine.
       const values = unique(entries.map((entry) => JSON.stringify(entry.price) ?? 'no price'))
       plan.invalidPrices.push({ product, value: values.sort().join(', ') })
-    } else {
-      const change = priceChange(product.price, price)
-      changesOfPrice.push(change)
-      if (toBani(price) !== toBani(product.price)) {
-        changes.price = price
-        stats.priceChanges++
-        if (Math.abs(change) > UPDATE_LIMITS.bigPriceChange) stats.bigPriceChanges++
-      }
+    } else if (toBani(price) !== toBani(product.price)) {
+      changes.price = price
+      stats.priceChanges++
     }
 
     const stock = stocks[0]!
@@ -356,49 +310,10 @@ export function planCatalogUpdate(
   const seen = new Set([...matches.keys(), ...unclear.flatMap(({ couldBe }) => couldBe)])
   const notFound = products.filter((product) => !seen.has(product))
   stats.notFound = notFound.length
-  if (coverage(plan) >= UPDATE_LIMITS.minCoverage) {
-    for (const product of notFound.filter(({ stock }) => stock > 0)) {
-      plan.missing.push(product)
-      plan.updates.push({ product, changes: { stock: 0 } })
-      stats.stockChanges++
-    }
+  for (const product of notFound.filter(({ stock }) => stock > 0)) {
+    plan.missing.push(product)
+    plan.updates.push({ product, changes: { stock: 0 } })
+    stats.stockChanges++
   }
-
-  stats.medianPriceChange = median(changesOfPrice)
   return plan
-}
-
-/** The share of the shop's products the crawl found. */
-export const coverage = ({ stats }: Pick<CatalogPlan, 'stats'>): number =>
-  stats.products > 0 ? stats.found / stats.products : 0
-
-const percent = (share: number): string => `${(share * 100).toFixed(1)}%`
-
-/** Why the plan needs the owner's approval, or an empty list when it's within the limits. */
-export function reasonsToStop(plan: Pick<CatalogPlan, 'stats'>): string[] {
-  const { stats } = plan
-  const reasons: string[] = []
-  const share = (count: number) => (stats.products > 0 ? count / stats.products : 0)
-
-  if (coverage(plan) < UPDATE_LIMITS.minCoverage) {
-    reasons.push(
-      `the crawl found ${stats.found} of ${stats.products} products (${percent(coverage(plan))}, at least ${percent(UPDATE_LIMITS.minCoverage)} expected)`
-    )
-  }
-  if (Math.abs(stats.medianPriceChange) > UPDATE_LIMITS.medianPriceChange) {
-    reasons.push(
-      `the middle price change is ${percent(stats.medianPriceChange)} (at most ${percent(UPDATE_LIMITS.medianPriceChange)} up or down)`
-    )
-  }
-  if (share(stats.bigPriceChanges) > UPDATE_LIMITS.bigPriceChangeShare) {
-    reasons.push(
-      `${stats.bigPriceChanges} prices change by more than ${percent(UPDATE_LIMITS.bigPriceChange)} (${percent(share(stats.bigPriceChanges))} of the products, at most ${percent(UPDATE_LIMITS.bigPriceChangeShare)})`
-    )
-  }
-  if (share(stats.stockChanges) > UPDATE_LIMITS.stockChangeShare) {
-    reasons.push(
-      `${stats.stockChanges} products become available or unavailable (${percent(share(stats.stockChanges))}, at most ${percent(UPDATE_LIMITS.stockChangeShare)})`
-    )
-  }
-  return reasons
 }
