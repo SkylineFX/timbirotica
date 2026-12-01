@@ -99,4 +99,4 @@ Steps 2 and 4 copy the local database to `.data/db/backups/` before they save an
 
 ### Search index
 
-Product search uses `products_fts`, an FTS5 index over product names and SKUs. Triggers on `products` keep it up to date, so the steps above and `sync.sql` need nothing extra. Run `npm run db:fts` once on a new checkout, and again after `npm run db:push` changes the `products` table (rebuilding a table drops its triggers). Staging and production get the same `scripts/search-fts.sql` through `wrangler d1 execute`; see the header of that file.
+Product search uses `products_fts`, an FTS5 index over product names and SKUs. Triggers on `products` keep it up to date, so the steps above and `sync.sql` need nothing extra. On a new checkout, run `npm run db:migrate` and then `npm run db:fts`. Run `npm run db:fts` again after a migration that recreates the `products` table (that drops its triggers). Staging and production get the same `scripts/search-fts.sql` through `wrangler d1 execute`; see the header of that file.

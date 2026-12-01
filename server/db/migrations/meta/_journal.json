@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1776633635672,
-      "tag": "0000_clear_proemial_gods",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1776638628725,
-      "tag": "0001_massive_jazinda",
+      "when": 1796143596185,
+      "tag": "0000_baseline",
       "breakpoints": true
     }
   ]
