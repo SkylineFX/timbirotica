@@ -2,7 +2,7 @@ import { inArray, sql } from 'drizzle-orm'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
-import type { CartLine } from '~~/shared/utils/cart'
+import { combineCartLines, type CartLine } from '~~/shared/utils/cart'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
 
 // D1 allows at most 100 bound parameters per query. These sizes keep each
@@ -41,13 +41,16 @@ export function buildProductLookups(db: Db, productIds: readonly number[]) {
  * maximum. The database adds them in the statement that saves them, so nothing
  * needs to read the cart first, and two adds at the same moment (a phone and a
  * computer) both count. It needs the unique index on cart and product.
+ *
+ * Repeated products are combined first, so the number of writes depends on how
+ * many products there are, not on how often a request repeats one.
  */
 export function buildCartAdds(
   db: Db,
   { cartId, lines }: { cartId: number; lines: readonly CartLine[] }
 ) {
   const { cartItems } = schema
-  return splitIntoChunks(lines, CART_ITEMS_PER_INSERT).map((chunk) =>
+  return splitIntoChunks(combineCartLines(lines), CART_ITEMS_PER_INSERT).map((chunk) =>
     db
       .insert(cartItems)
       .values(

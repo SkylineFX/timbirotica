@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
-import type { CartLine } from '~~/shared/utils/cart'
+import { combineCartLines, type CartLine } from '~~/shared/utils/cart'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
 import { PRODUCT_IDS_PER_LOOKUP, buildCartAdds } from './cartMerge'
 
@@ -30,18 +30,14 @@ export function planReorder(
   products: readonly { id: number; name: string; stock: number }[]
 ): { available: CartLine[]; skipped: string[] } {
   const productById = new Map(products.map((p) => [p.id, p]))
-  const quantities = new Map<number, number>()
+  const availableLines: CartLine[] = []
   const skipped = new Set<string>()
-  for (const { productId, quantity } of lines) {
-    const product = productById.get(productId)
-    if (product && product.stock > 0) {
-      quantities.set(productId, (quantities.get(productId) ?? 0) + quantity)
-    } else {
-      skipped.add(product?.name ?? `Produsul #${productId}`)
-    }
+  for (const line of lines) {
+    const product = productById.get(line.productId)
+    if (product && product.stock > 0) availableLines.push(line)
+    else skipped.add(product?.name ?? `Produsul #${line.productId}`)
   }
-  const available = [...quantities].map(([productId, quantity]) => ({ productId, quantity }))
-  return { available, skipped: [...skipped] }
+  return { available: combineCartLines(availableLines), skipped: [...skipped] }
 }
 
 /**

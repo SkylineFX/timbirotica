@@ -5,6 +5,15 @@ export interface CartLine {
   quantity: number
 }
 
+/** One line per product, with the quantities of its repeated lines added up. */
+export function combineCartLines(lines: readonly CartLine[]): CartLine[] {
+  const quantities = new Map<number, number>()
+  for (const { productId, quantity } of lines) {
+    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity)
+  }
+  return [...quantities].map(([productId, quantity]) => ({ productId, quantity }))
+}
+
 /**
  * The quantity to apply when a cart line's quantity field reports `value`, or
  * null to do nothing. Nothing happens for an emptied field (Number(undefined)
