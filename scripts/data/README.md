@@ -85,6 +85,8 @@ Every step that changes production needs the owner's OK.
    npx wrangler@4.164.0 d1 time-travel restore timbirotica-prod --bookmark=<saved bookmark>
    ```
 
+   A bookmark from before a migration undoes that migration too, and the live code can need it: without the unique indexes from migrations 0001 and 0002, signed-in customers can't add to their cart or favorites. After going back to a bookmark like that, check for rows that would break the unique indexes, then apply the missing migrations (see "Database changes" in the main `README.md`). Each step needs the owner's OK.
+
 4. Apply the file:
 
    ```bash
@@ -95,7 +97,7 @@ Every step that changes production needs the owner's OK.
 
 ### Backups
 
-Steps 2 and 4 copy the local database to `.data/db/backups/` before they save anything, and keep the newest 10 copies. To go back to one, stop the dev server, delete `.data/db/sqlite.db-wal` and `.data/db/sqlite.db-shm` if they exist (with the old database's changes, they can damage the copy), and put the copy in place of `.data/db/sqlite.db`. This replaces the whole local database: it also removes local accounts, carts, orders and admin edits made after the copy. Step 4 moves and replaces images before its copy, and going back doesn't undo that. **Never upload these files to `cdn.timbirotica.ro`:** that storage is public, and they contain the local accounts. A copy on the same disk doesn't protect against losing the disk. The catalog can be rebuilt from production, which also keeps its own history (D1 Time Travel).
+Steps 2 and 4 copy the local database to `.data/db/backups/` before they save anything, and keep the newest 10 copies. To go back to one, stop the dev server, delete `.data/db/sqlite.db-wal` and `.data/db/sqlite.db-shm` if they exist (with the old database's changes, they can damage the copy), and put the copy in place of `.data/db/sqlite.db`. Then run `npm run db:migrate`, in case the copy is from before a migration. Going back replaces the whole local database: it also removes local accounts, carts, orders and admin edits made after the copy. Step 4 moves and replaces images before its copy, and going back doesn't undo that. **Never upload these files to `cdn.timbirotica.ro`:** that storage is public, and they contain the local accounts. A copy on the same disk doesn't protect against losing the disk. The catalog can be rebuilt from production, which also keeps its own history (D1 Time Travel).
 
 ### Search index
 
