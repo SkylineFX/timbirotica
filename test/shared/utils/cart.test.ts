@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   cartAddFailureText,
+  CartChangeNotSentError,
   combineCartLines,
   nextCartQuantity,
   sameCartQuantities
@@ -93,6 +94,12 @@ describe('cartAddFailureText', () => {
     }
     expect(cartAddFailureText(error)).toBe('Produsul nu este disponibil.')
     expect(cartAddFailureText({ response: {}, statusCode: 500 })).toBeUndefined()
+  })
+
+  it('says that nothing was added when the change was never sent', () => {
+    expect(cartAddFailureText(new CartChangeNotSentError('The account changed'))).toBe(
+      'Contul s-a schimbat, iar produsele nu au fost adaugate.'
+    )
   })
 
   it('asks to check the cart when there was no answer', () => {

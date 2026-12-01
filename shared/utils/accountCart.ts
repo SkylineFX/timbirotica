@@ -1,3 +1,4 @@
+import { CartChangeNotSentError } from '~~/shared/utils/cart'
 import { createLatestWinsSender } from '~~/shared/utils/latestWins'
 
 /**
@@ -32,8 +33,9 @@ export interface AccountCart {
   /**
    * Runs whole-cart work and gives back what it gives, or throws what it
    * throws. The server's cart is read after that and shown, also when the work
-   * failed: it may have been saved without an answer. Throws, without running
-   * the work, if the cart was closed first.
+   * failed: it may have been saved without an answer. Throws a
+   * CartChangeNotSentError, without running the work, if the cart was closed
+   * first.
    */
   change<T>(work: () => Promise<T>): Promise<T>
   /**
@@ -183,7 +185,7 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
 
     change(work) {
       const result = runInTurn(() => {
-        if (closed) throw new Error('The account changed before the cart did')
+        if (closed) throw new CartChangeNotSentError('The account changed')
         return work()
       })
       // Asked for now, so nothing runs between the work and its read, but the

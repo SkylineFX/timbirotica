@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAccountCart } from '~~/shared/utils/accountCart'
+import { CartChangeNotSentError } from '~~/shared/utils/cart'
 
 interface Line {
   id: number
@@ -427,7 +428,7 @@ describe('closing, when the account changes', () => {
     cart.close()
     const add = cart.change(request('add', first.done))
     expect(await cart.saveEdits()).toBe(true)
-    await expect(add).rejects.toThrow()
+    await expect(add).rejects.toBeInstanceOf(CartChangeNotSentError)
     await cart.whenIdle()
     cart.setQuantity(2, 9)
     await cart.remove(2)
@@ -444,7 +445,7 @@ describe('closing, when the account changes', () => {
     cart.close()
     first.answer()
     expect(await sent).toBe('sent')
-    await expect(queued).rejects.toThrow()
+    await expect(queued).rejects.toBeInstanceOf(CartChangeNotSentError)
     await cart.whenIdle()
     expect(log).toEqual(['sent'])
   })
