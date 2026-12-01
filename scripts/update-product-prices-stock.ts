@@ -16,19 +16,14 @@ import {
   type CatalogPlan
 } from './lib/catalogPlan'
 import { SHOP_PRICE_PERCENT, type CrawlEntry } from './lib/crawl'
+import { refuseUnknownOptions } from './lib/options'
 
 // --dry-run: show the report, save nothing.
 // --force: save although the update is over a limit. Only after the owner has
 // seen the report and agreed.
 const dryRun = process.argv.includes('--dry-run')
 const force = process.argv.includes('--force')
-const unknownOptions = process.argv
-  .slice(2)
-  .filter((arg) => arg.startsWith('--') && arg !== '--dry-run' && arg !== '--force')
-if (unknownOptions.length > 0) {
-  console.error(`Unknown option: ${unknownOptions.join(', ')} (known: --dry-run, --force)`)
-  process.exit(1)
-}
+refuseUnknownOptions(['--dry-run', '--force'])
 
 function resolveInputPath(): string {
   const fileArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
