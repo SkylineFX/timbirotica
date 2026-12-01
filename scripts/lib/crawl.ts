@@ -2,8 +2,9 @@ import { fromBani, toBani } from '../../shared/utils/money'
 
 /**
  * The shop sells at this percentage of the crawled price, rounded to the ban.
- * It applies to price updates and to new products. Change it only here, and
- * expect the next update to stop for approval: every price will move.
+ * It applies to price updates and to new products, so change it only here. The
+ * next update moves every price, and stops for approval only when they move by
+ * more than 2% (UPDATE_LIMITS): 97 to 96 is about 1%, and goes through.
  */
 export const SHOP_PRICE_PERCENT = 97
 
