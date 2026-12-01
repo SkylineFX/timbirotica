@@ -1,3 +1,4 @@
+import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 import type { UserSession } from '#auth-utils'
 import { createAccountTabs } from '~~/shared/utils/accountTabs'
 import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
@@ -15,15 +16,17 @@ import { requestLimit } from '~~/shared/utils/requestLimit'
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
   const { user, session } = useUserSession()
-  const { openCart, retryCart, showGuestCart } = useCart()
+  const { cartLocked, openCart, retryCart, showGuestCart } = useCart()
   const { openFavorites, retryFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
 
   const start = () => {
+    let isOpeningPage = false
     const otherTabs = new BroadcastChannel('account')
     const tabs = createAccountTabs<UserSession>({
       shownId: () => userId.value,
-      isHidden: () => document.visibilityState === 'hidden',
+      // cartLocked: an order is being placed.
+      canChange: () => document.visibilityState !== 'hidden' && !cartLocked.value && !isOpeningPage,
       // Not useUserSession().fetch(), which takes a failed request for a
       // sign-out.
       readSession: () => $fetch('/api/_auth/session', { signal: requestLimit() }),
@@ -38,6 +41,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     })
     otherTabs.onmessage = ({ data }) => void tabs.hear(data)
     document.addEventListener('visibilitychange', () => void tabs.catchUp())
+    watch(cartLocked, () => void tabs.catchUp())
 
     watch(
       userId,
@@ -69,8 +73,21 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (document.visibilityState === 'hidden') saveBeforeLeaving()
     })
 
+    // Not router.beforeEach: that would run after the next page's middleware,
+    // which takes a request. Not page:loading:end either: it also comes when a
+    // newer click cancels a page change, and Nuxt can leave it out.
+    nuxtApp.hook('page:loading:start', () => {
+      isOpeningPage = true
+    })
+    router.onError(() => {
+      isOpeningPage = false
+      void tabs.catchUp()
+    })
     // What couldn't be read or checked is tried again on the next page.
-    router.afterEach(() => {
+    router.afterEach((_to, _from, failure) => {
+      // Cancelled by a newer one, which is still opening its page.
+      if (isNavigationFailure(failure, NavigationFailureType.cancelled)) return
+      isOpeningPage = false
       void tabs.catchUp()
       void retryCart()
       void retryFavorites()

@@ -7,7 +7,7 @@ interface Session {
 
 /** A tab that shows account 1. `answers` settle the questions to the server, in order. */
 function setUp({ hidden = false, needsAccount = false } = {}) {
-  const tab = { shownId: 1 as number | null, hidden, needsAccount }
+  const tab = { shownId: 1 as number | null, hidden, needsAccount, placingOrder: false }
   const answers: { resolve: (session: Session) => void; reject: (error: Error) => void }[] = []
   const show = vi.fn((session: Session) => {
     tab.shownId = session.userId
@@ -15,7 +15,7 @@ function setUp({ hidden = false, needsAccount = false } = {}) {
   const reload = vi.fn()
   const tabs = createAccountTabs<Session>({
     shownId: () => tab.shownId,
-    isHidden: () => tab.hidden,
+    canChange: () => !tab.hidden && !tab.placingOrder,
     readSession: () =>
       new Promise((resolve, reject) => {
         answers.push({ resolve, reject })
@@ -88,13 +88,46 @@ describe('a hidden tab', () => {
     expect(answers).toHaveLength(1)
   })
 
-  it("doesn't ask when its account is signed in again by then", async () => {
-    const { tab, tabs, answers } = setUp({ hidden: true })
-    await tabs.hear(2)
+  it('still asks after another tab shows its own account: that tab may be wrong', async () => {
+    // For example, a page that was still loading when the account signed out.
+    const { tab, tabs, answers, show } = setUp({ hidden: true })
+    await tabs.hear(null)
     await tabs.hear(1)
     tab.hidden = false
-    await tabs.catchUp()
+    const caughtUp = tabs.catchUp()
+    answers[0]!.resolve({ userId: null })
+    await caughtUp
+    expect(show).toHaveBeenCalledExactlyOnceWith({ userId: null })
+  })
+})
+
+describe('a tab that is placing an order', () => {
+  it('waits until the order is done, then asks', async () => {
+    const { tab, tabs, answers, reload } = setUp({ needsAccount: true })
+    tab.placingOrder = true
+    await tabs.hear(2)
     expect(answers).toHaveLength(0)
+
+    tab.placingOrder = false
+    const caughtUp = tabs.catchUp()
+    answers[0]!.resolve({ userId: 2 })
+    await caughtUp
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it("isn't interrupted by the answer to a check that had already started", async () => {
+    const { tab, tabs, answers, reload } = setUp({ needsAccount: true })
+    const heard = tabs.hear(2)
+    tab.placingOrder = true
+    answers[0]!.resolve({ userId: 2 })
+    await heard
+    expect(reload).not.toHaveBeenCalled()
+
+    tab.placingOrder = false
+    const caughtUp = tabs.catchUp()
+    answers[1]!.resolve({ userId: 2 })
+    await caughtUp
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -126,6 +159,19 @@ describe('answers that come late', () => {
     answers[0]!.resolve({ userId: 2 })
     await first
     expect(show).toHaveBeenCalledExactlyOnceWith({ userId: 3 })
+  })
+
+  it('ignores one from before another tab signed in to the account shown here', async () => {
+    // Signed out, then signed in again before the answer came.
+    const { tabs, answers, show } = setUp()
+    const first = tabs.hear(null)
+    const second = tabs.hear(1)
+    expect(answers).toHaveLength(2)
+    answers[1]!.resolve({ userId: 1 })
+    await second
+    answers[0]!.resolve({ userId: null })
+    await first
+    expect(show).not.toHaveBeenCalled()
   })
 
   it('ignores one from before someone signed in in this tab', async () => {
