@@ -13,7 +13,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
   const { user, fetch: refreshSession } = useUserSession()
   const { openCart, retryCart, showGuestCart } = useCart()
-  const { openFavorites, loadFavorites } = useFavorites()
+  const { openFavorites, retryFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
 
   const start = () => {
@@ -69,7 +69,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     // If the cart or favorites couldn't be loaded, try again on the next page.
     router.afterEach(() => {
       void retryCart()
-      void loadFavorites()
+      void retryFavorites()
     })
   }
 
