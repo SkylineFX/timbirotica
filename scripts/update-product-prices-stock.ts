@@ -1,14 +1,34 @@
 import { drizzle } from 'drizzle-orm/libsql'
 import { createClient } from '@libsql/client'
 import * as schema from '../server/db/schema'
-import { toBani } from '../shared/utils/money'
 import { eq } from 'drizzle-orm'
 import { readFile, writeFile } from 'fs/promises'
 import { existsSync, readdirSync, statSync } from 'fs'
 import { basename, join, resolve } from 'path'
-import { shopPriceFromCrawl, stockFromStatus, type CrawlEntry } from './lib/crawl'
+import type { BatchItem } from 'drizzle-orm/batch'
+import { backupDatabase } from './lib/backup'
+import {
+  coverage,
+  planCatalogUpdate,
+  priceChange,
+  reasonsToStop,
+  UPDATE_LIMITS,
+  type CatalogPlan
+} from './lib/catalogPlan'
+import { SHOP_PRICE_PERCENT, type CrawlEntry } from './lib/crawl'
 
+// --dry-run: show the report, save nothing.
+// --force: save although the update is over a limit. Only after the owner has
+// seen the report and agreed.
 const dryRun = process.argv.includes('--dry-run')
+const force = process.argv.includes('--force')
+const unknownOptions = process.argv
+  .slice(2)
+  .filter((arg) => arg.startsWith('--') && arg !== '--dry-run' && arg !== '--force')
+if (unknownOptions.length > 0) {
+  console.error(`Unknown option: ${unknownOptions.join(', ')} (known: --dry-run, --force)`)
+  process.exit(1)
+}
 
 function resolveInputPath(): string {
   const fileArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
@@ -50,237 +70,127 @@ function resolveInputPath(): string {
 const client = createClient({ url: 'file:.data/db/sqlite.db' })
 const db = drizzle(client, { schema })
 
-type DbProduct = typeof schema.products.$inferSelect
+const percent = (share: number) => `${share > 0 ? '+' : ''}${(share * 100).toFixed(1)}%`
+
+function printList(title: string, lines: string[], max = 50) {
+  if (lines.length === 0) return
+  console.log(`\n${title}: ${lines.length}`)
+  for (const line of lines.slice(0, max)) console.log(`  - ${line}`)
+  if (lines.length > max) console.log(`  ... and ${lines.length - max} more`)
+}
+
+function printReport(plan: CatalogPlan, crawlSize: number) {
+  const { stats } = plan
+  console.log('---')
+  console.log(
+    `${dryRun ? '[DRY RUN] ' : ''}Report (shop price = crawl price x ${SHOP_PRICE_PERCENT}%):`
+  )
+  console.log(`  Entries in the crawl:      ${crawlSize}`)
+  console.log(
+    `  Products found:            ${stats.found} of ${stats.products} (${(coverage(plan) * 100).toFixed(1)}%; SKU: ${stats.matchedBy.sku}, URL: ${stats.matchedBy.url}, name: ${stats.matchedBy.name})`
+  )
+  console.log(`  New products:              ${plan.unmatched.length}`)
+  console.log(
+    `  Price changes:             ${stats.priceChanges} (middle change of all prices: ${percent(stats.medianPriceChange)}, over ${UPDATE_LIMITS.bigPriceChange * 100}%: ${stats.bigPriceChanges})`
+  )
+  console.log(
+    `  Availability changes:      ${stats.stockChanges} (${plan.missing.length} of them missing from the crawl)`
+  )
+  console.log(`  SKU changes:               ${stats.skuChanges}`)
+  console.log(`  Products not in the crawl: ${stats.notFound}`)
+  if (coverage(plan) < UPDATE_LIMITS.minCoverage && stats.notFound > 0) {
+    console.log('  They stay as they are: the crawl found too few products, even with --force.')
+  }
+
+  const priceUpdates = plan.updates
+    .flatMap(({ product, changes }) =>
+      changes.price === undefined
+        ? []
+        : [{ product, price: changes.price, change: priceChange(product.price, changes.price) }]
+    )
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+  printList(
+    'Price changes, biggest first',
+    priceUpdates.map(
+      ({ product, price, change }) =>
+        `${percent(change)}: ${product.price} -> ${price} "${product.name}" (${product.sku})`
+    ),
+    20
+  )
+  printList(
+    'Missing from the crawl, become unavailable',
+    plan.missing.map((product) => `"${product.name}" (${product.sku})`),
+    Number.POSITIVE_INFINITY
+  )
+  printList(
+    'Not changed, the URL matches a SKU but the names differ',
+    plan.doubtful.map(({ entry, product }) => `crawl "${entry.name}", shop "${product.name}"`)
+  )
+  printList(
+    'Conflicts',
+    plan.conflicts.map(({ product, reason }) => `"${product.name}" (${product.sku}): ${reason}`)
+  )
+  printList(
+    'Price missing or invalid, the old one stays',
+    plan.invalidPrices.map(({ product, value }) => `${JSON.stringify(value)} "${product.name}"`)
+  )
+  printList(
+    'Unknown availability, the old one stays',
+    plan.unknownStatuses.map(({ product, status }) => `"${status}" "${product.name}"`)
+  )
+}
 
 async function main() {
   const jsonPath = resolveInputPath()
   console.log(`${dryRun ? '[DRY RUN] ' : ''}Reading ${jsonPath}...`)
+  const crawl: CrawlEntry[] = JSON.parse(await readFile(jsonPath, 'utf-8'))
 
-  const raw = await readFile(jsonPath, 'utf-8')
-  const rawEntries: CrawlEntry[] = JSON.parse(raw)
-  console.log(`Found ${rawEntries.length} entries in JSON.`)
+  const products = await db.query.products.findMany({
+    columns: { id: true, name: true, sku: true, price: true, stock: true }
+  })
+  const plan = planCatalogUpdate(products, crawl)
+  printReport(plan, crawl.length)
 
-  // Deduplicate crawl listings by URL (preferring entries with explicit SKU)
-  const dedupMap = new Map<string, CrawlEntry>()
-  for (const entry of rawEntries) {
-    const key = entry.url?.trim() || entry.sku?.trim() || entry.name?.trim() || ''
-    if (!key) continue
-    if (!dedupMap.has(key) || (entry.sku && !dedupMap.get(key)!.sku)) {
-      dedupMap.set(key, entry)
+  const reasons = reasonsToStop(plan)
+  if (reasons.length > 0) {
+    console.warn('\nOver the limits:')
+    for (const reason of reasons) console.warn(`  - ${reason}`)
+    if (!force) {
+      console.warn(
+        '\nSTOPPED: nothing was saved. Check the report above, and the crawl if it looks'
+      )
+      console.warn("wrong. Run again with --force only with the owner's approval.")
+      process.exitCode = 2
+      return
     }
-  }
-  const entries = Array.from(dedupMap.values())
-  if (entries.length < rawEntries.length) {
-    console.log(
-      `Deduplicated ${rawEntries.length - entries.length} duplicate URL listings (${entries.length} unique items to process).`
-    )
-  }
-
-  // Pre-load all DB products into memory index maps for sub-second O(1) lookups
-  console.log('Indexing existing database products...')
-  const allDbProducts = await db.query.products.findMany()
-  console.log(`Loaded ${allDbProducts.length} products from database.`)
-
-  const dbBySku = new Map<string, DbProduct>()
-  const dbBySlugSku = new Map<string, DbProduct>()
-  const dbByAlphaNum = new Map<string, DbProduct>()
-  const dbByName = new Map<string, DbProduct>()
-
-  for (const prod of allDbProducts) {
-    if (prod.name) {
-      dbByName.set(prod.name.trim().toLowerCase(), prod)
-    }
-    if (prod.sku) {
-      const rawSku = prod.sku.trim().toLowerCase()
-      dbBySku.set(rawSku, prod)
-      dbBySlugSku.set(rawSku.replace(/[^a-z0-9]+/g, '-'), prod)
-      const an = rawSku.replace(/[^a-z0-9]/g, '')
-      if (an.length >= 3) {
-        dbByAlphaNum.set(an, prod)
-      }
-    }
+    console.warn('\nGoing on because of --force.')
   }
 
-  function findMatch(
-    entry: CrawlEntry
-  ): { product: DbProduct; method: 'sku' | 'url_sku' | 'name' } | null {
-    // 1. Direct SKU match (exact, slugified, or alphanumeric)
-    if (entry.sku) {
-      const raw = entry.sku.trim().toLowerCase()
-      if (dbBySku.has(raw)) return { product: dbBySku.get(raw)!, method: 'sku' }
-      const slug = raw.replace(/[^a-z0-9]+/g, '-')
-      if (dbBySlugSku.has(slug)) return { product: dbBySlugSku.get(slug)!, method: 'sku' }
-      const an = raw.replace(/[^a-z0-9]/g, '')
-      if (an.length >= 3 && dbByAlphaNum.has(an))
-        return { product: dbByAlphaNum.get(an)!, method: 'sku' }
-    }
+  // Unmatched products go to the second spider.
+  const inputName = basename(jsonPath)
+  const newProductsName = inputName.startsWith('listings_')
+    ? inputName.replace(/^listings_/, 'new_')
+    : `new_${inputName}`
 
-    // 2. URL slug SKU match (handles URL suffixes like -855011-00-tw, -kh18606b, -cars2228-1)
-    if (entry.url) {
-      const filename =
-        entry.url
-          .split('/')
-          .pop()
-          ?.replace(/\.html$/, '')
-          .toLowerCase() || ''
-      const parts = filename.split('-')
-      for (let len = Math.min(5, parts.length - 1); len >= 1; len--) {
-        const candSlug = parts.slice(parts.length - len).join('-')
-        if (dbBySlugSku.has(candSlug))
-          return { product: dbBySlugSku.get(candSlug)!, method: 'url_sku' }
-        if (dbBySku.has(candSlug)) return { product: dbBySku.get(candSlug)!, method: 'url_sku' }
-        const candAn = candSlug.replace(/[^a-z0-9]/g, '')
-        if (candAn.length >= 3 && dbByAlphaNum.has(candAn)) {
-          return { product: dbByAlphaNum.get(candAn)!, method: 'url_sku' }
-        }
-      }
-    }
-
-    // 3. Fallback: match by name ONLY if entry has no SKU and no URL SKU candidate
-    // If it has a SKU candidate that wasn't found in DB, it is a genuine separate product (new item)
-    if (!entry.sku && !entry.url) {
-      const name = entry.name?.trim().toLowerCase()
-      if (name && dbByName.has(name)) {
-        return { product: dbByName.get(name)!, method: 'name' }
-      }
-    }
-
-    return null
+  if (dryRun) {
+    console.log('\n[DRY RUN] Nothing was saved.')
+    return
   }
 
-  let matched = 0
-  let matchedBySku = 0
-  let matchedByUrlSku = 0
-  let matchedByName = 0
-  let priceChanged = 0
-  let stockChanged = 0
-  let skuChanged = 0
-  let noChange = 0
-  let notFound = 0
-  let unknownStatus = 0
-  let invalidPrice = 0
-  let errors = 0
-
-  const unmatched: CrawlEntry[] = []
-  const seenUnmatched = new Set<string>()
-
-  for (const entry of entries) {
-    const name = entry.name?.trim()
-    if (!name && !entry.sku && !entry.url) continue
-
-    try {
-      const matchResult = findMatch(entry)
-
-      if (!matchResult) {
-        notFound++
-        const dedupKey = (entry.url || entry.sku || name || '').toLowerCase()
-        if (!seenUnmatched.has(dedupKey)) {
-          seenUnmatched.add(dedupKey)
-          unmatched.push(entry)
-        }
-        continue
-      }
-
-      matched++
-      if (matchResult.method === 'sku') matchedBySku++
-      else if (matchResult.method === 'url_sku') matchedByUrlSku++
-      else if (matchResult.method === 'name') matchedByName++
-
-      const existing = matchResult.product
-      const updates: Partial<typeof schema.products.$inferInsert> = {}
-
-      // Price
-      if (entry.price != null) {
-        // Compared in bani, so a floating-point tail doesn't count as a change.
-        const newPrice = shopPriceFromCrawl(entry.price)
-        if (newPrice === null) {
-          invalidPrice++
-          console.warn(`Invalid price "${entry.price}" for "${name}": kept ${existing.price}`)
-        } else if (toBani(newPrice) !== toBani(existing.price)) {
-          updates.price = newPrice
-          priceChanged++
-        }
-      }
-
-      // Stock
-      if (entry.stock_status) {
-        const newStock = stockFromStatus(entry.stock_status)
-        if (newStock !== null) {
-          if (newStock !== existing.stock) {
-            updates.stock = newStock
-            stockChanged++
-          }
-        } else {
-          unknownStatus++
-          console.warn(`Unknown stock_status "${entry.stock_status}" for "${name}"`)
-        }
-      }
-
-      // SKU (update if missing or if crawl has explicit clean SKU)
-      if (entry.sku) {
-        const newSku = entry.sku.trim()
-        if (newSku && newSku !== existing.sku) {
-          updates.sku = newSku
-          skuChanged++
-        }
-      }
-
-      if (Object.keys(updates).length === 0) {
-        noChange++
-        continue
-      }
-
-      if (!dryRun) {
-        await db.update(schema.products).set(updates).where(eq(schema.products.id, existing.id))
-      } else {
-        console.log(
-          `Would update [${matchResult.method}] id=${existing.id} "${existing.name}" (SKU: ${existing.sku}):`,
-          updates
-        )
-      }
-    } catch (err) {
-      errors++
-      console.error(`Error on "${name}":`, err)
-    }
-  }
-
-  // Auto-export unmatched new products for Spider 2
-  const inputBaseName = basename(jsonPath)
-  const outputBaseName = inputBaseName.startsWith('listings_')
-    ? inputBaseName.replace(/^listings_/, 'new_')
-    : `new_${inputBaseName}`
-  const newProductsPath = join(process.cwd(), 'scripts', 'data', outputBaseName)
-
-  if (unmatched.length > 0) {
-    if (!dryRun) {
-      await writeFile(newProductsPath, JSON.stringify(unmatched, null, 2))
-    }
-  }
-
-  console.log('---')
-  console.log(`${dryRun ? '[DRY RUN] ' : ''}Summary:`)
-  console.log(
-    `  Matched in DB:       ${matched} (direct SKU: ${matchedBySku}, URL SKU: ${matchedByUrlSku}, Name fallback: ${matchedByName})`
+  const [first, ...rest]: BatchItem<'sqlite'>[] = plan.updates.map(({ product, changes }) =>
+    db.update(schema.products).set(changes).where(eq(schema.products.id, product.id))
   )
-  console.log(`  Not found in DB:     ${notFound} (unique new products: ${unmatched.length})`)
-  console.log(`  Price changed:       ${priceChanged}`)
-  console.log(`  Stock changed:       ${stockChanged}`)
-  console.log(`  SKU changed:         ${skuChanged}`)
-  console.log(`  No change needed:    ${noChange}`)
-  console.log(`  Unknown statuses:    ${unknownStatus}`)
-  console.log(`  Invalid prices:      ${invalidPrice}`)
-  console.log(`  Errors:              ${errors}`)
+  if (first) {
+    console.log(`\nBacked up the database to ${await backupDatabase(client)}`)
+    // One transaction: either every change is saved or none is.
+    await db.batch([first, ...rest])
+  }
+  console.log(`${first ? '' : '\n'}Saved changes to ${plan.updates.length} products.`)
 
-  if (unmatched.length > 0) {
-    if (!dryRun) {
-      console.log(
-        `  Exported new items:  ${unmatched.length} items -> scripts/data/${outputBaseName}`
-      )
-    } else {
-      console.log(
-        `  Would export new:    ${unmatched.length} items -> scripts/data/${outputBaseName}`
-      )
-    }
+  if (plan.unmatched.length > 0) {
+    const path = join(process.cwd(), 'scripts', 'data', newProductsName)
+    await writeFile(path, JSON.stringify(plan.unmatched, null, 2))
+    console.log(`Exported ${plan.unmatched.length} new products to scripts/data/${newProductsName}`)
   }
 }
 
