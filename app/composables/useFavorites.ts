@@ -9,48 +9,70 @@ export type Favorite = InternalApi['/api/favorites']['get'][number]
  */
 export type FavoriteProduct = Favorite['product']
 
+// The signed-in account whose favorites are shown, or null for a guest: a new
+// object each time the account changes, so an answer meant for the last
+// account can tell. `load` is its list being loaded, or already loaded, and
+// null before that and after a failure. plugins/account.client.ts sets it
+// through openFavorites, so it stays null on the server. Shared by every
+// useFavorites() caller in this browser.
+let account: { load: Promise<boolean> | null } | null = null
+
+// Changes wait for the list, so one that never answers must not hold them up.
+const FAVORITES_LOAD_TIMEOUT_MS = 15_000
+
 export const useFavorites = () => {
-  const { loggedIn, user } = useUserSession()
+  const { user } = useUserSession()
   const route = useRoute()
   const favorites = useState<Favorite[]>('favorites', () => [])
   const isFavoritesOpen = useState<boolean>('favorites-open', () => false)
-  const isLoading = useState<boolean>('favorites-loading', () => false)
   const toast = useToast()
 
-  const fetchFavorites = async () => {
-    if (!loggedIn.value) {
-      favorites.value = []
-      return
-    }
+  /**
+   * Shows the signed-in account's favorites, or none for a guest. Call it each
+   * time the account changes (plugins/account.client.ts does).
+   */
+  const openFavorites = async (signedIn: boolean) => {
+    favorites.value = []
+    account = signedIn ? { load: null } : null
+    await loadFavorites()
+  }
 
-    // Auto-block SSR fetching (Nuxt SSR $fetch doesn't natively forward your browser cookie without proxying)
-    if (import.meta.server) return
-
-    // Prevent duplicated fetch spam if multiple components initialize the composable
-    if (isLoading.value || favorites.value.length > 0) return
-
-    isLoading.value = true
-    try {
-      const data = await $fetch('/api/favorites')
-      favorites.value = data || []
-    } catch (e) {
-      console.error('Failed to fetch favorites', e)
-      toast.add({ title: 'Eroare la incarcarea favoritelor', color: 'error' })
-    } finally {
-      isLoading.value = false
-    }
+  /**
+   * Loads the account's list once, even if it is empty. After a failure, the
+   * next call tries again. Resolves to whether this account's list is loaded.
+   */
+  const loadFavorites = (): Promise<boolean> => {
+    const current = account
+    if (!current) return Promise.resolve(false)
+    current.load ??= (async () => {
+      try {
+        const data = await $fetch('/api/favorites', { timeout: FAVORITES_LOAD_TIMEOUT_MS })
+        if (current === account) favorites.value = data
+        return true
+      } catch (e) {
+        console.error('Failed to fetch favorites', e)
+        current.load = null
+        if (current === account) {
+          toast.add({ title: 'Eroare la incarcarea favoritelor', color: 'error' })
+        }
+        return false
+      }
+    })()
+    return current.load
   }
 
   const addToFavorites = async (product: FavoriteProduct) => {
-    // loggedIn is true exactly when the session has a user; both are checked
-    // so the user's id below is known to be there.
-    if (!loggedIn.value || !user.value) {
+    const userId = user.value?.id
+    if (userId === undefined) {
       toast.add({ title: 'Trebuie sa fii autentificat', color: 'warning' })
       // Return to this page after signing in.
       return navigateTo({ path: '/user/login', query: { redirect: route.fullPath } })
     }
 
-    // Optimistic update
+    // A list still loading would replace this change when it arrives.
+    const current = account
+    if (!(await loadFavorites()) || current !== account) return
+
     const exists = favorites.value.some((f) => f.productId === product.id)
     if (exists) {
       toast.add({ title: 'Produsul este deja la favorite', color: 'info' })
@@ -61,7 +83,7 @@ export const useFavorites = () => {
     const tempId = Date.now() // placeholder ID
     favorites.value.unshift({
       id: tempId,
-      userId: user.value.id,
+      userId,
       productId: product.id,
       createdAt: new Date().toISOString(),
       product: product
@@ -72,10 +94,10 @@ export const useFavorites = () => {
         method: 'POST',
         body: { productId: product.id }
       })
+      if (current !== account) return
       toast.add({ title: 'Produs adaugat la favorite', color: 'success' })
       // Swap the temporary id for the saved row's id, so removing it later
-      // deletes the right row. (Refetching didn't do this: fetchFavorites
-      // skips the request when the list isn't empty.)
+      // deletes the right row.
       const item = favorites.value.find((f) => f.id === tempId)
       if (item) {
         item.id = res.id
@@ -84,6 +106,7 @@ export const useFavorites = () => {
         await $fetch(`/api/favorites/${res.id}`, { method: 'DELETE' }).catch(() => {})
       }
     } catch {
+      if (current !== account) return
       // Rollback
       favorites.value = favorites.value.filter((f) => f.id !== tempId)
       toast.add({ title: 'Eroare la adaugare', color: 'error' })
@@ -91,37 +114,38 @@ export const useFavorites = () => {
   }
 
   const removeFromFavorites = async (favoriteId: number) => {
+    const current = account
+    const index = favorites.value.findIndex((f) => f.id === favoriteId)
+    const removed = favorites.value[index]
+    if (!removed) return
     // Optimistic
-    const prev = [...favorites.value]
     favorites.value = favorites.value.filter((f) => f.id !== favoriteId)
 
     try {
       await $fetch(`/api/favorites/${favoriteId}`, {
         method: 'DELETE'
       })
+      if (current !== account) return
       toast.add({ title: 'Sters de la favorite', color: 'success' })
     } catch {
-      favorites.value = prev
+      if (current !== account) return
+      // Put back only this one: others may have changed meanwhile.
+      favorites.value = [
+        ...favorites.value.slice(0, index),
+        removed,
+        ...favorites.value.slice(index)
+      ]
       toast.add({ title: 'Eroare la stergere', color: 'error' })
     }
   }
 
-  // Auto-fetch when logged in
-  watch(
-    loggedIn,
-    (val) => {
-      if (val) fetchFavorites()
-      else favorites.value = []
-    },
-    { immediate: true }
-  )
-
   return {
     favorites,
     isFavoritesOpen,
-    isLoading,
-    fetchFavorites,
     addToFavorites,
-    removeFromFavorites
+    removeFromFavorites,
+    // For plugins/account.client.ts only.
+    openFavorites,
+    loadFavorites
   }
 }
