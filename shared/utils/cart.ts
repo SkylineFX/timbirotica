@@ -1,4 +1,5 @@
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
 export interface CartLine {
   productId: number
@@ -41,4 +42,16 @@ export function sameCartQuantities(a: readonly CartLine[], b: readonly CartLine[
   const x = totals(a)
   const y = totals(b)
   return x.size === y.size && [...x].every(([productId, quantity]) => y.get(productId) === quantity)
+}
+
+/**
+ * What to tell a signed-in customer when adding products failed. With no
+ * answer at all (the limit, a dropped connection), they may still have been
+ * saved, and adding them again would count them twice.
+ */
+export function cartAddFailureText(error: unknown): string | undefined {
+  const failure = fetchFailure(error)
+  return failure.answered
+    ? failure.message
+    : 'Serverul nu a raspuns. Verifica cosul inainte sa adaugi din nou.'
 }

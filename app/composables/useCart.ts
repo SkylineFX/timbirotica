@@ -1,5 +1,5 @@
 import { createAccountCart, type AccountCart } from '~~/shared/utils/accountCart'
-import { nextCartQuantity } from '~~/shared/utils/cart'
+import { cartAddFailureText, nextCartQuantity } from '~~/shared/utils/cart'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import {
   addGuestProduct,
@@ -209,15 +209,9 @@ export const useCart = () => {
         toast.add({ title: 'Produs adaugat in cos', color: 'success' })
       } catch (e) {
         console.error('Failed to add to cart', e)
-        const failure = fetchFailure(e)
         toast.add({
           title: 'Eroare la adaugarea in cos',
-          // No answer at all (the limit, a dropped connection): the add may
-          // still have been saved.
-          description:
-            signedIn && !failure.answered
-              ? 'Serverul nu a raspuns. Verifica cosul inainte sa adaugi din nou.'
-              : failure.message,
+          description: signedIn ? cartAddFailureText(e) : undefined,
           color: 'error'
         })
       }
