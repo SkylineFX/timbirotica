@@ -6,9 +6,9 @@
 -- (content='products'); the index stores only words and positions.
 --
 -- Safe to re-run: it creates what is missing, then rebuilds the index from
--- products. Re-run it after any change that recreates the products table
--- (drizzle-kit push does that for some column changes), because dropping the
--- table also drops its triggers.
+-- products. Re-run it after any migration that recreates the products table
+-- (SQLite needs that for some column changes), because dropping the table also
+-- drops its triggers.
 --
 -- Apply:
 --   local:      npm run db:fts

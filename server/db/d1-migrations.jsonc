@@ -1,0 +1,22 @@
+{
+  // Only for `wrangler d1 migrations`: where the migration files are, for both
+  // D1 databases. Use it with `-c server/db/d1-migrations.jsonc --remote`. The
+  // Worker's own configuration comes from nuxt.config.ts.
+  // `list` writes too the first time: it creates the d1_migrations table.
+  "name": "timbirotica-migrations",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "STAGING",
+      "database_name": "timbirotica-staging",
+      "database_id": "6a95ada0-a2c4-436b-a36e-c4a2c7b8a45b",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "PRODUCTION",
+      "database_name": "timbirotica-prod",
+      "database_id": "27d55403-b147-4c49-a203-cb48aad26355",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

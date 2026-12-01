@@ -1,7 +1,7 @@
 /**
  * Creates or rebuilds the product search index (scripts/search-fts.sql) in the
- * local database. Run it once after cloning, and again after `npm run db:push`
- * changes the products table. Staging and production get the same file through
+ * local database. Run it once after cloning, after `npm run db:migrate`, and
+ * again after a migration that recreates the products table. Staging and production get the same file through
  * `wrangler d1 execute` (see the header of search-fts.sql).
  *
  * Usage (from the project root):

@@ -85,7 +85,13 @@ export default defineNuxtConfig({
     // Cloudflare production build and to local libsql (.data/db/sqlite.db) in dev.
     db: {
       dialect: 'sqlite',
-      connection: { databaseId: '27d55403-b147-4c49-a203-cb48aad26355' }
+      connection: { databaseId: '27d55403-b147-4c49-a203-cb48aad26355' },
+      // NuxtHub would run new files in server/db/migrations on the local
+      // database at `nuxt dev` and local builds, without a backup or a
+      // transaction. `npm run db:migrate` does it instead. (NuxtHub never
+      // runs them on D1 when it builds for Cloudflare.)
+      applyMigrationsDuringDev: false,
+      applyMigrationsDuringBuild: false
     }
   },
 
