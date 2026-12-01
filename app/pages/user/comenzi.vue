@@ -13,7 +13,7 @@ definePageMeta({
 const { data: userOrders, refresh: refreshOrders } = await useFetch('/api/user/orders')
 // One order of GET /api/user/orders, with its lines.
 type UserOrder = NonNullable<typeof userOrders.value>[number]
-const { fetchCart, cartItems } = useCart()
+const { changeCart, cartItems } = useCart()
 const toast = useToast()
 
 const statusLabel = ORDER_STATUS_LABEL
@@ -84,14 +84,19 @@ async function performReorder({ replace }: { replace: boolean }) {
     // One request for the whole order (server/api/user/orders/[id]/reorder.post.ts).
     // The server reads the order's lines, skips unavailable products and changes
     // the cart in one transaction, so a large order never half-fills the cart.
-    // It adds to or replaces the cart it holds, so send quantity changes still
-    // waiting first: sent after, they would overwrite the sums or hit deleted lines.
-    await flushCartQuantityUpdates()
-    const { added, skipped } = await $fetch(`/api/user/orders/${selectedOrder.value.id}/reorder`, {
-      method: 'POST',
-      body: { replace }
-    })
-    await fetchCart()
+    // It adds to or replaces the cart it holds, so changeCart first saves the
+    // edits still waiting: saved after, they would overwrite the sums or hit
+    // deleted lines.
+    const orderId = selectedOrder.value.id
+    const result = await changeCart(() =>
+      $fetch(`/api/user/orders/${orderId}/reorder`, {
+        method: 'POST',
+        body: { replace },
+        timeout: CART_REQUEST_TIMEOUT_MS
+      })
+    )
+    if (!result) return // the account changed
+    const { added, skipped } = result
 
     if (added === 0) {
       toast.add({

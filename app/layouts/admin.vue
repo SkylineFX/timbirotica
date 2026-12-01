@@ -13,8 +13,8 @@ onMounted(() => {
 })
 
 async function logout() {
-  // Save cart quantity changes still waiting while the session is valid.
-  await flushCartQuantityUpdates()
+  // Save cart edits still waiting while the session is valid.
+  await saveCartEdits()
   await clear()
   await router.push('/')
 }

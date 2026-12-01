@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { isSearchLongEnough } from '~~/shared/utils/search'
 
 const { loggedIn, clear, user } = useUserSession()
-const { cartItems, total, fetchCart, isCartOpen, isLoading } = useCart()
+const { cartItems, total, isCartOpen, isLoading } = useCart()
 
 const { isFavoritesOpen, favorites } = useFavorites()
 const isNavOpen = ref(false)
@@ -16,16 +16,6 @@ function closeAll() {
   isNavOpen.value = false
   activeMenus.value = []
 }
-
-// Initialize cart.
-// Skip the fetch when app.vue is about to run syncCart() (OAuth login case —
-// a guest-cart exists and the user is already logged in on this fresh page load).
-// syncCart() calls fetchCart() itself after the sync completes, so fetching
-// here first would race against it and briefly show an empty cart.
-onMounted(() => {
-  if (loggedIn.value && import.meta.client && localStorage.getItem('guest-cart')) return
-  fetchCart()
-})
 
 const route = useRoute()
 
@@ -52,8 +42,8 @@ watch(
 )
 
 async function logout() {
-  // Save cart quantity changes still waiting while the session is valid.
-  await flushCartQuantityUpdates()
+  // Save cart edits still waiting while the session is valid.
+  await saveCartEdits()
   await clear()
   await navigateTo('/user/login')
 }
