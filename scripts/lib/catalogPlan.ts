@@ -145,7 +145,7 @@ export interface CatalogPlan {
    * they could be is changed because of them, or called missing.
    */
   unclear: { entry: CrawlEntry; couldBe: ShopProduct[]; reason: string }[]
-  /** Crawled products that disagree about a product. What they disagree on stays as it is. */
+  /** Crawled products that disagree about a product, or SKUs several want. The reason says what stays as it is. */
   conflicts: { product: ShopProduct; reason: string }[]
   invalidPrices: { product: ShopProduct; value: string }[]
   unknownStatuses: { product: ShopProduct; status: string }[]
@@ -252,7 +252,7 @@ export function planCatalogUpdate(
       const about = [prices.length > 1 && 'the price', stocks.length > 1 && 'the availability']
       plan.conflicts.push({
         product,
-        reason: `${entries.length} crawled products disagree on ${about.filter(Boolean).join(' and ')}`
+        reason: `${entries.length} crawled products disagree on ${about.filter(Boolean).join(' and ')}: nothing changes`
       })
       continue
     }
