@@ -71,9 +71,11 @@ export const useCart = () => {
 
   /**
    * Shows the signed-in account's cart, or the saved guest cart. Call it each
-   * time the account changes. Resolves like syncCart.
+   * time the account changes. `onReady` runs once no saved guest cart waits to
+   * be added to the account's cart: at once for a guest, and after each
+   * syncCart that worked.
    */
-  const openCart = async (signedIn: boolean): Promise<boolean> => {
+  const openCart = async (signedIn: boolean, onReady: () => void): Promise<void> => {
     // Never show the last account's lines to the next one. After signing in,
     // the guest's lines stay until the account's cart, which gets them, loads.
     if (account) cartItems.value = []
@@ -83,7 +85,8 @@ export const useCart = () => {
     editsPaused.value = false
     if (!signedIn) {
       showGuestCart()
-      return true
+      onReady()
+      return
     }
 
     account = createAccountCart<CartLine>({
@@ -108,11 +111,9 @@ export const useCart = () => {
         })
       },
       saveRemoval: async (lineId): Promise<void> => {
-        await $fetch(`/api/cart/${lineId}`, {
-          method: 'DELETE',
-          signal: requestLimit()
-        })
+        await $fetch(`/api/cart/${lineId}`, { method: 'DELETE', signal: requestLimit() })
       },
+      onReady,
       onEditFailed: (edit, e) => {
         console.error(`Failed to save a cart edit (${edit})`, e)
         toast.add(
@@ -127,16 +128,16 @@ export const useCart = () => {
       },
       quantityDelayMs: QUANTITY_SEND_DELAY_MS
     })
-    return syncCart()
+    await syncCart()
   }
 
   /**
-   * Loads the account's cart if that failed so far. Doesn't send a guest cart
-   * again: if only the answer was lost, its products would count twice. The
-   * next page load or the checkout does that.
+   * Reads the account's cart again if the last read failed. Doesn't send a
+   * guest cart again: if only the answer was lost, its products would count
+   * twice. The next page load or the checkout does that.
    */
   const retryCart = async () => {
-    const waiting = account && !account.isLoaded() && !isLoading.value
+    const waiting = account?.needsRead() && !isLoading.value
     if (waiting && readGuestCart().length === 0) await syncCart()
   }
 
@@ -144,14 +145,22 @@ export const useCart = () => {
 
   /**
    * Adds the saved guest cart to the signed-in account's cart, then shows the
-   * account's cart. Resolves to false if the guest cart couldn't be added: it
-   * stays saved for the next try, and the screen stays as it is. Does nothing
-   * for a guest.
+   * account's cart. If the guest cart can't be added, it stays saved for the
+   * next try, and the screen stays as it is. Does nothing for a guest.
    */
-  const syncCart = async (): Promise<boolean> => {
+  const syncCart = async (): Promise<void> => {
     try {
-      await account?.load(addGuestCart)
-      return true
+      await account?.load(async () => {
+        await moveGuestCart(async (items): Promise<void> => {
+          await $fetch('/api/cart/sync', {
+            method: 'POST',
+            body: { items },
+            signal: requestLimit()
+          })
+        })
+        // Signed out while it was being sent: the guest cart is on screen.
+        showGuestCart()
+      })
     } catch (e) {
       console.error('Sync failed', e)
       toast.add({
@@ -159,43 +168,41 @@ export const useCart = () => {
         description: 'Au ramas salvate in acest browser si vom incerca din nou.',
         color: 'error'
       })
-      return false
     }
   }
 
-  const addGuestCart = async () => {
-    await moveGuestCart(async (items): Promise<void> => {
-      await $fetch('/api/cart/sync', {
-        method: 'POST',
-        body: { items },
-        signal: requestLimit()
-      })
-    })
-    // Signed out while it was being sent: the guest cart is on screen.
-    showGuestCart()
+  /**
+   * Runs a request that changes the signed-in account's whole cart. These run
+   * one at a time, after the edits made before them, and lines can't be edited
+   * until the cart has been read again. Gives what the request gives as soon
+   * as it is answered; whenCartIsIdle waits for the read. Throws what the
+   * request throws, or, without sending it, if nobody is signed in any more.
+   *
+   * Give each request `signal: requestLimit()`: the ones after it wait for it.
+   * Only placing an order has no limit, because giving up on one that was
+   * saved would invite a second order.
+   */
+  const changeCart = async <T>(request: () => Promise<T>): Promise<T> => {
+    if (!account) throw new Error('Nobody is signed in')
+    return account.change(request)
   }
 
-  /**
-   * Runs a request that changes the signed-in account's whole cart, then shows
-   * the cart the server holds. These run one at a time, after the edits made
-   * before them, and lines can't be edited meanwhile. Throws what the request
-   * throws. Gives undefined, without sending it, if the account changed first.
-   */
-  const changeCart = async <T>(request: () => Promise<T>): Promise<T | undefined> =>
-    account?.change(request)
+  /** Resolves once every change so far is done and the cart on screen is the server's. */
+  const whenCartIsIdle = async () => account?.whenIdle()
 
   const addToCart = async (product: CartProduct, quantity = 1): Promise<void> => {
     if (cartLocked.value) return
-    const signedIn = account !== null
-    // Reports its own result, so a failure shows before the cart is read again.
     const add = async () => {
+      const signedIn = account !== null
       try {
         if (signedIn) {
-          await $fetch('/api/cart', {
-            method: 'POST',
-            body: { productId: product.id, quantity },
-            signal: requestLimit()
-          })
+          await changeCart(() =>
+            $fetch('/api/cart', {
+              method: 'POST',
+              body: { productId: product.id, quantity },
+              signal: requestLimit()
+            })
+          )
         } else {
           changeGuestCart((lines) => addGuestProduct(lines, product, quantity))
         }
@@ -205,7 +212,7 @@ export const useCart = () => {
         const failure = fetchFailure(e)
         toast.add({
           title: 'Eroare la adaugarea in cos',
-          // No answer at all (the timeout, a dropped connection): the add may
+          // No answer at all (the limit, a dropped connection): the add may
           // still have been saved.
           description:
             signedIn && !failure.answered
@@ -216,10 +223,7 @@ export const useCart = () => {
       }
     }
     // The wait runs alongside the add, so it doesn't delay it.
-    await Promise.all([
-      signedIn ? changeCart(add) : add(),
-      new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))
-    ])
+    await Promise.all([add(), new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))])
   }
 
   // ---- One line
@@ -277,6 +281,7 @@ export const useCart = () => {
     removeFromCart,
     updateQuantity,
     changeCart,
+    whenCartIsIdle,
     syncCart,
     // For plugins/account.client.ts only.
     openCart,

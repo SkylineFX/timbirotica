@@ -38,6 +38,7 @@ function setUp({ quantityDelayMs = 0 } = {}) {
     editsPaused: { value: false }
   }
   const onEditFailed = vi.fn()
+  const onReady = vi.fn(() => void log.push('ready'))
   const open = () =>
     createAccountCart<Line>({
       ...screen,
@@ -53,6 +54,7 @@ function setUp({ quantityDelayMs = 0 } = {}) {
         log.push(`remove ${lineId}`)
         return handlers.removal(lineId)
       },
+      onReady,
       onEditFailed,
       quantityDelayMs
     })
@@ -63,7 +65,7 @@ function setUp({ quantityDelayMs = 0 } = {}) {
       return name
     }
   }
-  return { log, server, handlers, screen, onEditFailed, open, request }
+  return { log, server, handlers, screen, onReady, onEditFailed, open, request }
 }
 
 const line = (id: number, quantity: number): Line => ({ id, quantity })
@@ -77,14 +79,14 @@ describe('loading', () => {
   it('shows the cart the server holds, and lets its lines be edited only then', async () => {
     const { screen, open } = setUp()
     const cart = open()
-    expect([cart.isLoaded(), screen.editsPaused.value]).toEqual([false, true])
+    expect([cart.needsRead(), screen.editsPaused.value]).toEqual([true, true])
 
     const loading = load(cart)
     expect(screen.isBusy.value).toBe(true)
     await loading
 
     expect(screen.lines.value).toEqual([line(1, 2), line(2, 5)])
-    expect(cart.isLoaded()).toBe(true)
+    expect(cart.needsRead()).toBe(false)
     expect([screen.isBusy.value, screen.editsPaused.value]).toEqual([false, false])
   })
 
@@ -111,12 +113,42 @@ describe('loading', () => {
     const read = handlers.read
     handlers.read = () => Promise.reject(new Error('no answer'))
     await load(cart)
-    expect([cart.isLoaded(), screen.isBusy.value]).toEqual([false, false])
+    expect([cart.needsRead(), screen.isBusy.value]).toEqual([true, false])
 
     handlers.read = read
     await load(cart)
-    expect(cart.isLoaded()).toBe(true)
+    expect(cart.needsRead()).toBe(false)
     expect(screen.lines.value).toEqual(server.lines)
+  })
+
+  it('is ready each time the work before the read worked, before the read', async () => {
+    const { log, onReady, open } = setUp()
+    const cart = open()
+    const merge = pendingRequest()
+    const failing = cart.load(() => Promise.reject(new Error('merge failed')))
+    await expect(failing).rejects.toThrow('merge failed')
+    expect(onReady).not.toHaveBeenCalled()
+
+    const working = cart.load(() => merge.done)
+    await settle()
+    expect(onReady).not.toHaveBeenCalled() // not while the guest cart is being sent
+    merge.answer()
+    await working
+    await load(cart)
+    expect(log).toEqual(['ready', 'read', 'ready', 'read'])
+  })
+
+  it('is never ready once closed, even if the work had started', async () => {
+    const { onReady, open } = setUp()
+    const cart = open()
+    const merge = pendingRequest()
+    const loading = cart.load(() => merge.done)
+    await settle()
+    cart.close()
+    merge.answer()
+    await loading
+    await load(cart)
+    expect(onReady).not.toHaveBeenCalled()
   })
 })
 
@@ -132,10 +164,11 @@ describe('whole-cart work', () => {
 
     first.answer()
     expect(await Promise.all([one, two])).toEqual(['add one', 'add two'])
+    await cart.whenIdle()
     expect(log).toEqual(['add one', 'read', 'add two', 'read'])
   })
 
-  it('throws the failure after reading the cart, and the next work still runs', async () => {
+  it('reads the cart after a failure too, and the next work still runs', async () => {
     const { log, open, request, screen } = setUp()
     const cart = open()
     const failure = new Error('refused')
@@ -143,10 +176,47 @@ describe('whole-cart work', () => {
     const next = cart.change(request('add'))
 
     await expect(failed).rejects.toBe(failure)
-    expect(log[0]).toBe('read')
     await next
+    await cart.whenIdle()
     expect(log).toEqual(['read', 'add', 'read'])
     expect(screen.isBusy.value).toBe(false)
+  })
+
+  it('gives its result or failure before the read, and stays busy until the read', async () => {
+    const { handlers, open, request, screen } = setUp()
+    const cart = open()
+    await load(cart)
+    const read = pendingRequest()
+    const readLines = handlers.read
+    handlers.read = () => read.done.then(readLines)
+
+    await expect(cart.change(() => Promise.reject(new Error('refused')))).rejects.toThrow('refused')
+    const added = cart.change(request('add'))
+    expect([screen.isBusy.value, screen.editsPaused.value]).toEqual([true, true])
+    let idle = false
+    void cart.whenIdle().then(() => (idle = true))
+    await settle()
+    expect(idle).toBe(false)
+
+    read.answer()
+    expect(await added).toBe('add')
+    await cart.whenIdle()
+    expect([screen.isBusy.value, screen.editsPaused.value]).toEqual([false, false])
+  })
+
+  it('needs a new read when the read after a change fails, and lines stay editable', async () => {
+    const { handlers, open, request, screen } = setUp()
+    const cart = open()
+    await load(cart)
+    const readLines = handlers.read
+    handlers.read = () => Promise.reject(new Error('no answer'))
+    await cart.change(request('add'))
+    await cart.whenIdle()
+    expect([cart.needsRead(), screen.editsPaused.value]).toEqual([true, false])
+
+    handlers.read = readLines
+    await load(cart)
+    expect(cart.needsRead()).toBe(false)
   })
 
   it('first saves a quantity change that is still waiting', async () => {
@@ -157,6 +227,7 @@ describe('whole-cart work', () => {
 
     cart.setQuantity(1, 3)
     await cart.change(request('add'))
+    await cart.whenIdle()
     expect(log).toEqual(['quantity 1=3', 'add', 'read'])
   })
 
@@ -179,6 +250,7 @@ describe('whole-cart work', () => {
 
     removal.answer()
     await add
+    await cart.whenIdle()
     expect(log).toEqual(['quantity 1=3', 'remove 2', 'add', 'read'])
   })
 
@@ -200,9 +272,10 @@ describe('whole-cart work', () => {
     tryToEdit() // before its request is sent
     await settle()
     expect(log).toEqual(['add', 'read'])
+    await add
     tryToEdit() // while the cart is read
     read.answer()
-    await add
+    await cart.whenIdle()
 
     expect(log).toEqual(['add', 'read'])
     expect(screen.lines.value).toEqual([line(1, 2), line(2, 5)])
@@ -221,6 +294,7 @@ describe('whole-cart work', () => {
     expect([screen.isBusy.value, screen.editsPaused.value]).toEqual([true, true])
     second.answer()
     await two
+    await cart.whenIdle()
     expect([screen.isBusy.value, screen.editsPaused.value]).toEqual([false, false])
   })
 })
@@ -248,7 +322,7 @@ describe('edits', () => {
     cart.setQuantity(1, 3)
     cart.setQuantity(1, 4)
     expect(await cart.saveEdits({ keepalive: true })).toBe(true)
-    expect(log).toEqual(['read', 'quantity 1=4 keepalive'])
+    expect(log).toEqual(['ready', 'read', 'quantity 1=4 keepalive'])
   })
 
   it('removes lines without waiting for each other', async () => {
@@ -260,7 +334,7 @@ describe('edits', () => {
     const removals = [cart.remove(1), cart.remove(2)]
     expect(screen.lines.value).toEqual([])
     await settle()
-    expect(log).toEqual(['read', 'remove 1', 'remove 2'])
+    expect(log).toEqual(['ready', 'read', 'remove 1', 'remove 2'])
     removal.answer()
     await Promise.all(removals)
   })
@@ -272,7 +346,7 @@ describe('edits', () => {
     cart.setQuantity(1, 3)
     await cart.remove(1)
     await cart.saveEdits()
-    expect(log).toEqual(['read', 'remove 1'])
+    expect(log).toEqual(['ready', 'read', 'remove 1'])
   })
 
   it('puts a line back in its place when removing it fails, then reads the cart', async () => {
@@ -293,8 +367,23 @@ describe('edits', () => {
     server.lines = [line(2, 5)]
     read.answer()
     await settle()
-    expect(log).toEqual(['read', 'remove 1', 'read'])
+    expect(log).toEqual(['ready', 'read', 'remove 1', 'read'])
     expect(screen.lines.value).toEqual([line(2, 5)])
+  })
+
+  it('puts back only the line whose removal failed, not one removed meanwhile', async () => {
+    const { handlers, open, screen } = setUp()
+    const cart = open()
+    await load(cart)
+    const first = pendingRequest()
+    handlers.removal = (lineId) => (lineId === 1 ? first.done : Promise.resolve())
+    handlers.read = () => new Promise(() => {}) // never corrects the screen
+
+    const removals = [cart.remove(1), cart.remove(2)]
+    await settle() // line 2 is gone for good
+    first.fail(new Error('refused'))
+    await Promise.all(removals)
+    expect(screen.lines.value).toEqual([line(1, 2)])
   })
 
   it('ignores a line that is not on screen', async () => {
@@ -303,7 +392,7 @@ describe('edits', () => {
     await load(cart)
     cart.setQuantity(50, 3)
     await cart.remove(50)
-    expect(log).toEqual(['read'])
+    expect(log).toEqual(['ready', 'read'])
   })
 })
 
@@ -338,7 +427,8 @@ describe('closing, when the account changes', () => {
     cart.close()
     const add = cart.change(request('add', first.done))
     expect(await cart.saveEdits()).toBe(true)
-    expect(await add).toBeUndefined()
+    await expect(add).rejects.toThrow()
+    await cart.whenIdle()
     cart.setQuantity(2, 9)
     await cart.remove(2)
     expect(log).toEqual([])
@@ -354,7 +444,8 @@ describe('closing, when the account changes', () => {
     cart.close()
     first.answer()
     expect(await sent).toBe('sent')
-    expect(await queued).toBeUndefined()
+    await expect(queued).rejects.toThrow()
+    await cart.whenIdle()
     expect(log).toEqual(['sent'])
   })
 

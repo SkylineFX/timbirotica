@@ -14,7 +14,7 @@ definePageMeta({
 const { data: userOrders, refresh: refreshOrders } = await useFetch('/api/user/orders')
 // One order of GET /api/user/orders, with its lines.
 type UserOrder = NonNullable<typeof userOrders.value>[number]
-const { changeCart, cartItems } = useCart()
+const { changeCart, whenCartIsIdle, cartItems } = useCart()
 const toast = useToast()
 
 const statusLabel = ORDER_STATUS_LABEL
@@ -89,15 +89,13 @@ async function performReorder({ replace }: { replace: boolean }) {
     // edits still waiting: saved after, they would overwrite the sums or hit
     // deleted lines.
     const orderId = selectedOrder.value.id
-    const result = await changeCart(() =>
+    const { added, skipped } = await changeCart(() =>
       $fetch(`/api/user/orders/${orderId}/reorder`, {
         method: 'POST',
         body: { replace },
         signal: requestLimit()
       })
     )
-    if (!result) return // the account changed
-    const { added, skipped } = result
 
     if (added === 0) {
       toast.add({
@@ -120,6 +118,9 @@ async function performReorder({ replace }: { replace: boolean }) {
   } catch {
     toast.add({ title: 'Eroare la adaugarea in cos', color: 'error' })
   } finally {
+    // The next click asks before changing a cart that isn't empty, so wait
+    // until the new cart is known.
+    await whenCartIsIdle()
     isReorderLoading.value = false
     isReorderConfirmOpen.value = false
   }
