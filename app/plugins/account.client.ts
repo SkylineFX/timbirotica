@@ -1,4 +1,7 @@
+import type { UserSession } from '#auth-utils'
+import { createAccountTabs } from '~~/shared/utils/accountTabs'
 import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
+import { requestLimit } from '~~/shared/utils/requestLimit'
 
 /**
  * The one place that decides whose cart and favorites this tab shows. Nothing
@@ -11,29 +14,30 @@ import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
-  const { user, fetch: refreshSession } = useUserSession()
+  const { user, session } = useUserSession()
   const { openCart, retryCart, showGuestCart } = useCart()
   const { openFavorites, retryFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
 
   const start = () => {
-    // Tabs tell each other who is signed in. One that shows someone else asks
-    // the server, so open tabs follow a sign-in or sign-out. A hidden tab does
-    // so once it is looked at: each one sends about three requests, so many
-    // tabs at once would reach Cloudflare's limit (50 in 10 s for each IP
-    // address) and block the customer.
-    let outdated = false
-    const catchUp = () => {
-      if (!outdated || document.visibilityState === 'hidden') return
-      outdated = false
-      void refreshSession()
-    }
     const otherTabs = new BroadcastChannel('account')
-    otherTabs.onmessage = ({ data }) => {
-      outdated = data !== userId.value
-      catchUp()
-    }
-    document.addEventListener('visibilitychange', catchUp)
+    const tabs = createAccountTabs<UserSession>({
+      shownId: () => userId.value,
+      isHidden: () => document.visibilityState === 'hidden',
+      // Not useUserSession().fetch(), which takes a failed request for a
+      // sign-out.
+      readSession: () => $fetch('/api/_auth/session', { signal: requestLimit() }),
+      idOf: (latest) => latest.user?.id ?? null,
+      // Every page whose middleware checks the account: the account pages, the
+      // checkout, the admin pages, and the login and registration pages.
+      pageNeedsAccount: () => Boolean(router.currentRoute.value.meta.middleware),
+      show: (latest) => {
+        session.value = latest
+      },
+      reload: () => window.location.reload()
+    })
+    otherTabs.onmessage = ({ data }) => void tabs.hear(data)
+    document.addEventListener('visibilitychange', () => void tabs.catchUp())
 
     watch(
       userId,
@@ -65,8 +69,9 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (document.visibilityState === 'hidden') saveBeforeLeaving()
     })
 
-    // If the cart or favorites couldn't be loaded, try again on the next page.
+    // What couldn't be read or checked is tried again on the next page.
     router.afterEach(() => {
+      void tabs.catchUp()
       void retryCart()
       void retryFavorites()
     })
