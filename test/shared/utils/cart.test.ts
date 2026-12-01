@@ -1,6 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { nextCartQuantity, sameCartQuantities } from '~~/shared/utils/cart'
+import { combineCartLines, nextCartQuantity, sameCartQuantities } from '~~/shared/utils/cart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+
+describe('combineCartLines', () => {
+  it('adds up repeated products and keeps the order they first came in', () => {
+    expect(
+      combineCartLines([
+        { productId: 3, quantity: 1 },
+        { productId: 1, quantity: 2 },
+        { productId: 3, quantity: 4 }
+      ])
+    ).toEqual([
+      { productId: 3, quantity: 5 },
+      { productId: 1, quantity: 2 }
+    ])
+  })
+
+  it('returns nothing for no lines', () => {
+    expect(combineCartLines([])).toEqual([])
+  })
+})
 
 describe('nextCartQuantity', () => {
   it('ignores an emptied field', () => {

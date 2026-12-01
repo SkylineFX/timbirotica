@@ -79,7 +79,7 @@ describe('adding to the cart', () => {
     ]
 
     const adds = buildCartAdds(db, { cartId: TEST_CART_ID, lines: incoming })
-    expect(adds).toHaveLength(Math.ceil(202 / CART_ITEMS_PER_INSERT))
+    expect(adds).toHaveLength(Math.ceil(200 / CART_ITEMS_PER_INSERT))
     for (const statement of adds) {
       expect(boundParameterCount(statement)).toBeLessThanOrEqual(D1_MAX_BOUND_PARAMETERS)
     }
@@ -94,12 +94,24 @@ describe('adding to the cart', () => {
     expect(lines.get(200)).toBe(2)
   })
 
-  it('adds up two lines of one product in the same statement', async () => {
+  it('adds up repeated lines of one product', async () => {
     await add([
       { productId: 7, quantity: 2 },
       { productId: 7, quantity: 3 }
     ])
     expect((await cartLines()).get(7)).toBe(5)
+  })
+
+  it('writes one row for a product, however often a request repeats it', async () => {
+    const repeated = Array.from({ length: 30_000 }, () => ({ productId: 7, quantity: 1 }))
+
+    const adds = buildCartAdds(db, { cartId: TEST_CART_ID, lines: repeated })
+    expect(adds).toHaveLength(1)
+    // One row (cart, product, quantity) and the maximum.
+    expect(boundParameterCount(adds[0])).toBe(4)
+
+    await add(repeated)
+    expect((await cartLines()).get(7)).toBe(CART_MAX_QUANTITY)
   })
 
   it('caps a new line and an existing one at the maximum', async () => {
