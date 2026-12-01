@@ -1,31 +1,16 @@
 import { drizzle } from 'drizzle-orm/libsql'
 import { createClient } from '@libsql/client'
 import * as schema from '../server/db/schema'
-import { fromBani, toBani } from '../shared/utils/money'
 import { eq } from 'drizzle-orm'
 import { readFile } from 'fs/promises'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmdirSync, statSync, unlinkSync } from 'fs'
 import { join, resolve } from 'path'
+import { shopPriceFromCrawl, stockFromStatus, type CrawlEntry } from './lib/crawl'
 
-interface DetailEntry {
-  category?: string
-  subcategory?: string
-  sku?: string
-  name?: string
-  url?: string
-  image_url?: string
+interface DetailEntry extends CrawlEntry {
   images?: string[]
-  price?: string | number
-  stock_status?: string
   product_code?: string
   description?: string
-}
-
-const STOCK_MAP: Record<string, number> = {
-  'in stoc': 1,
-  'stoc limitat': 1,
-  'produs momentan indisponibil': 0,
-  'nu este in stoc': 0
 }
 
 const dryRun = process.argv.includes('--dry-run')
@@ -366,6 +351,7 @@ async function main() {
   const productsToInsert: (typeof schema.products.$inferInsert)[] = []
   const productsToUpdateImages: { id: number; images: string[] }[] = []
   const withoutCategory: string[] = []
+  const withoutPrice: string[] = []
   let skippedAlreadyInDb = 0
   let crossParentCategoriesMatched = 0
   let brandsMatched = 0
@@ -404,6 +390,14 @@ async function main() {
       continue
     }
 
+    // Resolve Price (3% below the crawl, see SHOP_PRICE_PERCENT). A product
+    // without a price above 0 is left out and listed at the end.
+    const price = shopPriceFromCrawl(entry.price)
+    if (price === null) {
+      withoutPrice.push(`${name} (${sku || 'no SKU'}): "${entry.price ?? ''}"`)
+      continue
+    }
+
     // Resolve Category / Subcategory (strictly reuse existing categories, even across parents)
     const { id: categoryId, crossParent } = resolveCategoryId(entry)
     // Every product in the shop has a category: its address and breadcrumb use
@@ -428,15 +422,10 @@ async function main() {
     // Resolve Stock
     let stock = 1
     if (entry.stock_status) {
-      const key = entry.stock_status.toLowerCase().trim()
-      if (key in STOCK_MAP) {
-        stock = STOCK_MAP[key]!
-      }
+      const known = stockFromStatus(entry.stock_status)
+      if (known !== null) stock = known
+      else console.warn(`Unknown stock_status "${entry.stock_status}" for "${name}": available`)
     }
-
-    // Resolve Price
-    // Rounded to whole bani (at most two decimals), like every stored price.
-    const price = fromBani(toBani(Number(entry.price) || 0))
 
     // Generate unique slug
     let baseSlug = slugify(name)
@@ -526,6 +515,10 @@ async function main() {
     console.log(`  Cross-parent cat matches:  ${crossParentCategoriesMatched}`)
     console.log(`  Brands matched:            ${brandsMatched}`)
     console.log(`  Brands unmatched:          ${brandsUnmatched}`)
+  }
+  if (withoutPrice.length > 0) {
+    console.warn(`\nNOT imported, no price above 0: ${withoutPrice.length}`)
+    for (const product of withoutPrice) console.warn(`  - ${product}`)
   }
   if (withoutCategory.length > 0) {
     console.warn(`\nNOT imported, no matching category: ${withoutCategory.length}`)

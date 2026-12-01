@@ -1,29 +1,12 @@
 import { drizzle } from 'drizzle-orm/libsql'
 import { createClient } from '@libsql/client'
 import * as schema from '../server/db/schema'
-import { fromBani, toBani } from '../shared/utils/money'
+import { toBani } from '../shared/utils/money'
 import { eq } from 'drizzle-orm'
 import { readFile, writeFile } from 'fs/promises'
 import { existsSync, readdirSync, statSync } from 'fs'
 import { basename, join, resolve } from 'path'
-
-interface JsonEntry {
-  category?: string
-  subcategory?: string
-  sku?: string
-  name?: string
-  url?: string
-  image_url?: string
-  price?: string | number
-  stock_status?: string
-}
-
-const STOCK_MAP: Record<string, number> = {
-  'in stoc': 1,
-  'stoc limitat': 1,
-  'produs momentan indisponibil': 0,
-  'nu este in stoc': 0
-}
+import { shopPriceFromCrawl, stockFromStatus, type CrawlEntry } from './lib/crawl'
 
 const dryRun = process.argv.includes('--dry-run')
 
@@ -74,11 +57,11 @@ async function main() {
   console.log(`${dryRun ? '[DRY RUN] ' : ''}Reading ${jsonPath}...`)
 
   const raw = await readFile(jsonPath, 'utf-8')
-  const rawEntries: JsonEntry[] = JSON.parse(raw)
+  const rawEntries: CrawlEntry[] = JSON.parse(raw)
   console.log(`Found ${rawEntries.length} entries in JSON.`)
 
   // Deduplicate crawl listings by URL (preferring entries with explicit SKU)
-  const dedupMap = new Map<string, JsonEntry>()
+  const dedupMap = new Map<string, CrawlEntry>()
   for (const entry of rawEntries) {
     const key = entry.url?.trim() || entry.sku?.trim() || entry.name?.trim() || ''
     if (!key) continue
@@ -119,7 +102,7 @@ async function main() {
   }
 
   function findMatch(
-    entry: JsonEntry
+    entry: CrawlEntry
   ): { product: DbProduct; method: 'sku' | 'url_sku' | 'name' } | null {
     // 1. Direct SKU match (exact, slugified, or alphanumeric)
     if (entry.sku) {
@@ -178,7 +161,7 @@ async function main() {
   let invalidPrice = 0
   let errors = 0
 
-  const unmatched: JsonEntry[] = []
+  const unmatched: CrawlEntry[] = []
   const seenUnmatched = new Set<string>()
 
   for (const entry of entries) {
@@ -208,13 +191,11 @@ async function main() {
 
       // Price
       if (entry.price != null) {
-        // Checked as read, then rounded to whole bani and compared in bani, so
-        // a price with a floating-point tail is neither stored nor counted as a
-        // change. Checking first keeps -0.001 out (rounded, it would be -0).
-        const rawPrice = Number(entry.price)
-        const newPrice = fromBani(toBani(rawPrice))
-        if (!Number.isFinite(rawPrice) || rawPrice < 0) {
+        // Compared in bani, so a floating-point tail doesn't count as a change.
+        const newPrice = shopPriceFromCrawl(entry.price)
+        if (newPrice === null) {
           invalidPrice++
+          console.warn(`Invalid price "${entry.price}" for "${name}": kept ${existing.price}`)
         } else if (toBani(newPrice) !== toBani(existing.price)) {
           updates.price = newPrice
           priceChanged++
@@ -223,9 +204,8 @@ async function main() {
 
       // Stock
       if (entry.stock_status) {
-        const key = entry.stock_status.toLowerCase().trim()
-        if (key in STOCK_MAP) {
-          const newStock = STOCK_MAP[key]!
+        const newStock = stockFromStatus(entry.stock_status)
+        if (newStock !== null) {
           if (newStock !== existing.stock) {
             updates.stock = newStock
             stockChanged++
