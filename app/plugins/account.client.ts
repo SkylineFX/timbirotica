@@ -1,4 +1,5 @@
 import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
+import { createTabReload } from '~~/shared/utils/tabReload'
 
 /**
  * The one place that decides whose cart and favorites this tab shows. Nothing
@@ -17,32 +18,27 @@ export default defineNuxtPlugin((nuxtApp) => {
   const userId = computed(() => user.value?.id ?? null)
 
   const start = () => {
-    // Tabs tell each other whose account they show. When another tab shows
-    // another one, this tab loads its page again once the customer comes
-    // back to it, and the server decides whose page it is. The page then has
-    // no data of the last account, and its route middleware runs again.
-    // Hidden tabs wait: each page load sends several requests, so many at once
-    // would reach Cloudflare's limit (50 in 10 s for each IP address).
+    // Tabs tell each other whose account they show. A tab that hears of
+    // another one loads its page again once the customer comes back to it
+    // (shared/utils/tabReload.ts).
     const otherTabs = new BroadcastChannel('account')
-    let outdated = false
-    const reloadIfOutdated = () => {
-      if (!outdated || document.visibilityState === 'hidden') return
-      // Not while an order is placed or the cart changes: the reload would
-      // lose the answer, and a guest cart sent again would be added twice.
-      // The next time the customer comes back, it tries again.
-      if (cartLocked.value || isLoading.value) return
-      // From here, nothing can order or change the cart until the page is gone.
-      cartLocked.value = true
-      window.location.reload()
-    }
-    otherTabs.onmessage = ({ data }) => {
-      // Marked until the reload, whatever comes next: the tab that sent this
-      // may be wrong, and only the server can tell.
-      if (data !== userId.value) outdated = true
-    }
-    document.addEventListener('visibilitychange', reloadIfOutdated)
+    const tabs = createTabReload({
+      shownId: () => userId.value,
+      isHidden: () => document.visibilityState === 'hidden',
+      // cartLocked: an order is being placed.
+      isBusy: () => cartLocked.value || isLoading.value,
+      lock: () => {
+        cartLocked.value = true
+      },
+      reload: () => window.location.reload()
+    })
+    otherTabs.onmessage = ({ data }) => tabs.hear(data)
+    document.addEventListener('visibilitychange', tabs.reloadIfNeeded)
     // Also a click into a window next to another one, which stays visible.
-    window.addEventListener('focus', reloadIfOutdated)
+    window.addEventListener('focus', tabs.reloadIfNeeded)
+    // And any click, before its own handler runs, so the lock stops what it
+    // would change. If the customer stopped a reload, this starts it again.
+    document.addEventListener('click', tabs.reloadIfNeeded, true)
 
     watch(
       userId,
