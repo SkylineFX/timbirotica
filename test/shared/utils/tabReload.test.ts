@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { createTabReload } from '~~/shared/utils/tabReload'
+import { createTabReload, RELOAD_RESTART_AFTER_MS } from '~~/shared/utils/tabReload'
 
 /** A visible tab that shows account 1. `log` has what it did, in order. */
 function setUp() {
-  const tab = { shownId: 1 as number | null, hidden: false, ordering: false, locked: false }
+  const tab = {
+    shownId: 1 as number | null,
+    hidden: false,
+    ordering: false,
+    locked: false,
+    time: 0
+  }
   const log: string[] = []
   const reloads = createTabReload({
     shownId: () => tab.shownId,
@@ -13,7 +19,8 @@ function setUp() {
       tab.locked = true
       log.push('lock')
     },
-    reload: () => void log.push('reload')
+    reload: () => void log.push('reload'),
+    now: () => tab.time
   })
   return { tab, log, reloads }
 }
@@ -73,9 +80,30 @@ describe('createTabReload', () => {
     reloads.hear(2)
     reloads.reloadIfNeeded()
     expect(tab.locked).toBe(true)
+    tab.time += RELOAD_RESTART_AFTER_MS
     reloads.reloadIfNeeded()
+    tab.time += RELOAD_RESTART_AFTER_MS
     reloads.reloadIfNeeded()
     expect(log).toEqual(['lock', 'reload', 'reload', 'reload'])
+  })
+
+  it('leaves a reload that just started alone', () => {
+    // One click into a window: focus when pressed, click when released. Or
+    // more clicks while a slow page loads.
+    const { tab, log, reloads } = setUp()
+    reloads.hear(2)
+    reloads.reloadIfNeeded()
+    tab.time += 150
+    reloads.reloadIfNeeded()
+    tab.time = RELOAD_RESTART_AFTER_MS - 1
+    reloads.reloadIfNeeded()
+    expect(log).toEqual(['lock', 'reload'])
+
+    tab.time = RELOAD_RESTART_AFTER_MS
+    reloads.reloadIfNeeded()
+    tab.time += 150
+    reloads.reloadIfNeeded()
+    expect(log).toEqual(['lock', 'reload', 'reload'])
   })
 
   it("doesn't start it again while hidden", () => {
