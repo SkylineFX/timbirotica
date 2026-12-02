@@ -1,117 +1,173 @@
 import { describe, expect, it } from 'vitest'
-import { createTabReload, RELOAD_RESTART_AFTER_MS } from '~~/shared/utils/tabReload'
+import { createTabReload } from '~~/shared/utils/tabReload'
 
-/** A visible tab that shows account 1. `log` has what it did, in order. */
+/**
+ * A visible tab that shows account 1, while account `server.signedIn` is
+ * signed in. `log` has what it did, in order: each question to the server, and
+ * each reload. `answer()` lets the server answer the oldest question.
+ */
 function setUp() {
-  const tab = {
-    shownId: 1 as number | null,
-    hidden: false,
-    ordering: false,
-    locked: false,
-    time: 0
-  }
+  const tab = { shownId: 1 as number | null, hidden: false, busy: false }
+  const server = { signedIn: 2 as number | null, fails: false }
   const log: string[] = []
+  const waiting: (() => void)[] = []
   const reloads = createTabReload({
     shownId: () => tab.shownId,
     isHidden: () => tab.hidden,
-    isBusy: () => tab.ordering || tab.locked,
-    lock: () => {
-      tab.locked = true
-      log.push('lock')
+    isBusy: () => tab.busy,
+    signedInId: () => {
+      log.push('ask')
+      return new Promise((resolve, reject) => {
+        waiting.push(() => (server.fails ? reject(new Error('offline')) : resolve(server.signedIn)))
+      })
     },
-    reload: () => void log.push('reload'),
-    now: () => tab.time
+    reload: () => void log.push('reload')
   })
-  return { tab, log, reloads }
+  // Answers the oldest question, then lets the tab act on it.
+  const answer = async () => {
+    waiting.shift()?.()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+  // The customer comes back, and the server answers.
+  const comeBack = async () => {
+    const check = reloads.reloadIfNeeded()
+    await answer()
+    await check
+  }
+  return { tab, server, log, reloads, answer, comeBack }
 }
 
 describe('createTabReload', () => {
-  it('does nothing until another tab shows another account', () => {
-    const { log, reloads } = setUp()
-    reloads.reloadIfNeeded()
+  it("doesn't ask the server until another tab shows another account", async () => {
+    const { log, reloads, comeBack } = setUp()
+    await comeBack()
     reloads.hear(1)
-    reloads.reloadIfNeeded()
+    await comeBack()
     expect(log).toEqual([])
   })
 
-  it.each([2, null])('locks the cart, then reloads, after another tab showed %s', (id) => {
-    const { log, reloads } = setUp()
-    reloads.hear(id)
-    expect(log).toEqual([]) // only once the customer is back
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
-  })
+  it.each([2, null])(
+    'asks the server once the customer is back, then reloads when %s is signed in',
+    async (signedIn) => {
+      const { server, log, reloads, comeBack } = setUp()
+      server.signedIn = signedIn
+      reloads.hear(signedIn)
+      expect(log).toEqual([]) // only once the customer is back
+      await comeBack()
+      expect(log).toEqual(['ask', 'reload'])
+    }
+  )
 
-  it('stays marked after a message that names its own account', () => {
-    // That tab may be the one that is wrong, for example a page that was
-    // still loading when the account signed out.
-    const { log, reloads } = setUp()
+  it("doesn't reload when its own account is still signed in, and stops asking", async () => {
+    // Another tab signed out and in again with the same account, or was wrong.
+    const { server, log, reloads, comeBack } = setUp()
+    server.signedIn = 1
     reloads.hear(null)
-    reloads.hear(1)
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
+    await comeBack()
+    await comeBack()
+    expect(log).toEqual(['ask'])
   })
 
-  it('waits while it is hidden', () => {
-    const { tab, log, reloads } = setUp()
-    tab.hidden = true
+  it('asks again after a later message', async () => {
+    const { server, log, reloads, comeBack } = setUp()
+    server.signedIn = 1
+    reloads.hear(null)
+    await comeBack()
+    server.signedIn = 2
     reloads.hear(2)
-    reloads.reloadIfNeeded()
+    await comeBack()
+    expect(log).toEqual(['ask', 'ask', 'reload'])
+  })
+
+  it('stays marked when another tab spoke while the server answered', async () => {
+    const { server, log, reloads, answer, comeBack } = setUp()
+    server.signedIn = 1
+    reloads.hear(null)
+    const check = reloads.reloadIfNeeded()
+    reloads.hear(2) // the server's answer may be from before this
+    await answer()
+    await check
+    server.signedIn = 2
+    await comeBack()
+    expect(log).toEqual(['ask', 'ask', 'reload'])
+  })
+
+  it('asks once at a time', async () => {
+    // One click into a window sends focus, then click.
+    const { log, reloads, answer } = setUp()
+    reloads.hear(2)
+    const focus = reloads.reloadIfNeeded()
+    const click = reloads.reloadIfNeeded()
+    await answer()
+    await Promise.all([focus, click])
+    expect(log).toEqual(['ask', 'reload'])
+  })
+
+  it('waits while it is hidden', async () => {
+    const { tab, log, reloads, comeBack } = setUp()
+    reloads.hear(2)
+    tab.hidden = true
+    await comeBack()
     expect(log).toEqual([])
     tab.hidden = false
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
+    await comeBack()
+    expect(log).toEqual(['ask', 'reload'])
   })
 
-  it('waits while an order is placed or the cart changes, until the customer comes back again', () => {
-    const { tab, log, reloads } = setUp()
-    tab.ordering = true
+  it('stays marked when it is hidden or busy by the time the server answers', async () => {
+    const { tab, log, reloads, answer, comeBack } = setUp()
     reloads.hear(2)
-    reloads.reloadIfNeeded()
-    expect(log).toEqual([])
-    tab.ordering = false
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
-  })
-
-  it('starts the reload again when the page is still there, without locking again', () => {
-    // The customer stopped the first reload. Its own lock doesn't count as busy.
-    const { tab, log, reloads } = setUp()
-    reloads.hear(2)
-    reloads.reloadIfNeeded()
-    expect(tab.locked).toBe(true)
-    tab.time += RELOAD_RESTART_AFTER_MS
-    reloads.reloadIfNeeded()
-    tab.time += RELOAD_RESTART_AFTER_MS
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload', 'reload', 'reload'])
-  })
-
-  it('leaves a reload that just started alone', () => {
-    // One click into a window: focus when pressed, click when released. Or
-    // more clicks while a slow page loads.
-    const { tab, log, reloads } = setUp()
-    reloads.hear(2)
-    reloads.reloadIfNeeded()
-    tab.time += 150
-    reloads.reloadIfNeeded()
-    tab.time = RELOAD_RESTART_AFTER_MS - 1
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
-
-    tab.time = RELOAD_RESTART_AFTER_MS
-    reloads.reloadIfNeeded()
-    tab.time += 150
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload', 'reload'])
-  })
-
-  it("doesn't start it again while hidden", () => {
-    const { tab, log, reloads } = setUp()
-    reloads.hear(2)
-    reloads.reloadIfNeeded()
+    const first = reloads.reloadIfNeeded()
     tab.hidden = true
-    reloads.reloadIfNeeded()
-    expect(log).toEqual(['lock', 'reload'])
+    await answer()
+    await first
+    tab.hidden = false
+    const second = reloads.reloadIfNeeded()
+    tab.busy = true // an order is placed, or the cart changes
+    await answer()
+    await second
+    expect(log).toEqual(['ask', 'ask'])
+    tab.busy = false
+    await comeBack()
+    expect(log).toEqual(['ask', 'ask', 'ask', 'reload'])
+  })
+
+  it('stays marked when the server gives no answer', async () => {
+    const { server, log, reloads, comeBack } = setUp()
+    reloads.hear(2)
+    server.fails = true
+    await comeBack()
+    server.fails = false
+    await comeBack()
+    expect(log).toEqual(['ask', 'ask', 'reload'])
+  })
+
+  it('compares with the account it shows when the answer comes', async () => {
+    // The customer signed in as account 2 in this tab while it asked.
+    const { tab, log, reloads, answer } = setUp()
+    reloads.hear(2)
+    const check = reloads.reloadIfNeeded()
+    tab.shownId = 2
+    await answer()
+    await check
+    expect(log).toEqual(['ask'])
+  })
+
+  it('asks nothing more once it reloads', async () => {
+    const { log, reloads, comeBack } = setUp()
+    reloads.hear(2)
+    await comeBack()
+    reloads.hear(3)
+    await comeBack()
+    expect(log).toEqual(['ask', 'reload'])
+  })
+
+  it('reloads each time the server refuses a request, also after a reload the customer stopped', async () => {
+    const { log, reloads, comeBack } = setUp()
+    reloads.refused()
+    reloads.hear(2)
+    await comeBack()
+    reloads.refused()
+    expect(log).toEqual(['reload', 'reload'])
   })
 })

@@ -1,4 +1,5 @@
 import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
+import { requestLimit } from '~~/shared/utils/requestLimit'
 import { withShownAccount } from '~~/shared/utils/shownAccount'
 import { createTabReload } from '~~/shared/utils/tabReload'
 
@@ -18,38 +19,39 @@ export default defineNuxtPlugin((nuxtApp) => {
   const { openFavorites, retryFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
 
+  // Loads the page again once it shows an account that is no longer signed in
+  // (shared/utils/tabReload.ts).
+  const tabs = createTabReload({
+    shownId: () => userId.value,
+    isHidden: () => document.visibilityState === 'hidden',
+    // cartLocked: an order is being placed.
+    isBusy: () => cartLocked.value || isLoading.value,
+    signedInId: async () => {
+      const { user: signedIn } = await $fetch('/api/_auth/session', { signal: requestLimit() })
+      return signedIn?.id ?? null
+    },
+    reload: () => window.location.reload()
+  })
+
   // Every request to the shop's API names the account this page shows, so the
   // server refuses one for an account that is no longer signed in
-  // (shared/utils/shownAccount.ts). The page then loads again. Set before any
-  // request of this page.
+  // (shared/utils/shownAccount.ts). Set before any request of this page.
   window.fetch = withShownAccount(window.fetch.bind(window), {
     page: window.location,
     shownId: () => userId.value,
-    onRefused: () => window.location.reload()
+    onRefused: tabs.refused
   })
 
   const start = () => {
-    // Tabs tell each other whose account they show. A tab that hears of
-    // another one loads its page again once the customer comes back to it
-    // (shared/utils/tabReload.ts).
+    // Tabs tell each other whose account they show.
     const otherTabs = new BroadcastChannel('account')
-    const tabs = createTabReload({
-      shownId: () => userId.value,
-      isHidden: () => document.visibilityState === 'hidden',
-      // cartLocked: an order is being placed.
-      isBusy: () => cartLocked.value || isLoading.value,
-      lock: () => {
-        cartLocked.value = true
-      },
-      reload: () => window.location.reload()
-    })
     otherTabs.onmessage = ({ data }) => tabs.hear(data)
-    document.addEventListener('visibilitychange', tabs.reloadIfNeeded)
+    const reloadIfNeeded = () => void tabs.reloadIfNeeded()
+    document.addEventListener('visibilitychange', reloadIfNeeded)
     // Also a click into a window next to another one, which stays visible.
-    window.addEventListener('focus', tabs.reloadIfNeeded)
-    // And any click, before its own handler runs, so the lock stops what it
-    // would change. If the customer stopped a reload, this starts it again.
-    document.addEventListener('click', tabs.reloadIfNeeded, true)
+    window.addEventListener('focus', reloadIfNeeded)
+    // And a click in the window.
+    document.addEventListener('click', reloadIfNeeded, true)
 
     watch(
       userId,

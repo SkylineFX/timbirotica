@@ -257,8 +257,7 @@ const termsAccepted = ref(false)
 const toast = useToast()
 
 async function submitOrder() {
-  // cartLocked without isSubmitting: the page is being loaded again.
-  if (isSubmitting.value || cartLocked.value) return
+  if (isSubmitting.value) return
   if (!isEmailVerified.value) {
     toast.add({
       title: 'Confirma adresa de email',

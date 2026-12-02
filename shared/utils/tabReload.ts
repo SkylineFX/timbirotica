@@ -1,21 +1,21 @@
 /**
- * Loads a tab's page again once another tab has shown another account, and
- * the customer comes back to it: the server then decides whose page it is,
- * and the route middleware runs again. The tab doesn't ask the server first.
+ * Loads a tab's page again when another account was signed in, or the account
+ * signed out, in another tab, once the customer comes back to it: the page
+ * then shows the account signed in now. Other tabs say which account they
+ * show, but they can be wrong (a page still loading, or one that signed out
+ * and in again with the same account), so the tab first asks the server who
+ * is signed in, and reloads only if that isn't the account it shows.
  *
  * Call `reloadIfNeeded` whenever the customer comes back to the tab, clicks
  * into its window or clicks in it. A hidden tab waits: each page load sends
  * several requests, so many at once would reach Cloudflare's limit (50 in 10 s
  * for each IP address).
+ *
+ * Until it reloads, the server refuses what the page asks for another account
+ * (shared/utils/shownAccount.ts), and the page then reloads at once: call
+ * `refused`. That also covers a reload the customer stopped (Esc, the stop
+ * button).
  */
-/**
- * How long a reload has before the next click or return starts it again. One
- * click into a window sends focus when the button is pressed and click when
- * it is released, and someone waiting for a slow page may click again: each
- * would cancel the reload and start it over.
- */
-export const RELOAD_RESTART_AFTER_MS = 5_000
-
 interface TabReloadOptions {
   /** The id of the account this tab shows, or null for a guest. */
   shownId: () => number | null
@@ -25,49 +25,61 @@ interface TabReloadOptions {
    * the answer, and a guest cart sent again would be added twice.
    */
   isBusy: () => boolean
-  /** Stops cart changes and orders until the page is gone. */
-  lock: () => void
+  /** Asks the server who is signed in: the account's id, or null for nobody. */
+  signedInId: () => Promise<number | null>
   reload: () => void
-  /** The time in milliseconds, replaced by tests. */
-  now?: () => number
 }
 
 export function createTabReload({
   shownId,
   isHidden,
   isBusy,
-  lock,
-  reload,
-  now = Date.now
+  signedInId,
+  reload
 }: TabReloadOptions) {
+  // Another tab showed another account, and the server hasn't confirmed this
+  // tab's account since.
   let outdated = false
-  // When the last reload started, if one did.
-  let reloadedAt: number | null = null
+  // How many times another tab showed another account, so a check can tell
+  // whether one did while it waited for the server.
+  let marks = 0
+  let checking = false
+  let reloading = false
+
+  const startReload = () => {
+    reloading = true
+    reload()
+  }
 
   return {
-    /**
-     * Another tab shows this account (null: a guest). This tab stays marked
-     * until it reloads, whatever comes next: the tab that sent this may be
-     * wrong, and only the server can tell.
-     */
+    /** Another tab shows this account (null: a guest). */
     hear(id: number | null): void {
-      if (id !== shownId()) outdated = true
+      if (id === shownId()) return
+      outdated = true
+      marks++
     },
 
-    reloadIfNeeded(): void {
-      if (isHidden()) return
-      if (reloadedAt !== null) {
-        // Started, but the page is still here: the customer stopped it (Esc,
-        // the stop button), or it is still loading. Start it again, unless it
-        // only just started. Its own lock doesn't count as busy.
-        if (now() - reloadedAt < RELOAD_RESTART_AFTER_MS) return
-        reloadedAt = now()
-        return reload()
+    async reloadIfNeeded(): Promise<void> {
+      if (!outdated || checking || reloading || isHidden()) return
+      checking = true
+      const marksBefore = marks
+      try {
+        const signedIn = await signedInId()
+        if (signedIn === shownId()) {
+          // Still this tab's account, unless another tab spoke meanwhile.
+          if (marks === marksBefore) outdated = false
+        } else if (!isHidden() && !isBusy()) {
+          startReload()
+        }
+        // Hidden or busy by now: it stays marked and asks again next time.
+      } catch {
+        // No answer: it stays marked and asks again next time.
+      } finally {
+        checking = false
       }
-      if (!outdated || isBusy()) return
-      reloadedAt = now()
-      lock()
-      reload()
-    }
+    },
+
+    /** The server refused a request for another account: reload now. */
+    refused: startReload
   }
 }
