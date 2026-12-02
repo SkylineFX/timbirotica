@@ -1,5 +1,3 @@
-import { newProductSlug } from '~~/shared/constants/productRedirects'
-
 export default eventHandler(async (event) => {
   const slug = getRouterParam(event, 'slug')
 
@@ -7,19 +5,13 @@ export default eventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Produs invalid.' })
   }
 
-  const findProduct = (productSlug: string) =>
-    useDrizzle().query.products.findFirst({
-      where: eq(tables.products.slug, productSlug),
-      with: {
-        brand: true,
-        category: true
-      }
-    })
-
-  let product = await findProduct(slug)
-  // TEMPORARY, see productRedirects.ts. The page redirects to the new address.
-  const newSlug = product ? undefined : newProductSlug(slug)
-  if (newSlug) product = await findProduct(newSlug)
+  const product = await useDrizzle().query.products.findFirst({
+    where: eq(tables.products.slug, slug),
+    with: {
+      brand: true,
+      category: true
+    }
+  })
 
   if (!product) {
     throw createError({

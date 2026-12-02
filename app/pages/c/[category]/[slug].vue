@@ -25,11 +25,10 @@ if (!product.value) {
 }
 
 // A product has one address, /c/<its category>/<slug>, the one the links and
-// the sitemap use. Any other category in the path moves there for good (301),
-// and so does an old slug (TEMPORARY, see productRedirects.ts).
+// the sitemap use. Any other category in the path moves there for good (301).
 const productCategory = product.value.category?.slug ?? 'toate'
-const isOldAddress = route.params.category !== productCategory || slug !== product.value.slug
-if (isOldAddress) {
+const isWrongCategory = route.params.category !== productCategory
+if (isWrongCategory) {
   const productPage = {
     path: `/c/${productCategory}/${product.value.slug}`,
     query: route.query,
@@ -335,7 +334,7 @@ const accordionItems = [
 
     <!-- Not while redirecting: the server renders the page before it sends the
          301, and the carousel would query the database for nothing. -->
-    <div v-if="product?.categoryId && !isOldAddress" class="mt-12">
+    <div v-if="product?.categoryId && !isWrongCategory" class="mt-12">
       <CategoryCarousel title="Produse similare" :category-id="product?.categoryId" />
     </div>
   </UContainer>
