@@ -45,7 +45,9 @@ export function buildOrderWrites(
     lines,
     cartId
   }: {
-    order: typeof schema.orders.$inferInsert
+    // The VAT rate is required here although the column has a default: the
+    // default is the rate of old orders, and a new order saves today's.
+    order: typeof schema.orders.$inferInsert & { vatRate: number }
     lines: OrderLineWrite[]
     cartId: number
   }
