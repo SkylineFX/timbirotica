@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib'
 import {
   buildRows,
   CURRENT_NAME_FOOTNOTE,
+  footerNotes,
   generateProformaPdf,
   INFO_MAX_LINES_PER_VALUE,
   layoutInfoLines,
@@ -161,7 +162,9 @@ describe('generateProformaPdf', () => {
     expect(width).toBeLessThan(595.28 - 2 * 36)
 
     const input = proforma(5)
-    input.items = input.items.map((item) => ({ ...item, nameIsCurrent: true }))
+    expect(footerNotes(input.items)).not.toContain(CURRENT_NAME_FOOTNOTE)
+    input.items[2] = { ...input.items[2]!, nameIsCurrent: true }
+    expect(footerNotes(input.items)).toEqual([expect.any(String), CURRENT_NAME_FOOTNOTE])
     expect(await pageCount(input)).toBe(1)
   })
 })
