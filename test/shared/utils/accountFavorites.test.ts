@@ -154,126 +154,6 @@ describe('removing', () => {
     expect(events).toEqual(['removed', 'removeFailed'])
   })
 
-  it('deletes the saved favorite when it is removed while being added', async () => {
-    const { log, screen, handlers, open } = setUp()
-    const list = open()
-    const save = pendingRequest<number>()
-    handlers.save = () => save.done
-    const added = list.add(favorite(TEMPORARY, 30))
-    await settle()
-    const removed = list.remove(TEMPORARY)
-    await settle()
-    expect(log).toEqual(['read', 'save 30'])
-
-    save.answer(77)
-    await Promise.all([added, removed])
-    expect(log).toEqual(['read', 'save 30', 'delete 77'])
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-  })
-
-  it('saves it again only after its removal, and never lists it twice', async () => {
-    const { log, events, screen, handlers, open } = setUp()
-    const list = open()
-    await list.load()
-    const removal = pendingRequest()
-    handlers.delete = () => removal.done
-    handlers.save = async () => 1 // still saved, as its removal failed
-    const removed = list.remove(1)
-    const added = list.add(favorite(TEMPORARY, 10))
-    await settle()
-    expect(log).toEqual(['read', 'delete 1'])
-
-    removal.fail(new Error('refused'))
-    await Promise.all([removed, added])
-    expect(log).toEqual(['read', 'delete 1', 'save 10'])
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-    expect(events).toEqual(['removeFailed', 'added'])
-  })
-
-  it('stays off screen when removed, added and removed again, and the first removal fails', async () => {
-    const { log, screen, handlers, open } = setUp()
-    const list = open()
-    await list.load()
-    const firstRemoval = pendingRequest()
-    let removals = 0
-    handlers.delete = () => (removals++ === 0 ? firstRemoval.done : Promise.resolve())
-    handlers.save = async () => 1 // still saved, as its first removal failed
-    const changes = [list.remove(1), list.add(favorite(TEMPORARY, 10))]
-    await settle()
-    changes.push(list.remove(TEMPORARY))
-    firstRemoval.fail(new Error('refused'))
-    await Promise.all(changes)
-    expect(log).toEqual(['read', 'delete 1', 'save 10', 'delete 1'])
-    expect(screen.value).toEqual([favorite(2, 20)])
-  })
-
-  it('comes back when its last removal fails too', async () => {
-    const { screen, handlers, open } = setUp()
-    const list = open()
-    await list.load()
-    const request = pendingRequest()
-    handlers.delete = () => request.done
-    handlers.save = async () => 1
-    const changes = [list.remove(1), list.add(favorite(TEMPORARY, 10))]
-    await settle()
-    changes.push(list.remove(TEMPORARY))
-    request.fail(new Error('refused'))
-    await Promise.all(changes)
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-  })
-
-  it('stays in its place when both its removal and adding it again fail', async () => {
-    const { log, events, screen, handlers, open } = setUp()
-    const list = open()
-    await list.load()
-    const removal = pendingRequest()
-    handlers.delete = () => removal.done
-    handlers.save = () => Promise.reject(new Error('refused'))
-    const changes = [list.remove(2), list.add(favorite(TEMPORARY, 20))]
-    await settle()
-    removal.fail(new Error('refused'))
-    await Promise.all(changes)
-    expect(log).toEqual(['read', 'delete 2', 'save 20'])
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-    expect(events).toEqual(['removeFailed', 'addFailed'])
-  })
-
-  it("doesn't come back for a moment while its removal is still being saved", async () => {
-    const { log, screen, handlers, open } = setUp()
-    const list = open()
-    const save = pendingRequest<number>()
-    const removal = pendingRequest()
-    handlers.save = () => save.done
-    handlers.delete = () => removal.done
-    const changes = [list.add(favorite(TEMPORARY, 30))]
-    await settle()
-    changes.push(list.remove(TEMPORARY))
-    save.answer(77)
-    await settle()
-    expect(log).toEqual(['read', 'save 30', 'delete 77'])
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-
-    removal.answer()
-    await Promise.all(changes)
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-  })
-
-  it('stays off screen when adding it fails after it was removed again', async () => {
-    const { log, screen, handlers, open } = setUp()
-    const list = open()
-    const save = pendingRequest<number>()
-    handlers.save = () => save.done
-    handlers.delete = () => Promise.reject(new Error('refused'))
-    const changes = [list.add(favorite(TEMPORARY, 30))]
-    await settle()
-    changes.push(list.remove(TEMPORARY))
-    save.fail(new Error('refused'))
-    await Promise.all(changes)
-    // Nothing was saved, so there is nothing to delete.
-    expect(log).toEqual(['read', 'save 30'])
-    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
-  })
-
   it("doesn't make other products wait", async () => {
     const { log, handlers, open } = setUp()
     const list = open()
@@ -284,6 +164,86 @@ describe('removing', () => {
     void list.add(favorite(TEMPORARY, 30))
     await settle()
     expect(log).toEqual(['read', 'delete 1', 'delete 2', 'save 30'])
+  })
+})
+
+describe('one change to a product at a time', () => {
+  it('ignores removing it, everywhere, while it is being added', async () => {
+    const { log, screen, handlers, open } = setUp()
+    const list = open()
+    const save = pendingRequest<number>()
+    handlers.save = () => save.done
+    const added = list.add(favorite(TEMPORARY, 30))
+    await settle()
+    await list.remove(TEMPORARY)
+    expect(screen.value.map(({ productId }) => productId)).toEqual([30, 10, 20])
+
+    save.answer(77)
+    await added
+    await list.remove(77) // works once it is saved
+    expect(log).toEqual(['read', 'save 30', 'delete 77'])
+    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
+  })
+
+  it('ignores adding it again while it is being removed', async () => {
+    const { log, events, screen, handlers, open } = setUp()
+    const list = open()
+    await list.load()
+    const removal = pendingRequest()
+    handlers.delete = () => removal.done
+    const removed = list.remove(1)
+    await settle()
+    await list.add(favorite(TEMPORARY, 10))
+    expect(screen.value).toEqual([favorite(2, 20)])
+
+    removal.answer()
+    await removed
+    expect(log).toEqual(['read', 'delete 1'])
+    expect(events).toEqual(['removed'])
+  })
+
+  it('shows what is saved when a removal fails and adding it again was ignored', async () => {
+    // The order of events behind three earlier bugs: remove, add again, then the removal fails.
+    const { log, events, screen, handlers, open } = setUp()
+    const list = open()
+    await list.load()
+    const removal = pendingRequest()
+    handlers.delete = () => removal.done
+    const removed = list.remove(1)
+    await settle()
+    await list.add(favorite(TEMPORARY, 10))
+    removal.fail(new Error('refused'))
+    await removed
+    expect(log).toEqual(['read', 'delete 1'])
+    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
+    expect(events).toEqual(['removeFailed'])
+  })
+
+  it('shows nothing and deletes nothing when adding fails and removing it was ignored', async () => {
+    const { log, events, screen, handlers, open } = setUp()
+    const list = open()
+    const save = pendingRequest<number>()
+    handlers.save = () => save.done
+    const added = list.add(favorite(TEMPORARY, 30))
+    await settle()
+    await list.remove(TEMPORARY)
+    save.fail(new Error('refused'))
+    await added
+    expect(log).toEqual(['read', 'save 30'])
+    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
+    expect(events).toEqual(['addFailed'])
+  })
+
+  it('takes a change again once the last one failed', async () => {
+    const { log, screen, handlers, open } = setUp()
+    const list = open()
+    await list.load()
+    handlers.delete = () => Promise.reject(new Error('refused'))
+    await list.remove(1)
+    handlers.delete = async () => {}
+    await list.remove(1)
+    expect(log).toEqual(['read', 'delete 1', 'delete 1'])
+    expect(screen.value).toEqual([favorite(2, 20)])
   })
 })
 
@@ -319,17 +279,15 @@ describe('closing, when the account changes', () => {
     expect([screen.value, events]).toEqual([[favorite(50, 5)], []])
   })
 
-  it("doesn't send a change that was still waiting", async () => {
-    const { log, handlers, open } = setUp()
+  it("doesn't send changes asked for after it closed", async () => {
+    const { log, events, screen, open } = setUp()
     const list = open()
     await list.load()
-    const removal = pendingRequest()
-    handlers.delete = () => removal.done
-    const changes = [list.remove(1), list.add(favorite(TEMPORARY, 10))]
-    await settle()
     list.close()
-    removal.answer()
-    await Promise.all(changes)
-    expect(log).toEqual(['read', 'delete 1'])
+    await list.add(favorite(TEMPORARY, 30))
+    await list.remove(1)
+    expect(log).toEqual(['read'])
+    expect(events).toEqual([])
+    expect(screen.value).toEqual([favorite(1, 10), favorite(2, 20)])
   })
 })
