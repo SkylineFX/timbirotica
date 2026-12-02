@@ -41,6 +41,10 @@ export const brands = sqliteTable('brands', {
   image: text()
 })
 
+// The order_items_snapshot trigger (migration 0004) reads this table. A
+// migration that rebuilds it must drop that trigger first and create it again
+// afterwards, in the same file: SQLite refuses to rename the new table while a
+// trigger names the old one, and test/scripts/migrations.test.ts fails.
 export const products = sqliteTable(
   'products',
   {
