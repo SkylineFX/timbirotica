@@ -50,8 +50,9 @@ const REMOVE_MIN_BUSY_MS = 400
 /**
  * Saves the cart edits still waiting, and resolves when the server has
  * answered: false if a quantity change failed (the line is back at the quantity
- * the server holds, and a toast says so). Call it before ending the session: an
- * edit sent after logout is refused and lost.
+ * the server holds, and a toast says so) or a removal failed (the line stays,
+ * and a toast says so). Call it before ending the session: an edit sent after
+ * logout is refused and lost.
  */
 export const saveCartEdits = (options?: { keepalive?: boolean }): Promise<boolean> =>
   account?.saveEdits(options) ?? Promise.resolve(true)

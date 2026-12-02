@@ -411,6 +411,23 @@ describe('edits', () => {
     expect(screen.lines.value).toEqual([line(1, 2)])
   })
 
+  it('tells whoever waits for the edits that a removal failed', async () => {
+    // The checkout waits for the edits before an order: a line whose removal
+    // failed is still in the cart, and the order must stop so the customer sees it.
+    const { handlers, open } = setUp()
+    const cart = open()
+    await load(cart)
+    const removal = pendingRequest()
+    handlers.removal = () => removal.done
+
+    void cart.remove(1)
+    await settle()
+    const saved = cart.saveEdits()
+    removal.fail(new Error('refused'))
+    expect(await saved).toBe(false)
+    expect(await cart.saveEdits()).toBe(true) // the next order shows what it orders
+  })
+
   it('ignores a line that is not on screen', async () => {
     const { log, open } = setUp()
     const cart = open()

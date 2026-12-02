@@ -296,8 +296,9 @@ async function submitOrder() {
     // The server orders the cart it holds, so save any edit still waiting,
     // before syncCart(): it saves them too but ignores a failure. The cart is
     // locked, so nothing changes after this. If a quantity change failed, the
-    // line is back at the server's quantity, with a toast: stop, so the
-    // customer sees what would be ordered.
+    // line is back at the server's quantity, and if a removal failed, the line
+    // is still there, each with a toast: stop, so the customer sees what would
+    // be ordered.
     if (!(await saveCartEdits())) return
 
     // Merge any guest products first, so the cart the server orders is the cart
