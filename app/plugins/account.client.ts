@@ -1,4 +1,5 @@
 import { GUEST_CART_KEY } from '~~/shared/utils/guestCart'
+import { withShownAccount } from '~~/shared/utils/shownAccount'
 import { createTabReload } from '~~/shared/utils/tabReload'
 
 /**
@@ -16,6 +17,16 @@ export default defineNuxtPlugin((nuxtApp) => {
   const { cartLocked, isLoading, openCart, retryCart, showGuestCart } = useCart()
   const { openFavorites, retryFavorites } = useFavorites()
   const userId = computed(() => user.value?.id ?? null)
+
+  // Every request to the shop's API names the account this page shows, so the
+  // server refuses one for an account that is no longer signed in
+  // (shared/utils/shownAccount.ts). The page then loads again. Set before any
+  // request of this page.
+  window.fetch = withShownAccount(window.fetch.bind(window), {
+    page: window.location,
+    shownId: () => userId.value,
+    onRefused: () => window.location.reload()
+  })
 
   const start = () => {
     // Tabs tell each other whose account they show. A tab that hears of

@@ -6,8 +6,12 @@
 // (SESSION_FREE_PATHS). Pages are still checked: nuxt-auth-utils loads the
 // session during rendering through an internal request whose sign-out cookie
 // doesn't reach the browser, so the page's own check is what clears it.
+//
+// Then it refuses a request from a page that shows another account than the
+// one signed in now (server/utils/shownAccount.ts).
 export default defineEventHandler(async (event) => {
   if (skipsSessionCheck(event.path)) return
 
   await validateUserSession(event)
+  await requireShownAccount(event)
 })
