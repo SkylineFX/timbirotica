@@ -186,9 +186,19 @@ const COLUMNS = {
 const NAME_FONT_SIZE = 10
 const NAME_LINE_HEIGHT = 12
 
+const DISCLAIMER =
+  'Acest document este o factura proforma si nu reprezinta document fiscal. Factura fiscala va fi emisa la livrarea/incasarea comenzii.'
+
 /** The footnote under the disclaimer when some names are today's (`nameIsCurrent`). */
 export const CURRENT_NAME_FOOTNOTE =
   '* Denumire actuala din catalog: comanda a fost plasata inainte ca denumirile sa fie salvate.'
+
+/** The grey notes in the footer: the disclaimer, then the footnote if any name is today's. */
+export function footerNotes(items: ProformaInput['items']): string[] {
+  return items.some((item) => item.nameIsCurrent)
+    ? [DISCLAIMER, CURRENT_NAME_FOOTNOTE]
+    : [DISCLAIMER]
+}
 
 /** Height of a table row whose product name wraps to `nameLineCount` lines. */
 const rowHeight = (nameLineCount: number) => Math.max(28, nameLineCount * NAME_LINE_HEIGHT + 16)
@@ -296,7 +306,7 @@ export async function generateProformaPdf(
   const footer = {
     payment: paymentMethodLabel(input.paymentMethod),
     shipping: shippingMethodLabel(input.shippingMethod),
-    footnote: input.items.some((item) => item.nameIsCurrent) ? CURRENT_NAME_FOOTNOTE : null
+    notes: footerNotes(input.items)
   }
 
   pagePlan.forEach((rowIndexes, pageIndex) => {
@@ -591,7 +601,7 @@ function drawTotals(
 function drawFooter(
   page: PDFPage,
   { font, fontBold }: Fonts,
-  meta: { payment: string; shipping: string; footnote: string | null }
+  meta: { payment: string; shipping: string; notes: string[] }
 ) {
   const { width } = page.getSize()
   let fy = FOOTER_TOP
@@ -612,10 +622,7 @@ function drawFooter(
   })
   fy -= 16
 
-  const disclaimer =
-    'Acest document este o factura proforma si nu reprezinta document fiscal. Factura fiscala va fi emisa la livrarea/incasarea comenzii.'
-  const notes = meta.footnote ? [disclaimer, meta.footnote] : [disclaimer]
-  for (const line of notes.flatMap((note) => wrapText(note, font, 8, width - MARGIN * 2))) {
+  for (const line of meta.notes.flatMap((note) => wrapText(note, font, 8, width - MARGIN * 2))) {
     page.drawText(line, { x: MARGIN, y: fy, size: 8, font, color: GREY })
     fy -= 10
   }
