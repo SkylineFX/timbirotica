@@ -8,6 +8,14 @@
  * several requests, so many at once would reach Cloudflare's limit (50 in 10 s
  * for each IP address).
  */
+/**
+ * How long a reload has before the next click or return starts it again. One
+ * click into a window sends focus when the button is pressed and click when
+ * it is released, and someone waiting for a slow page may click again: each
+ * would cancel the reload and start it over.
+ */
+export const RELOAD_RESTART_AFTER_MS = 5_000
+
 interface TabReloadOptions {
   /** The id of the account this tab shows, or null for a guest. */
   shownId: () => number | null
@@ -20,11 +28,21 @@ interface TabReloadOptions {
   /** Stops cart changes and orders until the page is gone. */
   lock: () => void
   reload: () => void
+  /** The time in milliseconds, replaced by tests. */
+  now?: () => number
 }
 
-export function createTabReload({ shownId, isHidden, isBusy, lock, reload }: TabReloadOptions) {
+export function createTabReload({
+  shownId,
+  isHidden,
+  isBusy,
+  lock,
+  reload,
+  now = Date.now
+}: TabReloadOptions) {
   let outdated = false
-  let reloading = false
+  // When the last reload started, if one did.
+  let reloadedAt: number | null = null
 
   return {
     /**
@@ -38,11 +56,16 @@ export function createTabReload({ shownId, isHidden, isBusy, lock, reload }: Tab
 
     reloadIfNeeded(): void {
       if (isHidden()) return
-      // Started, but the page is still here: the customer stopped it (Esc,
-      // the stop button). Start it again. Its own lock doesn't count as busy.
-      if (reloading) return reload()
+      if (reloadedAt !== null) {
+        // Started, but the page is still here: the customer stopped it (Esc,
+        // the stop button), or it is still loading. Start it again, unless it
+        // only just started. Its own lock doesn't count as busy.
+        if (now() - reloadedAt < RELOAD_RESTART_AFTER_MS) return
+        reloadedAt = now()
+        return reload()
+      }
       if (!outdated || isBusy()) return
-      reloading = true
+      reloadedAt = now()
       lock()
       reload()
     }
