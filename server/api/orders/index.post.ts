@@ -9,6 +9,7 @@ import {
   computeOrderTotals,
   MAX_ORDERS_PER_HOUR
 } from '~~/shared/constants/order'
+import { VAT_RATE } from '~~/shared/constants/company'
 import { cartQuantitySchema } from '~~/shared/schemas/cart'
 import { sameCartQuantities } from '~~/shared/utils/cart'
 
@@ -250,8 +251,11 @@ export default eventHandler(async (event) => {
           shippingAddressSnapshot,
           billingAddressSnapshot,
           termsAcceptedAt: date,
+          vatRate: VAT_RATE,
           createdAt: date
         },
+        // Each line's product name, SKU and photo are saved by the database as
+        // the line is inserted (see orderWrites.ts).
         lines: cart.items.map((item: OrderCartItem) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -348,6 +352,7 @@ export default eventHandler(async (event) => {
       shippingMethod: body.shippingMethod,
       shippingCost,
       total,
+      vatRate: VAT_RATE,
       items: cart.items.map((it: OrderCartItem) => ({
         name: it.product.name,
         quantity: it.quantity,

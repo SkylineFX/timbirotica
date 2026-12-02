@@ -40,10 +40,12 @@ export interface NetAndVat {
 /**
  * A gross amount in bani (VAT included) split into net and VAT, in bani. The
  * two always add up to the gross. With VAT at 21% the division never ends in
- * exactly half a ban, so rounding is never ambiguous.
+ * exactly half a ban, so rounding is never ambiguous. A saved order passes the
+ * rate saved with it (orders.vat_rate), so its proforma keeps its own split if
+ * VAT_RATE changes.
  */
-export function splitGross(grossBani: number): NetAndVat {
-  const net = Math.round((grossBani * 100) / (100 + VAT_RATE))
+export function splitGross(grossBani: number, vatRate = VAT_RATE): NetAndVat {
+  const net = Math.round((grossBani * 100) / (100 + vatRate))
   return { net, vat: grossBani - net }
 }
 
@@ -53,9 +55,9 @@ export function splitGross(grossBani: number): NetAndVat {
  * document that prints the lines (the proforma) adds up to its own totals, and
  * net plus VAT is exactly the gross total.
  */
-export function vatBreakdown(lines: readonly GrossLine[], shippingCost = 0) {
-  const rows = lines.map((line) => splitGross(toBani(line.price) * line.quantity))
-  const shipping = shippingCost > 0 ? splitGross(toBani(shippingCost)) : null
+export function vatBreakdown(lines: readonly GrossLine[], shippingCost = 0, vatRate = VAT_RATE) {
+  const rows = lines.map((line) => splitGross(toBani(line.price) * line.quantity, vatRate))
+  const shipping = shippingCost > 0 ? splitGross(toBani(shippingCost), vatRate) : null
   const all = shipping ? [...rows, shipping] : rows
   return {
     rows,

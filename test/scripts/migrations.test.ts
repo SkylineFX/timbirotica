@@ -81,6 +81,27 @@ describe('the files in server/db/migrations', () => {
     expect(missing).toEqual([])
   })
 
+  it("save what each order line's product is, even when old code saves the line", async () => {
+    // A migration that rebuilds order_items drops the order_items_snapshot
+    // trigger with the old table, and this test fails. One that rebuilds
+    // products without dropping the trigger first fails to run.
+    await applyAll(await readMigrations())
+    await client.executeMultiple(`
+      INSERT INTO users (id, first_name, email, password, createdAt) VALUES (1, 'T', 't@example.com', 'x', 0);
+      INSERT INTO products (id, name, slug, sku, price, images, created_at)
+        VALUES (1, 'Agenda 2026', 'agenda', 'EGO1', 10, '["/a.jpg","/b.jpg"]', 0);
+      INSERT INTO orders (id, user_id, order_number, total, created_at) VALUES (1, 1, 'T1', 10, 0);
+      INSERT INTO order_items (order_id, product_id, quantity, price_at_buy) VALUES (1, 1, 1, 10);
+      UPDATE products SET name = 'Agenda 2027', sku = 'EGO2', images = '["/c.jpg"]' WHERE id = 1;
+    `)
+
+    const { rows } = await client.execute(
+      `SELECT product_name, product_sku, product_image, o.vat_rate
+       FROM order_items JOIN orders o ON o.id = order_id`
+    )
+    expect(rows.map((row) => Object.values(row))).toEqual([['Agenda 2026', 'EGO1', '/a.jpg', 21]])
+  })
+
   it('start with one that keeps the tables and rows a database already has', async () => {
     const [baseline] = await readMigrations()
     await client.executeMultiple(baseline!.sql)

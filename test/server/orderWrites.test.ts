@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { count, eq } from 'drizzle-orm'
+import { asc, count, eq, sql } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
 import {
@@ -7,6 +7,7 @@ import {
   ORDER_ITEMS_PER_INSERT,
   type OrderLineWrite
 } from '~~/server/utils/orderWrites'
+import { orderLineView, ORDER_LINE_PRODUCT_COLUMNS } from '~~/server/utils/orderLines'
 import {
   createTestDb,
   seedUserCartAndProducts,
@@ -171,5 +172,160 @@ describe('buildOrderWrites', () => {
     expect(() =>
       buildOrderWrites(db, { order: order(), lines: [], cartId: TEST_CART_ID })
     ).toThrow()
+  })
+})
+
+describe('what an order keeps of its products', () => {
+  const placeOrder = (
+    lines: OrderLineWrite[],
+    extra: Partial<typeof schema.orders.$inferInsert> = {}
+  ) =>
+    db.batch(buildOrderWrites(db, { order: { ...order(), ...extra }, lines, cartId: TEST_CART_ID }))
+
+  // The lines as the order pages and the proforma downloads read them.
+  const shownLines = async () =>
+    (
+      await db.query.orderItems.findMany({
+        orderBy: [asc(schema.orderItems.id)],
+        with: { product: { columns: ORDER_LINE_PRODUCT_COLUMNS } }
+      })
+    ).map(orderLineView)
+
+  beforeEach(async () => {
+    await db
+      .update(schema.products)
+      .set({
+        name: 'Agenda EGO 2026',
+        sku: 'EGOOFFICECH11',
+        price: 45.5,
+        images: ['/uploads/products/agenda-2026.jpg', '/uploads/products/agenda-2026-b.jpg']
+      })
+      .where(eq(schema.products.id, 1))
+  })
+
+  it('saves the name, code and first photo each product has when ordered', async () => {
+    await placeOrder([
+      { productId: 1, quantity: 2, priceAtBuy: 45.5 },
+      { productId: 2, quantity: 1, priceAtBuy: 9.99 }
+    ])
+
+    const lines = await db.query.orderItems.findMany({ orderBy: [asc(schema.orderItems.id)] })
+    expect(lines.map((line) => [line.productName, line.productSku, line.productImage])).toEqual([
+      ['Agenda EGO 2026', 'EGOOFFICECH11', '/uploads/products/agenda-2026.jpg'],
+      // A product without a code or photos keeps its name.
+      ['Produs 2', null, null]
+    ])
+  })
+
+  it('keeps showing them after the product is renamed, repriced, recoded, rephotographed or sold out', async () => {
+    await placeOrder([{ productId: 1, quantity: 2, priceAtBuy: 45.5 }], { total: 91 })
+    const before = await shownLines()
+
+    await db
+      .update(schema.products)
+      .set({
+        name: 'Agenda EGO 2027',
+        slug: 'agenda-ego-2027',
+        sku: 'EGOOFFICECH12',
+        price: 49.9,
+        images: ['/uploads/products/agenda-2027.jpg'],
+        stock: 0
+      })
+      .where(eq(schema.products.id, 1))
+
+    const after = await shownLines()
+    expect(after).toEqual([{ ...before[0]!, link: '/c/toate/agenda-ego-2027' }])
+    expect(after[0]).toMatchObject({
+      name: 'Agenda EGO 2026',
+      sku: 'EGOOFFICECH11',
+      image: '/uploads/products/agenda-2026.jpg',
+      priceAtBuy: 45.5,
+      lineTotal: 91,
+      recorded: true
+    })
+    const saved = await db.query.orders.findFirst()
+    expect(saved?.total).toBe(91)
+  })
+
+  it('keeps them for a product deleted where foreign keys are off; D1 refuses the delete', async () => {
+    await placeOrder([{ productId: 1, quantity: 1, priceAtBuy: 45.5 }])
+    await db.delete(schema.cartItems)
+
+    await expect(db.delete(schema.products).where(eq(schema.products.id, 1))).rejects.toThrow()
+
+    await db.run(sql`PRAGMA foreign_keys = OFF`)
+    await db.delete(schema.products).where(eq(schema.products.id, 1))
+    expect(await shownLines()).toEqual([
+      expect.objectContaining({ name: 'Agenda EGO 2026', recorded: true, link: null })
+    ])
+  })
+
+  it('leaves a line saved with its own name as it is', async () => {
+    await placeOrder([{ productId: 2, quantity: 1, priceAtBuy: 9.99 }])
+    const saved = await db.query.orders.findFirst()
+    await db.insert(schema.orderItems).values({
+      orderId: saved!.id,
+      productId: 1,
+      quantity: 1,
+      priceAtBuy: 45.5,
+      productName: 'Denumire data de cod'
+    })
+
+    const line = await db.query.orderItems.findFirst({ where: eq(schema.orderItems.productId, 1) })
+    expect([line?.productName, line?.productSku, line?.productImage]).toEqual([
+      'Denumire data de cod',
+      null,
+      null
+    ])
+  })
+
+  it('places the order with no photo when the photo list is broken', async () => {
+    await db.run(sql`UPDATE products SET images = 'nu este JSON' WHERE id = 2`)
+    await placeOrder([{ productId: 2, quantity: 1, priceAtBuy: 9.99 }])
+
+    const line = await db.query.orderItems.findFirst()
+    expect([line?.productName, line?.productImage]).toEqual(['Produs 2', null])
+  })
+
+  it('saves the VAT rate: 21 when the code gives none, as before the column existed', async () => {
+    await placeOrder(linesFor(1), { orderNumber: 'VECHE001' })
+    await db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 1, quantity: 1 })
+    await placeOrder(linesFor(1), { orderNumber: 'NOUA0001', vatRate: 19 })
+
+    const rates = await db.query.orders.findMany({
+      columns: { orderNumber: true, vatRate: true },
+      orderBy: [asc(schema.orders.id)]
+    })
+    expect(rates).toEqual([
+      { orderNumber: 'VECHE001', vatRate: 21 },
+      { orderNumber: 'NOUA0001', vatRate: 19 }
+    ])
+  })
+
+  it('saves them for every line of a 1000-line order, within D1 limits', async () => {
+    const LARGE = 1000
+    const now = new Date()
+    const more = Array.from({ length: LARGE - PRODUCT_COUNT }, (_, i) => ({
+      id: PRODUCT_COUNT + i + 1,
+      name: `Produs ${PRODUCT_COUNT + i + 1}`,
+      slug: `produs-${PRODUCT_COUNT + i + 1}`,
+      price: 9.99,
+      createdAt: now
+    }))
+    for (const chunk of splitIntoChunks(more, 10)) await db.insert(schema.products).values(chunk)
+    const cartLines = more.map((p) => ({ cartId: TEST_CART_ID, productId: p.id, quantity: 2 }))
+    for (const chunk of splitIntoChunks(cartLines, 30)) {
+      await db.insert(schema.cartItems).values(chunk)
+    }
+
+    // The test database refuses any statement over D1's limits.
+    await placeOrder(linesFor(LARGE))
+
+    const lines = await db.query.orderItems.findMany({ orderBy: [asc(schema.orderItems.id)] })
+    expect(lines).toHaveLength(LARGE)
+    expect(lines.map((line) => line.productName)).toEqual([
+      'Agenda EGO 2026',
+      ...Array.from({ length: LARGE - 1 }, (_, i) => `Produs ${i + 2}`)
+    ])
   })
 })

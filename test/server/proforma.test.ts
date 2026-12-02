@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import {
+  buildRows,
+  CURRENT_NAME_FOOTNOTE,
   generateProformaPdf,
   INFO_MAX_LINES_PER_VALUE,
   layoutInfoLines,
@@ -84,6 +86,7 @@ describe('generateProformaPdf', () => {
     shippingMethod: 'courier',
     shippingCost: 30,
     total: itemCount * 2 * 19.99 + 30,
+    vatRate: 21,
     items: Array.from({ length: itemCount }, (_, i) => ({
       name: name(i),
       quantity: 2,
@@ -124,6 +127,42 @@ describe('generateProformaPdf', () => {
   it('handles a product name with a word longer than the name column', async () => {
     const longWord = 'X'.repeat(80)
     expect(await pageCount(proforma(3, () => `PRODUS ${longWord} TEST`))).toBe(1)
+  })
+
+  const helvetica = async () => (await PDFDocument.create()).embedFont(StandardFonts.Helvetica)
+
+  it('splits VAT with the rate saved with the order', async () => {
+    const input = { ...proforma(1), shippingCost: 0, total: 23.8 }
+    input.items = [{ name: 'PRODUS', quantity: 2, priceAtBuy: 11.9 }]
+
+    const at21 = buildRows(input, await helvetica())
+    expect({ net: at21.net, vat: at21.vat }).toEqual({ net: 19.67, vat: 4.13 })
+
+    const at19 = buildRows({ ...input, vatRate: 19 }, await helvetica())
+    expect({ net: at19.net, vat: at19.vat }).toEqual({ net: 20, vat: 3.8 })
+    expect(at19.rows[0]).toMatchObject({ unitNet: 10, lineNet: 20, lineVat: 3.8 })
+  })
+
+  it("marks a name taken from today's catalog with an asterisk", async () => {
+    const input = proforma(2, (i) => `PRODUS ${i + 1}`)
+    input.items[1]!.nameIsCurrent = true
+
+    const { rows } = buildRows(input, await helvetica())
+    expect(rows.map((row) => row.nameLines.join(' '))).toEqual([
+      'PRODUS 1',
+      'PRODUS 2 *',
+      'Transport'
+    ])
+  })
+
+  it('fits the footnote for those names on one line of the footer', async () => {
+    // The footer is drawn in DejaVu Sans, 1.149 times as wide as Helvetica for this text.
+    const width = (await helvetica()).widthOfTextAtSize(CURRENT_NAME_FOOTNOTE, 8) * 1.15
+    expect(width).toBeLessThan(595.28 - 2 * 36)
+
+    const input = proforma(5)
+    input.items = input.items.map((item) => ({ ...item, nameIsCurrent: true }))
+    expect(await pageCount(input)).toBe(1)
   })
 })
 

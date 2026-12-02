@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { NuxtLink } from '#components'
 import { shippingMethodLabel, paymentMethodLabel } from '~~/shared/constants/order'
 import { formatShopDateTime, formatShopLongDate } from '~~/shared/utils/format'
 import { cartAddFailureText } from '~~/shared/utils/cart'
@@ -28,6 +29,18 @@ const parsedBillingAddress = ref<BillingAddressSnapshot>({})
 const isCancelLoading = ref(false)
 const isReorderLoading = ref(false)
 const isReorderConfirmOpen = ref(false)
+
+// An order placed before product details were saved with it shows today's
+// names and photos (server/utils/orderLines.ts).
+const selectedOrderIsOld = computed(
+  () => selectedOrder.value?.items.some((item) => !item.recorded) ?? false
+)
+
+// A photo that fails to load shows the placeholder instead.
+const brokenImages = ref(new Set<string>())
+function markBroken(src: string | null) {
+  if (src) brokenImages.value.add(src)
+}
 
 function openOrderDetails(order: UserOrder) {
   selectedOrder.value = order
@@ -180,23 +193,25 @@ async function performReorder({ replace }: { replace: boolean }) {
 
           <!-- Product image strip -->
           <div class="my-4 flex gap-2 overflow-hidden border-b border-gray-100 pb-4">
-            <NuxtLink
+            <component
+              :is="item.link ? NuxtLink : 'div'"
               v-for="item in order.items"
               :key="item.id"
-              :to="`/c/${item.product?.category?.slug ?? 'toate'}/${item.product?.slug}`"
+              :to="item.link ?? undefined"
               class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-sm border border-gray-200 bg-white transition-colors hover:border-primary"
             >
               <NuxtImg
-                v-if="item.product?.images?.[0]"
-                :src="item.product.images[0]"
-                :alt="item.product?.name"
+                v-if="item.image && !brokenImages.has(item.image)"
+                :src="item.image"
+                :alt="item.name"
                 loading="lazy"
                 class="h-full w-full object-contain p-1"
+                @error="markBroken(item.image)"
               />
               <div v-else class="flex h-full w-full items-center justify-center bg-gray-50">
                 <UIcon name="i-lucide-image" class="h-5 w-5 text-gray-300" />
               </div>
-            </NuxtLink>
+            </component>
           </div>
 
           <div class="mt-2 flex items-center justify-between">
@@ -340,6 +355,10 @@ async function performReorder({ replace }: { replace: boolean }) {
 
           <div class="mt-6 space-y-4">
             <h5 class="font-semibold text-gray-900">Produse comandate</h5>
+            <p v-if="selectedOrderIsOld" class="text-sm text-gray-500">
+              Comanda a fost plasata inainte sa salvam detaliile produselor. Denumirile si pozele
+              sunt cele actuale. Preturile si cantitatile sunt cele din comanda.
+            </p>
             <div class="flex flex-col gap-3">
               <div
                 v-for="item in selectedOrder.items"
@@ -350,11 +369,12 @@ async function performReorder({ replace }: { replace: boolean }) {
                   class="h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white"
                 >
                   <img
-                    v-if="item.product && item.product.images?.[0]"
-                    :src="item.product.images[0]"
-                    :alt="item.product.name"
+                    v-if="item.image && !brokenImages.has(item.image)"
+                    :src="item.image"
+                    :alt="item.name"
                     loading="lazy"
                     class="h-full w-full object-contain p-1"
+                    @error="markBroken(item.image)"
                   />
                   <div v-else class="flex h-full w-full items-center justify-center bg-gray-100/50">
                     <UIcon name="i-lucide-image" class="h-6 w-6 text-gray-300" />
@@ -362,16 +382,16 @@ async function performReorder({ replace }: { replace: boolean }) {
                 </div>
                 <div class="flex min-w-0 flex-1 flex-col justify-between">
                   <NuxtLink
-                    :to="`/c/${item.product?.category?.slug ?? 'toate'}/${item.product?.slug}`"
+                    v-if="item.link"
+                    :to="item.link"
                     class="line-clamp-1 font-medium text-gray-900 transition-colors hover:text-primary"
                   >
-                    {{ item.product?.name || 'Produs indisponibil' }}
+                    {{ item.name }}
                   </NuxtLink>
+                  <p v-else class="line-clamp-1 font-medium text-gray-900">{{ item.name }}</p>
                   <div class="flex items-center justify-between gap-2">
                     <p class="text-sm text-gray-500">Cantitate: {{ item.quantity }}</p>
-                    <p class="font-bold text-gray-900">
-                      {{ (item.priceAtBuy * item.quantity).toFixed(2) }} RON
-                    </p>
+                    <p class="font-bold text-gray-900">{{ item.lineTotal.toFixed(2) }} RON</p>
                   </div>
                 </div>
               </div>

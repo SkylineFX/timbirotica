@@ -216,6 +216,11 @@ export const orders = sqliteTable(
     // Server-side proof of T&C consent at order time (B2C requirement). Nullable
     // for orders placed before this column existed.
     termsAcceptedAt: integer('terms_accepted_at', { mode: 'timestamp' }),
+    // The VAT rate (percent) included in the order's prices, which its proforma
+    // splits out. New orders save VAT_RATE. The default is the rate of every
+    // order placed before this column existed. Never change it: a new default
+    // makes db:generate rebuild the table.
+    vatRate: integer('vat_rate').notNull().default(21),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
   },
   (t) => [
@@ -236,7 +241,16 @@ export const orderItems = sqliteTable(
       .references(() => products.id)
       .notNull(),
     quantity: integer().notNull(),
-    priceAtBuy: real('price_at_buy').notNull()
+    priceAtBuy: real('price_at_buy').notNull(),
+    // The product as it was when the order was placed. The database fills these
+    // itself: the order_items_snapshot trigger (migration 0004) copies them from
+    // the product as each line is saved, in the same transaction, whatever code
+    // saves it. NULL in lines saved before that migration ran. The trigger isn't
+    // in this file: a migration that rebuilds this table drops it, and
+    // test/scripts/migrations.test.ts then fails.
+    productName: text('product_name'),
+    productSku: text('product_sku'),
+    productImage: text('product_image')
   },
   (t) => [index('order_items_order_id_idx').on(t.orderId)]
 )
