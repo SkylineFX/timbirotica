@@ -13,7 +13,7 @@ export const SENTRY_DATA_COLLECTION: DataCollection = {
   userInfo: false,
   cookies: false,
   httpHeaders: {
-    request: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] },
+    request: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user', 'account'] },
     response: { deny: ['forwarded', '-ip', 'remote-', 'via', '-user'] }
   },
   httpBodies: [],
