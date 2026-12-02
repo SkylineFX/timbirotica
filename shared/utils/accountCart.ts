@@ -30,8 +30,8 @@ export interface AccountCart {
   remove(lineId: number, shownUntil?: Promise<unknown>): Promise<void>
   /**
    * Saves the edits still waiting and resolves when every edit has its answer:
-   * false if a quantity change failed. `keepalive` lets the quantity changes
-   * finish after the page closes.
+   * false if a quantity change or a removal failed. `keepalive` lets the
+   * quantity changes finish after the page closes.
    */
   saveEdits(options?: { keepalive?: boolean }): Promise<boolean>
   /**
@@ -91,7 +91,8 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
   // Whole-cart work waiting or running, and when the last of it is done.
   let workCount = 0
   let lastWork: Promise<unknown> = Promise.resolve()
-  const removals = new Set<Promise<void>>()
+  // Removals on their way, each resolving to false if it failed.
+  const removals = new Set<Promise<boolean>>()
 
   const showStatus = () => {
     if (closed) return
@@ -116,8 +117,11 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
   )
 
   const saveEdits = async (options?: { keepalive?: boolean }) => {
-    const [quantitiesSaved] = await Promise.all([quantities.flush(options), ...removals])
-    return quantitiesSaved
+    const [quantitiesSaved, ...removed] = await Promise.all([
+      quantities.flush(options),
+      ...removals
+    ])
+    return quantitiesSaved && removed.every(Boolean)
   }
 
   const showServerCart = async () => {
@@ -171,12 +175,14 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
           if (!closed) await saveRemoval(lineId)
           await shownUntil
           if (!closed) lines.value = lines.value.filter(({ id }) => id !== lineId)
+          return true
         } catch (error) {
-          if (closed) return
+          if (closed) return true
           onEditFailed('removal', error)
           // The line may be gone (removed on another device), or hold another
           // quantity than the one shown.
           void runInTurn(showServerCart)
+          return false
         }
       })()
       removals.add(removal)
