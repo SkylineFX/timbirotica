@@ -15,7 +15,7 @@ definePageMeta({
 const { data: userOrders, refresh: refreshOrders } = await useFetch('/api/user/orders')
 // One order of GET /api/user/orders, with its lines.
 type UserOrder = NonNullable<typeof userOrders.value>[number]
-const { changeCart, whenCartIsIdle, cartItems } = useCart()
+const { changeCart, whenCartIsIdle, cartItems, cartLocked } = useCart()
 const toast = useToast()
 
 const statusLabel = ORDER_STATUS_LABEL
@@ -71,7 +71,8 @@ async function cancelOrder() {
 }
 
 function orderAgain() {
-  if (!selectedOrder.value?.items?.length) return
+  // Locked: the page is being loaded again (plugins/account.client.ts).
+  if (!selectedOrder.value?.items?.length || cartLocked.value) return
   if (cartItems.value.length > 0) {
     isReorderConfirmOpen.value = true
     return
@@ -80,7 +81,7 @@ function orderAgain() {
 }
 
 async function performReorder({ replace }: { replace: boolean }) {
-  if (!selectedOrder.value?.items?.length) return
+  if (!selectedOrder.value?.items?.length || cartLocked.value) return
   isReorderLoading.value = true
   try {
     // One request for the whole order (server/api/user/orders/[id]/reorder.post.ts).
