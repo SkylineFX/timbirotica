@@ -106,6 +106,18 @@ const parsedBilling = ref<BillingAddressSnapshot>({})
 const newStatus = ref<OrderStatus | undefined>(undefined)
 const isSavingStatus = ref(false)
 
+// An order placed before product details were saved with it shows today's
+// names, codes and photos (server/utils/orderLines.ts).
+const selectedOrderIsOld = computed(
+  () => selectedOrder.value?.items.some((item) => !item.recorded) ?? false
+)
+
+// A photo that fails to load shows the placeholder instead.
+const brokenImages = ref(new Set<string>())
+function markBroken(src: string | null) {
+  if (src) brokenImages.value.add(src)
+}
+
 // The order's status and the ones it can move to from there.
 const statusChoices = computed(() => {
   const current = selectedOrder.value?.status as OrderStatus | undefined
@@ -435,6 +447,10 @@ const columns: TableColumn<AdminOrder>[] = [
 
           <div class="space-y-3">
             <h5 class="font-semibold text-gray-900">Produse</h5>
+            <p v-if="selectedOrderIsOld" class="text-sm text-gray-500">
+              Comanda a fost plasata inainte sa salvam detaliile produselor. Denumirile, codurile si
+              pozele sunt cele actuale. Preturile si cantitatile sunt cele din comanda.
+            </p>
             <div
               v-for="item in selectedOrder.items"
               :key="item.id"
@@ -444,25 +460,23 @@ const columns: TableColumn<AdminOrder>[] = [
                 class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white"
               >
                 <img
-                  v-if="item.product?.images?.[0]"
-                  :src="item.product.images[0]"
-                  :alt="item.product.name"
+                  v-if="item.image && !brokenImages.has(item.image)"
+                  :src="item.image"
+                  :alt="item.name"
                   loading="lazy"
                   class="h-full w-full object-contain p-1"
+                  @error="markBroken(item.image)"
                 />
                 <div v-else class="flex h-full w-full items-center justify-center bg-gray-100/50">
                   <UIcon name="i-lucide-image" class="h-5 w-5 text-gray-300" />
                 </div>
               </div>
               <div class="flex min-w-0 flex-1 flex-col justify-between">
-                <p class="line-clamp-1 font-medium text-gray-900">
-                  {{ item.product?.name ?? 'Produs indisponibil' }}
-                </p>
+                <p class="line-clamp-1 font-medium text-gray-900">{{ item.name }}</p>
+                <p v-if="item.sku" class="text-sm text-gray-500">Cod: {{ item.sku }}</p>
                 <div class="flex items-center justify-between">
                   <p class="text-sm text-gray-500">Cantitate: {{ item.quantity }}</p>
-                  <p class="font-medium text-gray-900">
-                    {{ (item.priceAtBuy * item.quantity).toFixed(2) }} RON
-                  </p>
+                  <p class="font-medium text-gray-900">{{ item.lineTotal.toFixed(2) }} RON</p>
                 </div>
               </div>
             </div>

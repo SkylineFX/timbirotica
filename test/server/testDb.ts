@@ -3,6 +3,7 @@ import { createClient, type Client, type InStatement } from '@libsql/client'
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql'
 import { sql } from 'drizzle-orm'
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/api'
+import { readMigrations } from '~~/scripts/lib/migrations'
 import * as schema from '~~/server/db/schema'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
 
@@ -82,15 +83,37 @@ export const boundParameterCount = (query: unknown): number =>
 let createStatements: Promise<string[]> | undefined
 
 /**
- * A fresh in-memory SQLite database built from server/db/schema.ts, with
- * foreign keys on as in D1 and D1's limits checked on every statement.
+ * The triggers that the files in server/db/migrations leave in a database, such
+ * as the one that saves what an order line's product was. schema.ts can't
+ * describe triggers, so the files run once on a scratch database and its
+ * triggers are read back.
+ */
+async function migrationTriggers(): Promise<string[]> {
+  const scratch = createClient({ url: ':memory:' })
+  try {
+    for (const migration of await readMigrations()) await scratch.executeMultiple(migration.sql)
+    const { rows } = await scratch.execute(
+      "SELECT sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name"
+    )
+    return rows.map((row) => String(row.sql))
+  } finally {
+    scratch.close()
+  }
+}
+
+/**
+ * A fresh in-memory SQLite database built from server/db/schema.ts, plus the
+ * migrations' triggers, with foreign keys on as in D1 and D1's limits checked
+ * on every statement.
  */
 export async function createTestDb(): Promise<TestDb> {
-  createStatements ??= (async () =>
-    generateSQLiteMigration(
+  createStatements ??= (async () => [
+    ...(await generateSQLiteMigration(
       await generateSQLiteDrizzleJson({}),
       await generateSQLiteDrizzleJson(schema)
-    ))()
+    )),
+    ...(await migrationTriggers())
+  ])()
 
   const db = drizzle(createCheckedClient(), { schema })
   await db.run(sql`PRAGMA foreign_keys = ON`)

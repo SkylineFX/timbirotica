@@ -48,8 +48,10 @@ export default eventHandler(async (event) => {
       limit,
       offset,
       with: {
-        // The long product description isn't shown in the order list.
-        items: { with: { product: { columns: { description: false } } } },
+        items: {
+          orderBy: (items, { asc }) => [asc(items.id)],
+          with: { product: { columns: ORDER_LINE_PRODUCT_COLUMNS } }
+        },
         user: {
           columns: { id: true, firstName: true, lastName: true, email: true, phone: true }
         }
@@ -62,7 +64,7 @@ export default eventHandler(async (event) => {
   ])
 
   return {
-    orders,
+    orders: orders.map((order) => ({ ...order, items: order.items.map(orderLineView) })),
     total: totalRow[0]?.count ?? 0,
     page,
     limit

@@ -7,7 +7,9 @@ import { splitIntoChunks } from '~~/shared/utils/chunk'
 /**
  * Order lines per INSERT statement. D1 allows at most 100 bound parameters per
  * query, and each order line uses 4 (the order id lookup, product, quantity and
- * price). 20 lines use 80, which leaves room for a column added later.
+ * price). 20 lines use 80, which leaves room for a column added later. The
+ * product's name, SKU and photo use none: the order_items_snapshot trigger
+ * (migration 0004) copies them inside the database.
  */
 export const ORDER_ITEMS_PER_INSERT = 20
 
@@ -26,7 +28,9 @@ export interface OrderLineWrite {
  * nothing is, so a failure can't leave an order without its lines.
  *
  * The lines find their order through its unique order number, because the new
- * order's id doesn't exist until the batch runs.
+ * order's id doesn't exist until the batch runs. As each line is inserted, the
+ * database saves what its product is at that moment (the order_items_snapshot
+ * trigger), in the same transaction.
  *
  * The order is saved only while its cart still holds products. Two submits of
  * the same cart at once (two tabs, a retry) both pass the handler's checks, but

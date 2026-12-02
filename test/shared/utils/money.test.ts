@@ -66,6 +66,11 @@ describe('splitGross', () => {
     expect(splitGross(0)).toEqual({ net: 0, vat: 0 })
   })
 
+  it('splits with the rate it is given, as for an order saved with another rate', () => {
+    expect(splitGross(11900, 19)).toEqual({ net: 10000, vat: 1900 })
+    expect(splitGross(12100, VAT_RATE)).toEqual(splitGross(12100))
+  })
+
   it('always adds back up to the gross', () => {
     for (let gross = 0; gross <= 200_000; gross++) {
       const { net, vat } = splitGross(gross)
@@ -93,6 +98,13 @@ describe('vatBreakdown', () => {
     expect(breakdown.shipping).toEqual({ net: 2479, vat: 521 })
     expect({ net: breakdown.net, vat: breakdown.vat }).toEqual({ net: 826 + 2479, vat: 174 + 521 })
     expect(vatBreakdown([{ price: 10, quantity: 1 }]).shipping).toBeNull()
+  })
+
+  it('splits the lines and the shipping cost with the rate it is given', () => {
+    const breakdown = vatBreakdown([{ price: 11.9, quantity: 2 }], 30, 19)
+    expect(breakdown.rows).toEqual([{ net: 2000, vat: 380 }])
+    expect(breakdown.shipping).toEqual({ net: 2521, vat: 479 })
+    expect({ net: breakdown.net, vat: breakdown.vat }).toEqual({ net: 4521, vat: 859 })
   })
 
   it('always gives net plus VAT equal to the gross total', () => {

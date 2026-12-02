@@ -10,7 +10,11 @@ export default eventHandler(async (event) => {
   const order = await db.query.orders.findFirst({
     where: eq(tables.orders.id, id),
     with: {
-      items: { with: { product: { columns: { name: true } } } },
+      items: {
+        // The order the lines were saved in, as in the proforma sent by email.
+        orderBy: (items, { asc }) => [asc(items.id)],
+        with: { product: { columns: ORDER_LINE_PRODUCT_COLUMNS } }
+      },
       user: { columns: { firstName: true, lastName: true } }
     }
   })
@@ -32,10 +36,12 @@ export default eventHandler(async (event) => {
     shippingMethod: order.shippingMethod,
     shippingCost: order.shippingCost,
     total: order.total,
-    items: order.items.map((it) => ({
-      name: it.product.name,
-      quantity: it.quantity,
-      priceAtBuy: it.priceAtBuy
+    vatRate: order.vatRate,
+    items: order.items.map(orderLineView).map((line) => ({
+      name: line.name,
+      quantity: line.quantity,
+      priceAtBuy: line.priceAtBuy,
+      nameIsCurrent: !line.recorded
     })),
     customer
   })

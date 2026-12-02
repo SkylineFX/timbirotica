@@ -9,10 +9,11 @@ export default eventHandler(async (event) => {
     orderBy: [desc(tables.orders.createdAt)],
     with: {
       items: {
+        // The order the lines were saved in, as in the proforma.
+        orderBy: (items, { asc }) => [asc(items.id)],
         with: {
           product: {
-            // The long description isn't shown in the order list.
-            columns: { description: false },
+            columns: ORDER_LINE_PRODUCT_COLUMNS,
             with: {
               category: { columns: { slug: true } }
             }
@@ -23,5 +24,5 @@ export default eventHandler(async (event) => {
     }
   })
 
-  return userOrders
+  return userOrders.map((order) => ({ ...order, items: order.items.map(orderLineView) }))
 })

@@ -12,7 +12,13 @@ export interface ProformaInput {
   shippingMethod: string
   shippingCost: number
   total: number
-  items: Array<{ name: string; quantity: number; priceAtBuy: number }>
+  /** The VAT rate (percent) the prices include: VAT_RATE, or the rate saved with the order. */
+  vatRate: number
+  /**
+   * `nameIsCurrent` marks a name taken from today's catalog, for an order placed
+   * before names were saved with it. It gets an asterisk and a footnote.
+   */
+  items: Array<{ name: string; quantity: number; priceAtBuy: number; nameIsCurrent?: boolean }>
   customer: {
     type: 'individual' | 'company'
     name: string
@@ -180,10 +186,14 @@ const COLUMNS = {
 const NAME_FONT_SIZE = 10
 const NAME_LINE_HEIGHT = 12
 
+/** The footnote under the disclaimer when some names are today's (`nameIsCurrent`). */
+export const CURRENT_NAME_FOOTNOTE =
+  '* Denumire actuala din catalog: comanda a fost plasata inainte ca denumirile sa fie salvate.'
+
 /** Height of a table row whose product name wraps to `nameLineCount` lines. */
 const rowHeight = (nameLineCount: number) => Math.max(28, nameLineCount * NAME_LINE_HEIGHT + 16)
 
-interface TableRow {
+export interface TableRow {
   idx: string
   nameLines: string[]
   qty: string
@@ -285,7 +295,8 @@ export async function generateProformaPdf(
 
   const footer = {
     payment: paymentMethodLabel(input.paymentMethod),
-    shipping: shippingMethodLabel(input.shippingMethod)
+    shipping: shippingMethodLabel(input.shippingMethod),
+    footnote: input.items.some((item) => item.nameIsCurrent) ? CURRENT_NAME_FOOTNOTE : null
   }
 
   pagePlan.forEach((rowIndexes, pageIndex) => {
@@ -316,21 +327,27 @@ export async function generateProformaPdf(
  * totals add up the printed lines, so the columns add up to the Total row and
  * net plus VAT is the order total.
  */
-function buildRows(
+export function buildRows(
   input: ProformaInput,
   font: PDFFont
 ): { rows: TableRow[]; net: number; vat: number } {
   const nameWidth = COLUMNS.name.width - 4
   const breakdown = vatBreakdown(
     input.items.map((item) => ({ price: item.priceAtBuy, quantity: item.quantity })),
-    input.shippingCost
+    input.shippingCost,
+    input.vatRate
   )
 
   const rows: TableRow[] = input.items.map((item, index) => ({
     idx: String(index + 1),
-    nameLines: wrapText(item.name, font, NAME_FONT_SIZE, nameWidth),
+    nameLines: wrapText(
+      item.nameIsCurrent ? `${item.name} *` : item.name,
+      font,
+      NAME_FONT_SIZE,
+      nameWidth
+    ),
     qty: String(item.quantity),
-    unitNet: fromBani(splitGross(toBani(item.priceAtBuy)).net),
+    unitNet: fromBani(splitGross(toBani(item.priceAtBuy), input.vatRate).net),
     lineNet: fromBani(breakdown.rows[index]!.net),
     lineVat: fromBani(breakdown.rows[index]!.vat)
   }))
@@ -566,11 +583,15 @@ function drawTotals(
   })
 }
 
-/** Payment and delivery method, disclaimer, company and bank details, anchored to the bottom. */
+/**
+ * Payment and delivery method, disclaimer, the footnote if any, company and
+ * bank details, anchored to the bottom. A one-line footnote moves the company
+ * and bank lines 10 points down, still clear of the page number.
+ */
 function drawFooter(
   page: PDFPage,
   { font, fontBold }: Fonts,
-  meta: { payment: string; shipping: string }
+  meta: { payment: string; shipping: string; footnote: string | null }
 ) {
   const { width } = page.getSize()
   let fy = FOOTER_TOP
@@ -593,7 +614,8 @@ function drawFooter(
 
   const disclaimer =
     'Acest document este o factura proforma si nu reprezinta document fiscal. Factura fiscala va fi emisa la livrarea/incasarea comenzii.'
-  for (const line of wrapText(disclaimer, font, 8, width - MARGIN * 2)) {
+  const notes = meta.footnote ? [disclaimer, meta.footnote] : [disclaimer]
+  for (const line of notes.flatMap((note) => wrapText(note, font, 8, width - MARGIN * 2))) {
     page.drawText(line, { x: MARGIN, y: fy, size: 8, font, color: GREY })
     fy -= 10
   }
