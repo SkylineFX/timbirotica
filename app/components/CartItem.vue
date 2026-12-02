@@ -10,6 +10,20 @@ const { item, variant = 'slideover' } = defineProps<{
 // linesLocked: an order is being placed or the whole cart is changing, so the
 // lines can't be edited.
 const { removeFromCart, updateQuantity, linesLocked } = useCart()
+
+// While the line is removed, its trash button spins and ignores clicks, at
+// least REMOVE_MIN_BUSY_MS (useCart), so a double click removes one line. Its
+// quantity can't change meanwhile.
+const removing = ref(false)
+const remove = async () => {
+  if (removing.value) return
+  removing.value = true
+  try {
+    await removeFromCart(item.id)
+  } finally {
+    removing.value = false
+  }
+}
 </script>
 
 <template>
@@ -47,8 +61,9 @@ const { removeFromCart, updateQuantity, linesLocked } = useCart()
             icon="i-lucide-trash-2"
             aria-label="Sterge din cos"
             :disabled="linesLocked"
+            :loading="removing"
             class="p-1.5"
-            @click="removeFromCart(item.id)"
+            @click="remove"
           />
           <!-- Stops at 1: holding the minus button, an arrow key or the wheel
                       shouldn't delete a line. Removal is the trash button only. -->
@@ -60,7 +75,7 @@ const { removeFromCart, updateQuantity, linesLocked } = useCart()
             :max="CART_MAX_QUANTITY"
             :step="1"
             disable-wheel-change
-            :disabled="linesLocked"
+            :disabled="linesLocked || removing"
             @update:model-value="(val) => updateQuantity(item.id, Number(val))"
           />
         </div>

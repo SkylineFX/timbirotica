@@ -7,9 +7,10 @@ import { createLatestWinsSender } from '~~/shared/utils/latestWins'
  * that belongs to one account can reach the next one's cart or screen.
  *
  * There are two kinds of changes:
- * - Edits change one line: its quantity, or removing it. They show at once and
- *   are saved in the background, and edits of different lines don't wait for
- *   each other.
+ * - Edits change one line: its quantity, or removing it. A quantity shows at
+ *   once and is saved in the background; a removed line leaves the screen once
+ *   the server has removed it. Edits of different lines don't wait for each
+ *   other.
  * - Whole-cart work (adding a product, "Comanda din nou", the guest cart after
  *   signing in, placing an order, reading the cart) runs one at a time. Each
  *   one first waits for the edits made before it. From the moment it is asked
@@ -22,8 +23,11 @@ import { createLatestWinsSender } from '~~/shared/utils/latestWins'
 export interface AccountCart {
   /** Shows the quantity at once and saves it soon. Ignored while lines can't be edited. */
   setQuantity(lineId: number, quantity: number): void
-  /** Removes the line from the screen at once, and puts it back if that fails. Ignored while lines can't be edited. */
-  remove(lineId: number): Promise<void>
+  /**
+   * Removes the line on the server, then from the screen, not before `shownUntil`
+   * resolves. If that fails, the line stays. Ignored while lines can't be edited.
+   */
+  remove(lineId: number, shownUntil?: Promise<unknown>): Promise<void>
   /**
    * Saves the edits still waiting and resolves when every edit has its answer:
    * false if a quantity change failed. `keepalive` lets the quantity changes
@@ -156,23 +160,22 @@ export function createAccountCart<Line extends { id: number; quantity: number }>
       quantities.set(lineId, quantity, previous)
     },
 
-    async remove(lineId) {
-      const index = lines.value.findIndex(({ id }) => id === lineId)
-      const line = lines.value[index]
+    async remove(lineId, shownUntil) {
+      const line = lines.value.find(({ id }) => id === lineId)
       if (!line || closed || editsPaused.value) return
-      lines.value = lines.value.filter(({ id }) => id !== lineId)
 
       const removal = (async () => {
         try {
           // A quantity change still on its way would reach a deleted line.
           await quantities.cancel(lineId)
           if (!closed) await saveRemoval(lineId)
+          await shownUntil
+          if (!closed) lines.value = lines.value.filter(({ id }) => id !== lineId)
         } catch (error) {
           if (closed) return
-          lines.value = [...lines.value.slice(0, index), line, ...lines.value.slice(index)]
           onEditFailed('removal', error)
           // The line may be gone (removed on another device), or hold another
-          // quantity than the one just put back.
+          // quantity than the one shown.
           void runInTurn(showServerCart)
         }
       })()

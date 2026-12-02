@@ -41,6 +41,12 @@ const QUANTITY_SEND_DELAY_MS = 300
 // comes 100-300 ms after the first.
 const ADD_MIN_BUSY_MS = 400
 
+// The shortest time removeFromCart takes. A cart line's trash button spins
+// until its line leaves the screen, and ignores clicks. The next line's button
+// moves up under the mouse once the line is gone, so a double click's second
+// click must still find the spinning button.
+const REMOVE_MIN_BUSY_MS = 400
+
 /**
  * Saves the cart edits still waiting, and resolves when the server has
  * answered: false if a quantity change failed (the line is back at the quantity
@@ -228,10 +234,17 @@ export const useCart = () => {
     showGuestCart()
   }
 
+  // The request is sent at once, and the line leaves the screen once it is
+  // removed, no sooner than REMOVE_MIN_BUSY_MS.
   const removeFromCart = async (itemId: number) => {
     if (linesLocked.value) return
-    if (account) await account.remove(itemId)
-    else changeGuestCart((lines) => lines.filter(({ id }) => id !== itemId))
+    const shortest = new Promise((resolve) => setTimeout(resolve, REMOVE_MIN_BUSY_MS))
+    if (account) {
+      await account.remove(itemId, shortest)
+    } else {
+      await shortest
+      changeGuestCart((lines) => lines.filter(({ id }) => id !== itemId))
+    }
   }
 
   const updateQuantity = async (itemId: number, value: number) => {
