@@ -333,11 +333,35 @@ describe('edits', () => {
     const removal = pendingRequest()
     handlers.removal = () => removal.done
     const removals = [cart.remove(1), cart.remove(2)]
-    expect(screen.lines.value).toEqual([])
     await settle()
     expect(log).toEqual(['ready', 'read', 'remove 1', 'remove 2'])
     removal.answer()
     await Promise.all(removals)
+    expect(screen.lines.value).toEqual([])
+  })
+
+  it('takes a line off the screen once it is removed, and not before shownUntil', async () => {
+    const { handlers, open, screen } = setUp()
+    const cart = open()
+    await load(cart)
+    const removal = pendingRequest()
+    const shown = pendingRequest()
+    handlers.removal = () => removal.done
+
+    const removing = cart.remove(1, shown.done)
+    shown.answer() // the shortest time is over, the server hasn't answered
+    await settle()
+    expect(screen.lines.value).toEqual([line(1, 2), line(2, 5)])
+
+    const second = pendingRequest()
+    void cart.remove(2, second.done)
+    removal.answer() // line 2 is removed, its shortest time isn't over
+    await removing
+    await settle()
+    expect(screen.lines.value).toEqual([line(2, 5)])
+    second.answer()
+    await settle()
+    expect(screen.lines.value).toEqual([])
   })
 
   it("drops a removed line's waiting quantity change", async () => {
@@ -350,7 +374,7 @@ describe('edits', () => {
     expect(log).toEqual(['ready', 'read', 'remove 1'])
   })
 
-  it('puts a line back in its place when removing it fails, then reads the cart', async () => {
+  it('keeps a line when removing it fails, then reads the cart', async () => {
     const { log, handlers, onEditFailed, open, screen, server } = setUp()
     const cart = open()
     await load(cart)
@@ -372,7 +396,7 @@ describe('edits', () => {
     expect(screen.lines.value).toEqual([line(2, 5)])
   })
 
-  it('puts back only the line whose removal failed, not one removed meanwhile', async () => {
+  it('keeps only the line whose removal failed, not one removed meanwhile', async () => {
     const { handlers, open, screen } = setUp()
     const cart = open()
     await load(cart)
@@ -468,5 +492,21 @@ describe('closing, when the account changes', () => {
     await settle()
     expect(screen.lines.value).toEqual([line(1, 1)])
     expect(onEditFailed).not.toHaveBeenCalled()
+  })
+
+  it("doesn't change the next cart's screen when a removal is saved afterwards", async () => {
+    const { handlers, open, screen } = setUp()
+    const cart = open()
+    await load(cart)
+    const request = pendingRequest()
+    handlers.removal = () => request.done
+    const removal = cart.remove(2)
+    await settle()
+
+    cart.close()
+    screen.lines.value = [line(2, 1)] // the next account's cart
+    request.answer()
+    await removal
+    expect(screen.lines.value).toEqual([line(2, 1)])
   })
 })
