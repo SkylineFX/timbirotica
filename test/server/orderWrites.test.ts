@@ -28,6 +28,7 @@ const order = (orderNumber = 'TEST0001') => ({
   userId: TEST_USER_ID,
   orderNumber,
   total: 1,
+  vatRate: 21,
   createdAt: new Date()
 })
 
@@ -287,19 +288,12 @@ describe('what an order keeps of its products', () => {
     expect([line?.productName, line?.productImage]).toEqual(['Produs 2', null])
   })
 
-  it('saves the VAT rate: 21 when the code gives none, as before the column existed', async () => {
-    await placeOrder(linesFor(1), { orderNumber: 'VECHE001' })
-    await db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 1, quantity: 1 })
-    await placeOrder(linesFor(1), { orderNumber: 'NOUA0001', vatRate: 19 })
+  // Code that doesn't know the column saves 21: test/scripts/migrations.test.ts.
+  it('saves the VAT rate the order was placed with', async () => {
+    await placeOrder(linesFor(1), { vatRate: 19 })
 
-    const rates = await db.query.orders.findMany({
-      columns: { orderNumber: true, vatRate: true },
-      orderBy: [asc(schema.orders.id)]
-    })
-    expect(rates).toEqual([
-      { orderNumber: 'VECHE001', vatRate: 21 },
-      { orderNumber: 'NOUA0001', vatRate: 19 }
-    ])
+    const saved = await db.query.orders.findFirst({ columns: { vatRate: true } })
+    expect(saved?.vatRate).toBe(19)
   })
 
   it('saves them for every line of a 1000-line order, within D1 limits', async () => {
