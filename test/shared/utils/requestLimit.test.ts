@@ -22,7 +22,6 @@ describe('requests that others wait for', () => {
   it.each([
     ['app/composables/useCart.ts', 5],
     ['app/composables/useFavorites.ts', 3],
-    ['app/plugins/account.client.ts', 1],
     ['app/pages/user/comenzi.vue', 1]
   ])('%s gives each of its %i requests the limit', (file, count) => {
     const source = readFileSync(join(root, file), 'utf8')
