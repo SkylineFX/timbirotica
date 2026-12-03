@@ -27,8 +27,10 @@
  * Nothing applies these files during a build or a deploy, so a change must be
  * in production before the code that needs it is merged. Keep changes
  * additive: add the new table or column first, and drop or rename the old one
- * in a later change, once no code on master reads it. Then the live code and a
- * rolled-back Worker keep working.
+ * in a later change, once no code on master, and no Worker version you might
+ * roll back to, reads or writes it. A new column must allow NULL or have a
+ * default, because the live code doesn't write it yet. Then the live code and
+ * a rolled-back Worker keep working.
  *
  * The product search index isn't part of these files: `npm run db:fts` creates
  * it locally, and scripts/search-fts.sql has the commands for staging and
