@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nuxt'
 import { readOrderEmailSource, resendOrderConfirmation } from '../../../../utils/orderEmails'
 
 // "Retrimite emailul": sends the order's confirmation, with its proforma, to the
@@ -18,13 +17,12 @@ export default eventHandler(async (event) => {
   try {
     sentAt = await resendOrderConfirmation(db, source)
   } catch (err) {
+    // The admin sees a short message; the real cause reaches Sentry with it.
     console.error(`Sending the confirmation of order ${source.orderNumber} again failed:`, err)
-    Sentry.captureException(err, {
-      tags: { area: 'order-email', orderNumber: source.orderNumber }
-    })
     throw createError({
       statusCode: 502,
-      message: 'Emailul nu a putut fi trimis. Incearca din nou mai tarziu.'
+      message: 'Emailul nu a putut fi trimis. Incearca din nou mai tarziu.',
+      cause: err
     })
   }
   if (!sentAt) {

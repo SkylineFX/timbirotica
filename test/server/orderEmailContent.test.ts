@@ -103,6 +103,9 @@ describe('orderEmailData', () => {
 
   it('a courier order billed to another personal address', () => {
     const { email, proforma } = orderEmailData(source('courier', home, office))
+    // The greeting names whoever the order goes to, not whoever pays.
+    expect(email.customerName).toBe('Ana')
+    expect(email.customerFullName).toBe('Ana Pop')
     expect(email.shippingAddress).toEqual(homeAsDelivery)
     expect(email.billingAddress).toEqual({
       ...homeAsBilling,
