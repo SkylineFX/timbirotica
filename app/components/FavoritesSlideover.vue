@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FavoriteProduct } from '~/composables/useFavorites'
+import { productPage } from '~/utils/productPage'
 
 const { favorites, isFavoritesOpen, removeFromFavorites } = useFavorites()
 const { addToCart, cartLocked } = useCart()
@@ -40,7 +41,7 @@ const add = async (product: FavoriteProduct) => {
           class="flex gap-4 border-b border-gray-200 py-8 dark:border-gray-800"
         >
           <NuxtLink
-            :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`"
+            :to="productPage(item.product)"
             class="flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-gray-200 bg-white p-1"
           >
             <ProductImage
@@ -53,9 +54,7 @@ const add = async (product: FavoriteProduct) => {
           <div class="flex flex-1 flex-col justify-between">
             <div>
               <h3 class="line-clamp-2 text-sm font-medium">
-                <NuxtLink :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`">{{
-                  item.product?.name
-                }}</NuxtLink>
+                <NuxtLink :to="productPage(item.product)">{{ item.product?.name }}</NuxtLink>
               </h3>
             </div>
             <div class="mt-2 flex items-end justify-between">

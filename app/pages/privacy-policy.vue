@@ -43,7 +43,7 @@ useSeoMeta({
             dumneavoastra cu caracter personal, in contextul utilizarii acestui site web si a
             plasarii de comenzi pentru produsele pe care le comercializam. Aceasta politica
             functioneaza cumulativ cu sectiunea de
-            <NuxtLink to="/termeni-si-conditii" class="text-primary hover:underline"
+            <NuxtLink :to="{ name: 'terms-and-conditions' }" class="text-primary hover:underline"
               >Termeni si Conditii</NuxtLink
             >.
           </p>
@@ -245,8 +245,9 @@ useSeoMeta({
               >eurotimalex@yahoo.com</a
             >
             sau prin
-            <a href="/contact" class="text-primary hover:underline">formularul de contact</a>.
-            Raspundem solicitarilor in maximum 30 de zile.
+            <NuxtLink :to="{ name: 'contact' }" class="text-primary hover:underline"
+              >formularul de contact</NuxtLink
+            >. Raspundem solicitarilor in maximum 30 de zile.
           </p>
         </section>
       </div>

@@ -23,14 +23,14 @@ const onCheckboxUpdate = (value: boolean | 'indeterminate') => {
         <span class="text-sm text-gray-700">
           Sunt de acord cu
           <NuxtLink
-            to="/termeni-si-conditii"
+            :to="{ name: 'terms-and-conditions' }"
             target="_blank"
             class="font-medium text-primary underline"
             >termenii si conditiile</NuxtLink
           >
           si
           <NuxtLink
-            to="/politica-de-confidentialitate"
+            :to="{ name: 'privacy-policy' }"
             target="_blank"
             class="font-medium text-primary underline"
             >politica de confidentialitate</NuxtLink

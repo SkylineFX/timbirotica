@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui'
 import { findCategory } from '~~/shared/utils/categoryTree'
 
 const route = useRoute()
@@ -21,8 +22,8 @@ if (!category.value) {
 
 const title = computed(() => category.value?.label ?? '')
 const apiQuery = computed(() => ({ category: categorySlug.value }))
-const breadcrumbs = computed(() => [
-  { label: 'Acasa', to: '/' },
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { label: 'Acasa', to: { name: 'index' } },
   { label: title.value, to: route.path }
 ])
 

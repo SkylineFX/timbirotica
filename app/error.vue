@@ -11,9 +11,10 @@ useSeoMeta({
   title: () => (is404.value ? 'Pagina nu a fost gasita' : 'Eroare neasteptata')
 })
 
-const goTo = (path: string) => {
+const router = useRouter()
+const goTo = (name: 'index' | 'c' | 'contact') => {
   if (import.meta.client) {
-    window.location.href = path
+    window.location.href = router.resolve({ name }).href
   }
 }
 </script>
@@ -56,7 +57,7 @@ const goTo = (path: string) => {
               variant="solid"
               class="justify-center rounded-md font-semibold"
               icon="i-lucide-home"
-              @click="goTo('/')"
+              @click="goTo('index')"
             >
               Inapoi acasa
             </UButton>
@@ -67,7 +68,7 @@ const goTo = (path: string) => {
               variant="subtle"
               class="justify-center rounded-md font-semibold"
               icon="i-lucide-grid-2x2"
-              @click="goTo('/c')"
+              @click="goTo('c')"
             >
               Vezi categoriile
             </UButton>
@@ -78,7 +79,7 @@ const goTo = (path: string) => {
               variant="subtle"
               class="justify-center rounded-md font-semibold"
               icon="i-lucide-mail"
-              @click="goTo('/contact')"
+              @click="goTo('contact')"
             >
               Contacteaza-ne
             </UButton>

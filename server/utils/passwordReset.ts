@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import type { H3Event } from 'h3'
+import { localizePath } from '~~/shared/utils/pagePaths'
 
 /** Minimum time between two password emails for the same account, in seconds. */
 export const PASSWORD_EMAIL_INTERVAL = 60
@@ -53,7 +54,7 @@ export async function issuePasswordReset(
       .values({ userId: user.id, tokenHash, expiresAt: now + 3600, createdAt: now })
   ])
 
-  const resetLink = `${siteOrigin(event)}/user/reset-password?token=${rawToken}`
+  const resetLink = `${siteOrigin(event)}${localizePath('/user/reset-password')}?token=${rawToken}`
   try {
     await sendPasswordReset({ email: user.email, firstName: user.firstName, resetLink })
   } catch (e) {

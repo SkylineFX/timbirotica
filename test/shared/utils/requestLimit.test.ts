@@ -22,14 +22,14 @@ describe('requests that others wait for', () => {
   it.each([
     ['app/composables/useCart.ts', 5],
     ['app/composables/useFavorites.ts', 3],
-    ['app/pages/user/comenzi.vue', 2]
+    ['app/pages/user/orders.vue', 2]
   ])('%s gives each of its %i requests the limit', (file, count) => {
     const source = readFileSync(join(root, file), 'utf8')
-    // Each call up to its closing bracket. In comenzi.vue only "Comanda din
+    // Each call up to its closing bracket. In orders.vue only "Comanda din
     // nou" counts: its list, and its add, which the cart waits for.
     const calls = [...source.matchAll(/\$fetch\((?:[^()]|\([^()]*\))*\)/g)]
       .map(([call]) => call)
-      .filter((call) => !file.endsWith('comenzi.vue') || call.includes('/reorder'))
+      .filter((call) => !file.endsWith('orders.vue') || call.includes('/reorder'))
     expect(calls).toHaveLength(count)
     for (const call of calls) {
       expect(call).toContain('signal: requestLimit()')

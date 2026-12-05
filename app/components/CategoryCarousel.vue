@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { InternalApi } from 'nitropack/types'
+import type { RouteLocationRaw } from 'vue-router'
 import { findCategory } from '~~/shared/utils/categoryTree'
+import { productPage } from '~/utils/productPage'
 
 // The listing endpoint's own response type: a hand-written copy here had
 // drifted (an `image` field the API doesn't send, no `stock`).
@@ -14,7 +16,7 @@ const props = defineProps<{
 }>()
 
 const displayTitle = ref(props.title)
-const displayLink = ref<string | undefined>(undefined)
+const displayLink = ref<RouteLocationRaw | undefined>(undefined)
 const fetchUrl = ref<string | undefined>(undefined)
 
 if (props.categoryId) {
@@ -34,7 +36,7 @@ if (props.categoryId) {
   if (!displayTitle.value) {
     displayTitle.value = 'Produse Recomandate'
   }
-  displayLink.value = '/produse-recomandate'
+  displayLink.value = { name: 'featured-products' }
   fetchUrl.value = `/api/products?recommended=true&limit=10&facets=0`
 }
 
@@ -80,12 +82,7 @@ const items = computed(() => response.value?.products?.slice(0, 10) || [])
       :prev="{ color: 'neutral', variant: 'link', size: 'xl' }"
       :next="{ color: 'neutral', variant: 'link', size: 'xl' }"
     >
-      <ProductCard
-        :key="item.id"
-        :to="`/c/${item.category?.slug ?? 'toate'}/${item.slug}`"
-        :product="item"
-        class="w-full"
-      />
+      <ProductCard :key="item.id" :to="productPage(item)" :product="item" class="w-full" />
     </UCarousel>
   </div>
 </template>

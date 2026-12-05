@@ -52,7 +52,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
             Daca adresa introdusa exista in sistemul nostru, vei primi in cateva minute un email cu
             instructiuni de resetare a parolei.
           </p>
-          <UButton to="/user/login" variant="subtle" color="neutral" class="mt-2">
+          <UButton :to="{ name: 'user-login' }" variant="subtle" color="neutral" class="mt-2">
             Inapoi la autentificare
           </UButton>
         </div>
@@ -71,7 +71,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
             Introdu adresa de email si iti vom trimite un link pentru a-ti reseta parola.
           </template>
           <template #footer>
-            <ULink to="/user/login" class="text-sm font-medium text-primary"
+            <ULink :to="{ name: 'user-login' }" class="text-sm font-medium text-primary"
               >Inapoi la autentificare</ULink
             >
           </template>

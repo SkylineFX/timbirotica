@@ -394,7 +394,7 @@ async function submitOrder() {
 
     navigateTo(
       {
-        path: '/comanda-finalizata',
+        name: 'order-placed',
         query: {
           order: res.orderNumber,
           payment: paymentMethod.value,
@@ -550,7 +550,11 @@ async function submitOrder() {
                   <div class="text-sm font-semibold text-gray-900">Ridicare Personala</div>
                   <div class="mt-0.5 text-xs text-gray-500">
                     De la
-                    <a href="/despre-noi#locatie" class="text-primary underline">sediul nostru</a>
+                    <NuxtLink
+                      :to="{ name: 'about', hash: '#locatie' }"
+                      class="text-primary underline"
+                      >sediul nostru</NuxtLink
+                    >
                   </div>
                 </div>
               </div>
@@ -852,7 +856,7 @@ async function submitOrder() {
             <span class="flex items-center gap-1">
               Livrare
               <NuxtLink
-                to="/termeni-si-conditii#livrare"
+                :to="{ name: 'terms-and-conditions', hash: '#livrare' }"
                 aria-label="Detalii despre livrare"
                 class="flex cursor-pointer items-center"
               >

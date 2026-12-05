@@ -7,7 +7,7 @@ import {
   withShownAccount
 } from '~~/shared/utils/shownAccount'
 
-const page = { href: 'https://shop.test/checkout', origin: 'https://shop.test' }
+const page = { href: 'https://shop.test/comanda', origin: 'https://shop.test' }
 
 /** A fetch that answers `answer` and keeps what it was sent. */
 function setUp(answer = () => new Response('{}'), shownId: number | null = 7) {
@@ -70,7 +70,7 @@ describe('withShownAccount', () => {
 
   it.each([
     ['the session endpoint', '/api/_auth/session'],
-    ['a page', '/checkout'],
+    ['a page', '/comanda'],
     ['another site', 'https://sentry.example/api/1/envelope/'],
     ['the image CDN', 'https://cdn.shop.test/api/x.jpg']
   ])('leaves %s alone', async (_, input) => {

@@ -17,7 +17,7 @@ const turnstileToken = ref('')
 const turnstile = useTemplateRef('turnstile')
 
 // The page that sent the visitor here (?redirect=, set by the route
-// middleware), e.g. /checkout. Every way of signing in returns to it.
+// middleware), e.g. /comanda. Every way of signing in returns to it.
 const redirectTo = safeRedirectPath(route.query.redirect)
 const redirectQuery = redirectTo ? { redirect: redirectTo } : {}
 
@@ -89,7 +89,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     })
     await fetch()
     toast.add({ title: 'Autentificare reusita', color: 'success' })
-    await navigateTo(redirectTo ?? '/')
+    await navigateTo(redirectTo ?? { name: 'index' })
   } catch (err) {
     turnstileToken.value = ''
     turnstile.value?.reset()
@@ -118,13 +118,16 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         <template #description>
           Nu ai cont?
           <ULink
-            :to="{ path: '/user/register', query: redirectQuery }"
+            :to="{ name: 'user-register', query: redirectQuery }"
             class="font-medium text-primary"
             >Inregistrare</ULink
           >.
         </template>
         <template #password-hint>
-          <ULink to="/user/forgot-password" class="font-medium text-primary" tabindex="-1"
+          <ULink
+            :to="{ name: 'user-forgot-password' }"
+            class="font-medium text-primary"
+            tabindex="-1"
             >Am uitat parola</ULink
           >
         </template>

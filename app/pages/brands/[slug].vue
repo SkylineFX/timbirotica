@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui'
+import { localizePath } from '~~/shared/utils/pagePaths'
+
 const route = useRoute()
 const brandSlug = computed(() => route.params.slug as string)
 
@@ -6,7 +9,8 @@ const brandSlug = computed(() => route.params.slug as string)
 // (same request, useCatalogMenus.ts). An unknown brand is a 404, not an empty
 // listing.
 const { data: brands, error } = await useBrandList()
-const brand = computed(() => brands.value?.find((b) => b.to === `/producatori/${brandSlug.value}`))
+const brandPath = computed(() => `${localizePath('/brands')}/${brandSlug.value}`)
+const brand = computed(() => brands.value?.find((b) => b.to === brandPath.value))
 if (!brand.value) {
   throw createError(
     error.value
@@ -17,8 +21,8 @@ if (!brand.value) {
 
 const title = computed(() => brand.value?.label ?? '')
 const apiQuery = computed(() => ({ brand: brandSlug.value }))
-const breadcrumbs = computed(() => [
-  { label: 'Acasa', to: '/' },
+const breadcrumbs = computed<BreadcrumbItem[]>(() => [
+  { label: 'Acasa', to: { name: 'index' } },
   { label: title.value, to: route.path }
 ])
 

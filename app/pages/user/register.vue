@@ -14,7 +14,7 @@ const route = useRoute()
 const turnstileToken = ref('')
 const turnstile = useTemplateRef('turnstile')
 
-// The page that sent the visitor to sign in (?redirect=), e.g. /checkout.
+// The page that sent the visitor to sign in (?redirect=), e.g. /comanda.
 // After registering they go back there. The checkout asks them to confirm
 // their email before the order can be placed.
 const redirectTo = safeRedirectPath(route.query.redirect)
@@ -94,7 +94,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     })
     const { fetch } = useUserSession()
     await fetch()
-    await navigateTo(redirectTo ?? '/')
+    await navigateTo(redirectTo ?? { name: 'index' })
   } catch (err) {
     turnstileToken.value = ''
     turnstile.value?.reset()
@@ -126,9 +126,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       >
         <template #description>
           Ai deja un cont?
-          <ULink
-            :to="{ path: '/user/login', query: redirectQuery }"
-            class="font-medium text-primary"
+          <ULink :to="{ name: 'user-login', query: redirectQuery }" class="font-medium text-primary"
             >Autentificare</ULink
           >.
         </template>

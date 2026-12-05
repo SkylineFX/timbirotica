@@ -4,6 +4,7 @@ import type { TableColumn } from '@nuxt/ui'
 import { productPriceSchema } from '~~/shared/schemas/product'
 import { isSearchLongEnough } from '~~/shared/utils/search'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
+import { productPage } from '~/utils/productPage'
 
 definePageMeta({
   layout: 'admin',
@@ -166,7 +167,7 @@ const columns: TableColumn<AdminProduct>[] = [
         </template>
         <template #image-cell="{ row }">
           <NuxtLink
-            :to="`/c/${row.original.category?.slug ?? 'toate'}/${row.original.slug}`"
+            :to="productPage(row.original)"
             target="_blank"
             class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-gray-100 bg-stone-50 transition-colors hover:border-primary"
           >
@@ -182,7 +183,7 @@ const columns: TableColumn<AdminProduct>[] = [
         <template #name-cell="{ row }">
           <div class="max-w-70 text-sm">
             <NuxtLink
-              :to="`/c/${row.original.category?.slug ?? 'toate'}/${row.original.slug}`"
+              :to="productPage(row.original)"
               target="_blank"
               class="block truncate font-medium text-gray-900 transition-colors hover:text-primary"
               :title="row.original.name"

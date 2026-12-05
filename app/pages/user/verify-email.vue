@@ -20,8 +20,8 @@ let redirectTimer: ReturnType<typeof setInterval> | null = null
 const destinationKnown = computed(() => !loggedIn.value || !isCartLoading.value)
 const goesToCheckout = computed(() => loggedIn.value && cartItems.value.length > 0)
 const redirectTarget = computed(() => {
-  if (!loggedIn.value) return '/user/login'
-  return goesToCheckout.value ? '/checkout' : '/'
+  if (!loggedIn.value) return { name: 'user-login' as const }
+  return goesToCheckout.value ? { name: 'checkout' as const } : { name: 'index' as const }
 })
 const redirectDestination = computed(() =>
   goesToCheckout.value ? 'catre finalizarea comenzii' : 'catre pagina principala'
@@ -106,7 +106,7 @@ async function resendVerification() {
       })
       // Back here after signing in, where the button can send a new email. The
       // link in this page's address no longer works, or the button wouldn't show.
-      navigateTo({ path: '/user/login', query: { redirect: route.fullPath } })
+      navigateTo({ name: 'user-login', query: { redirect: route.fullPath } })
       return
     }
     const retryAfter = failure.data.retryAfter

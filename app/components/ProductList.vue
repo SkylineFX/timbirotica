@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
 import type { LocationQueryRaw } from 'vue-router'
+import { productPage } from '~/utils/productPage'
 
 const props = defineProps<{
   title: string
@@ -293,7 +294,7 @@ const resetFilters = () => {
         <ProductCard
           v-for="product in products"
           :key="product.id"
-          :to="`/c/${product.category?.slug || 'toate'}/${product.slug}`"
+          :to="productPage(product)"
           :product="product"
         />
       </div>

@@ -76,7 +76,7 @@ export const useFavorites = () => {
     if (userId === undefined) {
       toast.add({ title: 'Trebuie sa fii autentificat', color: 'warning' })
       // Return to this page after signing in.
-      return navigateTo({ path: '/user/login', query: { redirect: route.fullPath } })
+      return navigateTo({ name: 'user-login', query: { redirect: route.fullPath } })
     }
     await account?.add({
       id: Date.now(), // until it is saved

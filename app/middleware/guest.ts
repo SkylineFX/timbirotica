@@ -5,6 +5,6 @@ export default defineNuxtRouteMiddleware((to) => {
 
   // Already signed in: go where the sign-in would have led, or home.
   if (loggedIn.value) {
-    return navigateTo(safeRedirectPath(to.query.redirect) ?? '/')
+    return navigateTo(safeRedirectPath(to.query.redirect) ?? { name: 'index' })
   }
 })

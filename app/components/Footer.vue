@@ -29,21 +29,21 @@ const columns: FooterColumn[] = [
     children: [
       {
         label: 'Termeni si conditii',
-        to: '/termeni-si-conditii',
+        to: { name: 'terms-and-conditions' },
         exactHash: true
       },
       {
         label: 'Politica de confidentialitate',
-        to: '/politica-de-confidentialitate'
+        to: { name: 'privacy-policy' }
       },
       {
         label: 'Livrare si retur',
-        to: '/termeni-si-conditii#livrare',
+        to: { name: 'terms-and-conditions', hash: '#livrare' },
         exactHash: true
       },
       {
         label: 'Despre noi',
-        to: '/despre-noi'
+        to: { name: 'about' }
       },
       {
         label: 'ANPC',
@@ -62,7 +62,9 @@ const columns: FooterColumn[] = [
         <template #right>
           <div class="flex flex-col gap-5">
             <div class="flex flex-col">
-              <NuxtLink class="text-sm font-semibold underline" to="/contact">Contact</NuxtLink>
+              <NuxtLink class="text-sm font-semibold underline" :to="{ name: 'contact' }"
+                >Contact</NuxtLink
+              >
               <div class="mt-4 flex flex-col space-y-2">
                 <span class="text-sm text-muted"
                   >Telefon:

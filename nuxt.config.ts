@@ -1,4 +1,28 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { localizePages, localizePath } from './shared/utils/pagePaths'
+
+// The addresses that the account, checkout and admin pages had before
+// 5 December 2026, each with its page's English path. Bookmarks and links in
+// emails already sent (password reset, email confirmation) still use them, so
+// each one moves to the page's address for good (301). The query string goes
+// along, so the `?token=` of an email link keeps working.
+const MOVED_PAGES: Record<string, string> = {
+  '/checkout': '/checkout',
+  '/user': '/user',
+  '/user/login': '/user/login',
+  '/user/register': '/user/register',
+  '/user/forgot-password': '/user/forgot-password',
+  '/user/reset-password': '/user/reset-password',
+  '/user/verify-email': '/user/verify-email',
+  '/user/adrese': '/user/addresses',
+  '/user/comenzi': '/user/orders',
+  '/user/companii': '/user/companies',
+  '/admin/orders': '/admin/orders',
+  '/admin/products': '/admin/products',
+  // An older short link to the order history.
+  '/comenzi': '/user/orders'
+}
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
@@ -28,13 +52,37 @@ export default defineNuxtConfig({
     name: 'Timbirotica'
   },
 
+  // Page files are named in English; this gives each page its Romanian address
+  // (shared/utils/pagePaths.ts).
+  hooks: {
+    'pages:extend': localizePages
+  },
+
+  // A rule matches every address that starts with it, so the account pages
+  // are listed as "/cont$" and "/cont/": a plain "/cont" would also keep
+  // /contact out of search results (the robots module marks it noindex too).
   robots: {
-    disallow: ['/admin', '/user', '/checkout', '/comanda-finalizata', '/cautare', '/api']
+    disallow: [
+      '/admin',
+      `${localizePath('/user')}$`,
+      `${localizePath('/user')}/`,
+      localizePath('/checkout'),
+      localizePath('/order-placed'),
+      localizePath('/search'),
+      '/api'
+    ]
   },
 
   sitemap: {
     sources: ['/api/__sitemap__/urls'],
-    exclude: ['/admin/**', '/user/**', '/checkout', '/comanda-finalizata', '/cautare']
+    exclude: [
+      '/admin/**',
+      localizePath('/user'),
+      `${localizePath('/user')}/**`,
+      localizePath('/checkout'),
+      localizePath('/order-placed'),
+      localizePath('/search')
+    ]
   },
 
   runtimeConfig: {
@@ -171,9 +219,12 @@ export default defineNuxtConfig({
     }
   },
 
-  routeRules: {
-    '/comenzi': { redirect: { to: '/user/comenzi', statusCode: 301 } }
-  },
+  routeRules: Object.fromEntries(
+    Object.entries(MOVED_PAGES).map(([from, page]) => [
+      from,
+      { redirect: { to: localizePath(page), statusCode: 301 } }
+    ])
+  ),
 
   sentry: {
     org: 'timbirotica',

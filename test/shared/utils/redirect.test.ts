@@ -3,8 +3,8 @@ import { safeRedirectPath, withQueryParam } from '~~/shared/utils/redirect'
 
 describe('safeRedirectPath', () => {
   it('accepts pages of this site, with their query and hash', () => {
-    expect(safeRedirectPath('/checkout')).toBe('/checkout')
-    expect(safeRedirectPath('/user/comenzi')).toBe('/user/comenzi')
+    expect(safeRedirectPath('/comanda')).toBe('/comanda')
+    expect(safeRedirectPath('/cont/comenzi')).toBe('/cont/comenzi')
     expect(safeRedirectPath('/c/hartie/hartie-a4?sort=pret#detalii')).toBe(
       '/c/hartie/hartie-a4?sort=pret#detalii'
     )
@@ -12,7 +12,7 @@ describe('safeRedirectPath', () => {
   })
 
   it('takes the first value when the query parameter repeats', () => {
-    expect(safeRedirectPath(['/checkout', '/user'])).toBe('/checkout')
+    expect(safeRedirectPath(['/comanda', '/cont'])).toBe('/comanda')
   })
 
   it('refuses anything that could leave the site', () => {
@@ -33,9 +33,9 @@ describe('safeRedirectPath', () => {
   })
 
   it('refuses the sign-in pages themselves', () => {
-    expect(safeRedirectPath('/user/login')).toBeNull()
-    expect(safeRedirectPath('/user/login?redirect=/checkout')).toBeNull()
-    expect(safeRedirectPath('/user/register')).toBeNull()
+    expect(safeRedirectPath('/cont/autentificare')).toBeNull()
+    expect(safeRedirectPath('/cont/autentificare?redirect=/comanda')).toBeNull()
+    expect(safeRedirectPath('/cont/inregistrare')).toBeNull()
     expect(safeRedirectPath('/auth/google')).toBeNull()
   })
 
