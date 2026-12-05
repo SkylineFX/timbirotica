@@ -33,7 +33,7 @@ const remove = async () => {
   >
     <NuxtLink
       :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`"
-      class="flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-gray-200 p-1"
+      class="flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-gray-200 bg-white p-1"
     >
       <ProductImage
         :src="item.product?.images?.[0]"
