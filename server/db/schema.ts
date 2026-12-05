@@ -126,6 +126,17 @@ export const cartItems = sqliteTable(
   ]
 )
 
+// One row for each guest cart added to an account's cart, named by the id the
+// browser gave that cart. The same guest cart sent again (its answer was lost,
+// or the page reloaded) finds its row and adds nothing (see buildGuestCartMove).
+export const guestCartMoves = sqliteTable('guest_cart_moves', {
+  token: text().primaryKey(),
+  cartId: integer('cart_id')
+    .references(() => carts.id)
+    .notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
+})
+
 export const cartsRelations = relations(carts, ({ one, many }) => ({
   user: one(users, {
     fields: [carts.userId],
@@ -225,10 +236,15 @@ export const orders = sqliteTable(
     // order placed before this column existed. Never change it: a new default
     // makes db:generate rebuild the table.
     vatRate: integer('vat_rate').notNull().default(21),
+    // The id the checkout gives an order attempt. A retry of a request whose
+    // answer was lost finds the order saved under it and answers with that
+    // order. NULL for orders placed before it existed, or from older pages.
+    clientToken: text('client_token'),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
   },
   (t) => [
     index('orders_user_id_idx').on(t.userId),
+    uniqueIndex('orders_client_token_unique').on(t.clientToken),
     // The admin's pending count, and its order list filtered by status.
     index('orders_status_created_at_idx').on(t.status, t.createdAt)
   ]
