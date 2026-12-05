@@ -10,6 +10,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (!loggedIn.value) {
     // Come back here after signing in, e.g. to the checkout with a full cart.
-    return navigateTo({ path: '/user/login', query: { redirect: to.fullPath } })
+    return navigateTo({ name: 'user-login', query: { redirect: to.fullPath } })
   }
 })

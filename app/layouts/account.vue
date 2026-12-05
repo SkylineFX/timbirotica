@@ -1,20 +1,19 @@
 <script setup lang="ts">
 const route = useRoute()
 
-const tabs = [
-  { label: 'General', icon: 'i-lucide-user', to: '/user' },
-  { label: 'Adrese', icon: 'i-lucide-map-pin', to: '/user/adrese' },
-  { label: 'Companii', icon: 'i-lucide-building-2', to: '/user/companii' },
-  { label: 'Comenzi', icon: 'i-lucide-package', to: '/user/comenzi' }
+// Each tab's value is its page's route name.
+type AccountPage = 'user' | 'user-addresses' | 'user-companies' | 'user-orders'
+const tabs: { label: string; icon: string; value: AccountPage }[] = [
+  { label: 'General', icon: 'i-lucide-user', value: 'user' },
+  { label: 'Adrese', icon: 'i-lucide-map-pin', value: 'user-addresses' },
+  { label: 'Companii', icon: 'i-lucide-building-2', value: 'user-companies' },
+  { label: 'Comenzi', icon: 'i-lucide-package', value: 'user-orders' }
 ]
 
-const activeTab = computed<string>({
-  get: () => {
-    const found = tabs.find((t) => t.to === route.path)
-    return found?.to ?? '/user'
-  },
-  set: (val) => {
-    navigateTo(val)
+const activeTab = computed<AccountPage>({
+  get: () => tabs.find((t) => t.value === route.name)?.value ?? 'user',
+  set: (name) => {
+    navigateTo({ name })
   }
 })
 </script>
@@ -31,7 +30,6 @@ const activeTab = computed<string>({
         v-model="activeTab"
         :items="tabs"
         variant="link"
-        value-key="to"
         orientation="vertical"
         class="mb-6 md:hidden"
       />
@@ -39,7 +37,6 @@ const activeTab = computed<string>({
         v-model="activeTab"
         :items="tabs"
         variant="link"
-        value-key="to"
         orientation="horizontal"
         class="mb-6 hidden md:flex"
       />

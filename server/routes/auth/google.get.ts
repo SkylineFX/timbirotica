@@ -1,9 +1,10 @@
 import type { H3Event } from 'h3'
 import { signInWithGoogle, type GoogleProfile } from '../../utils/googleSignIn'
+import { localizePath } from '~~/shared/utils/pagePaths'
 import { safeRedirectPath, withQueryParam } from '~~/shared/utils/redirect'
 
 // The page to return to after Google sends the visitor back (?redirect= on the
-// first request, e.g. /checkout). It is kept in a cookie for the trip to
+// first request, e.g. /comanda). It is kept in a cookie for the trip to
 // Google and back, like the library's `state` cookie.
 const REDIRECT_COOKIE = 'auth-redirect'
 const REDIRECT_COOKIE_OPTIONS = {
@@ -24,7 +25,8 @@ function loginPage(params: Record<string, string>, target: string | null): strin
   const query = new URLSearchParams(params)
   if (target) query.set('redirect', target)
   const qs = query.toString()
-  return qs ? `/user/login?${qs}` : '/user/login'
+  const page = localizePath('/user/login')
+  return qs ? `${page}?${qs}` : page
 }
 
 // nuxt-auth-utils (0.5.32 and later) sets a random `state` cookie before the

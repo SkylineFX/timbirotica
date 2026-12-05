@@ -1,19 +1,21 @@
 <script setup lang="ts">
+const brandPage = (slug: string) => ({ name: 'brands-slug' as const, params: { slug } })
+
 // alt names the link's target: each banner is the only content of its link.
 const items = [
   {
     image: 'https://cdn.timbirotica.ro/uploads/banners/bg_banner_faber.webp',
-    link: '/producatori/faber-castell',
+    link: brandPage('faber-castell'),
     alt: 'Produse Faber-Castell'
   },
   {
     image: 'https://cdn.timbirotica.ro/uploads/banners/bg_banner_fellowes.webp',
-    link: '/producatori/fellowes',
+    link: brandPage('fellowes'),
     alt: 'Produse Fellowes'
   },
   {
     image: 'https://cdn.timbirotica.ro/uploads/banners/bg_banner_leuchtturm.webp',
-    link: '/producatori/leuchtturm',
+    link: brandPage('leuchtturm'),
     alt: 'Produse Leuchtturm'
   }
 ]

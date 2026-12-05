@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui'
 import {
   COURIER_DELIVERY_DAYS,
   COURIER_SHIPPING_COST,
@@ -7,6 +8,7 @@ import {
 } from '~~/shared/constants/order'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import { absoluteUrl, canonicalUrl, jsonLd, productStructuredData } from '~~/shared/utils/seo'
+import { productPage } from '~/utils/productPage'
 
 const route = useRoute()
 const slug = route.params.slug as string
@@ -29,16 +31,12 @@ if (!product.value) {
 const productCategory = product.value.category?.slug ?? 'toate'
 const isWrongCategory = route.params.category !== productCategory
 if (isWrongCategory) {
-  const productPage = {
-    path: `/c/${productCategory}/${product.value.slug}`,
-    query: route.query,
-    hash: route.hash
-  }
+  const productAddress = { ...productPage(product.value), query: route.query, hash: route.hash }
   // The server answers with the redirect. In the browser it isn't awaited: the
   // rest of this setup reads the product, which is gone once the navigation
   // has replaced this page.
-  if (import.meta.server) await navigateTo(productPage, { redirectCode: 301 })
-  else navigateTo(productPage, { replace: true })
+  if (import.meta.server) await navigateTo(productAddress, { redirectCode: 301 })
+  else navigateTo(productAddress, { replace: true })
 }
 
 const config = useRuntimeConfig()
@@ -80,13 +78,15 @@ useHead({
   ]
 })
 
-const breadcrumbs = computed(() => {
+const breadcrumbs = computed<BreadcrumbItem[]>(() => {
   if (!product.value) return []
   return [
-    { label: 'Acasa', to: '/' },
+    { label: 'Acasa', to: { name: 'index' } },
     {
       label: product.value.category?.name || 'Categorii',
-      to: product.value.category ? `/c/${product.value.category.slug}` : '/c'
+      to: product.value.category
+        ? { name: 'c-slug', params: { slug: product.value.category.slug } }
+        : { name: 'c' }
     },
     { label: product.value.name, to: route.path }
   ]
@@ -136,13 +136,13 @@ const accordionItems = [
     label: 'Livrare',
     icon: 'i-lucide-truck',
     text: `Livrarea se face in ${COURIER_DELIVERY_DAYS} zile lucratoare de la confirmarea comenzii. Costul transportului este de ${COURIER_SHIPPING_COST} RON pentru comenzile sub ${FREE_SHIPPING_THRESHOLD} RON. Afla mai multe detalii:`,
-    link: { to: '/termeni-si-conditii#livrare', label: 'Livrare' }
+    link: { to: { name: 'terms-and-conditions' as const, hash: '#livrare' }, label: 'Livrare' }
   },
   {
     label: 'Retur',
     icon: 'i-lucide-rotate-ccw',
     text: `Ai la dispozitie ${RETURN_WINDOW_DAYS} zile calendaristice pentru a returna produsul. Acesta trebuie sa fie in aceeasi stare in care a fost livrat, in ambalajul original. Afla mai multe detalii:`,
-    link: { to: '/termeni-si-conditii#retur', label: 'Retur' }
+    link: { to: { name: 'terms-and-conditions' as const, hash: '#retur' }, label: 'Retur' }
   }
 ]
 </script>
@@ -167,7 +167,7 @@ const accordionItems = [
           class="mb-2 flex items-center justify-between rounded-md border border-gray-100 p-1 md:hidden dark:border-gray-800 dark:bg-gray-900"
         >
           <NuxtLink
-            :to="`/producatori/${product.brand.slug}`"
+            :to="{ name: 'brands-slug', params: { slug: product.brand.slug } }"
             class="text-xs text-gray-500 underline transition-colors hover:text-primary"
           >
             <NuxtImg
@@ -196,7 +196,7 @@ const accordionItems = [
             product.brand.name
           }}</span>
           <NuxtLink
-            :to="`/producatori/${product.brand.slug}`"
+            :to="{ name: 'brands-slug', params: { slug: product.brand.slug } }"
             class="text-xs text-gray-500 underline transition-colors hover:text-primary"
             >Vezi toate produsele</NuxtLink
           >

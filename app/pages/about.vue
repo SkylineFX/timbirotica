@@ -98,7 +98,7 @@ useSeoMeta({
         >
           <p class="text-sm text-gray-500">Ai nevoie de mai multe informatii?</p>
           <UButton
-            to="/contact"
+            :to="{ name: 'contact' }"
             color="neutral"
             variant="solid"
             class="w-full justify-center rounded-sm bg-gray-900 px-5 py-2.5 font-bold text-white hover:bg-gray-800 sm:w-auto"

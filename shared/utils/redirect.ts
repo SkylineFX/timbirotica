@@ -1,5 +1,7 @@
+import { localizePath } from './pagePaths'
+
 // Pages that would only send the visitor back to sign in, or start a sign-in.
-const SIGN_IN_PAGES = /^\/(?:user\/(?:login|register)|auth\/)/
+const SIGN_IN_PAGES = [localizePath('/user/login'), localizePath('/user/register'), '/auth/']
 
 /**
  * The page to return to after signing in, taken from a `redirect` query value,
@@ -17,7 +19,7 @@ export function safeRedirectPath(value: unknown): string | null {
   if (!path.startsWith('/') || path.startsWith('//')) return null
   // eslint-disable-next-line no-control-regex
   if (/[\\\u0000-\u001F\u007F]/.test(path)) return null
-  if (SIGN_IN_PAGES.test(path)) return null
+  if (SIGN_IN_PAGES.some((page) => path.startsWith(page))) return null
   return path
 }
 

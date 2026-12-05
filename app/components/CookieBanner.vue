@@ -34,7 +34,7 @@ function accept() {
           performantei. Nu utilizam cookie-uri de analiza a profilului de cumparator sau
           publicitate.
           <NuxtLink
-            to="/politica-de-confidentialitate#cookies"
+            :to="{ name: 'privacy-policy', hash: '#cookies' }"
             class="font-medium text-primary hover:underline"
             >Detalii</NuxtLink
           >

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
 import type { CartProduct } from '~/composables/useCart'
 
 const props = defineProps<{
   product: CartProduct
-  to: string
+  to: RouteLocationRaw
 }>()
 
 const { addToCart } = useCart()

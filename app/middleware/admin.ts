@@ -6,9 +6,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!loggedIn.value) {
-    return navigateTo({ path: '/user/login', query: { redirect: to.fullPath } })
+    return navigateTo({ name: 'user-login', query: { redirect: to.fullPath } })
   }
   if (user.value?.role !== 'admin') {
-    return navigateTo('/')
+    return navigateTo({ name: 'index' })
   }
 })

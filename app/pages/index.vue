@@ -13,12 +13,12 @@ const navigation = computed(() => [
     {
       label: 'Categorii produse',
       type: 'link',
-      to: '/c',
+      to: { name: 'c' },
       class: 'font-bold bg-primary/90 text-white rounded-t-md'
     },
     ...(categoryTree.value || [])
   ],
-  [{ label: 'Recomandate', to: '/produse-recomandate' }]
+  [{ label: 'Recomandate', to: { name: 'featured-products' } }]
 ])
 
 const featuredCategories = [
@@ -58,7 +58,10 @@ const featuredCategories = [
 
     <UContainer class="my-6">
       <div class="my-12 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <NuxtLink to="/termeni-si-conditii#livrare" class="block h-full cursor-pointer">
+        <NuxtLink
+          :to="{ name: 'terms-and-conditions', hash: '#livrare' }"
+          class="block h-full cursor-pointer"
+        >
           <UCard class="h-full rounded-sm text-center">
             <UIcon name="i-lucide-truck" class="mb-1 text-4xl text-primary" />
             <h3 class="pb-1 font-bold">Livrare Gratuita</h3>
@@ -67,7 +70,10 @@ const featuredCategories = [
             </p>
           </UCard>
         </NuxtLink>
-        <NuxtLink to="/termeni-si-conditii#plata" class="block h-full cursor-pointer">
+        <NuxtLink
+          :to="{ name: 'terms-and-conditions', hash: '#plata' }"
+          class="block h-full cursor-pointer"
+        >
           <UCard class="h-full rounded-sm text-center">
             <UIcon name="i-lucide-credit-card" class="mb-1 text-4xl text-primary" />
             <h3 class="pb-1 font-bold">Moduri de plata</h3>
@@ -76,7 +82,7 @@ const featuredCategories = [
             </p>
           </UCard>
         </NuxtLink>
-        <NuxtLink to="/contact" class="block h-full cursor-pointer">
+        <NuxtLink :to="{ name: 'contact' }" class="block h-full cursor-pointer">
           <UCard class="h-full rounded-sm text-center">
             <UIcon name="i-lucide-info" class="mb-1 text-4xl text-primary" />
             <h3 class="pb-1 font-bold">Suport clienti</h3>
@@ -86,7 +92,10 @@ const featuredCategories = [
             </p>
           </UCard>
         </NuxtLink>
-        <NuxtLink to="/termeni-si-conditii#retur" class="block h-full cursor-pointer">
+        <NuxtLink
+          :to="{ name: 'terms-and-conditions', hash: '#retur' }"
+          class="block h-full cursor-pointer"
+        >
           <UCard class="h-full rounded-sm text-center">
             <UIcon name="i-lucide-refresh-cw" class="mb-1 text-4xl text-primary" />
             <h3 class="pb-1 font-bold">Retur</h3>
@@ -113,7 +122,7 @@ const featuredCategories = [
         <h3 class="text-xl font-bold lg:text-2xl">Marci populare</h3>
         <UButton
           class="self-center py-0 text-xs"
-          to="/producatori"
+          :to="{ name: 'brands' }"
           aria-label="Vezi tot: Marci populare"
           color="primary"
           variant="link"

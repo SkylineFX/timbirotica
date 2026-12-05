@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto'
 import type { H3Event } from 'h3'
+import { localizePath } from '~~/shared/utils/pagePaths'
 
 export async function issueVerificationToken(
   event: H3Event,
@@ -20,7 +21,7 @@ export async function issueVerificationToken(
       .values({ userId: user.id, tokenHash, expiresAt: now + 60 * 60 * 24, createdAt: now })
   ])
 
-  const verifyLink = `${siteOrigin(event)}/user/verify-email?token=${rawToken}`
+  const verifyLink = `${siteOrigin(event)}${localizePath('/user/verify-email')}?token=${rawToken}`
 
   await sendEmailVerification({ email: user.email, firstName: user.firstName, verifyLink })
 }

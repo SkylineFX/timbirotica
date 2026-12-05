@@ -11,7 +11,7 @@ const paymentMethod = route.query.payment
 const shippingMethod = route.query.shipping
 
 if (!orderNumber) {
-  navigateTo('/')
+  navigateTo({ name: 'index' })
 }
 </script>
 
@@ -77,7 +77,7 @@ if (!orderNumber) {
       </div>
 
       <div class="mt-8 flex flex-col gap-2">
-        <NuxtLink to="/user/comenzi">
+        <NuxtLink :to="{ name: 'user-orders' }">
           <UButton
             block
             size="lg"
@@ -89,7 +89,7 @@ if (!orderNumber) {
           </UButton>
         </NuxtLink>
 
-        <NuxtLink to="/">
+        <NuxtLink :to="{ name: 'index' }">
           <UButton
             block
             size="xl"

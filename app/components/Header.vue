@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import type { RouteLocationRaw } from 'vue-router'
 import { isSearchLongEnough } from '~~/shared/utils/search'
 
 const { loggedIn, clear, user } = useUserSession()
@@ -8,7 +9,7 @@ const { cartItems, total, isCartOpen, isLoading } = useCart()
 const { isFavoritesOpen, favorites } = useFavorites()
 const isNavOpen = ref(false)
 // A menu the navigation slideover opens: the brand list or a category.
-type NavMenu = { label: string; to?: string; children?: NavMenu[] }
+type NavMenu = { label: string; to?: RouteLocationRaw; children?: NavMenu[] }
 const activeMenus = ref<NavMenu[]>([])
 const searchQuery = ref('')
 
@@ -24,18 +25,18 @@ const performSearch = async () => {
   if (!isSearchLongEnough(searchQuery.value)) return
   closeAll() // close mobile menu if opened
   await navigateTo({
-    path: '/cautare',
+    name: 'search',
     query: { q: searchQuery.value.trim() }
   })
 }
 
 watch(
   () => route.path,
-  (newPath) => {
+  () => {
     closeAll()
     isCartOpen.value = false
     isFavoritesOpen.value = false
-    if (newPath !== '/cautare') {
+    if (route.name !== 'search') {
       searchQuery.value = ''
     }
   }
@@ -45,7 +46,7 @@ async function logout() {
   // Save cart edits still waiting while the session is valid.
   await saveCartEdits()
   await clear()
-  await navigateTo('/user/login')
+  await navigateTo({ name: 'user-login' })
 }
 
 const loggedOutItems: DropdownMenuItem[][] = [
@@ -54,12 +55,12 @@ const loggedOutItems: DropdownMenuItem[][] = [
       label: 'Autentificare',
       color: 'success',
       icon: 'i-lucide-log-in',
-      to: '/user/login'
+      to: { name: 'user-login' }
     },
     {
       label: 'Inregistrare',
       icon: 'i-lucide-lock',
-      to: '/user/register'
+      to: { name: 'user-register' }
     }
   ]
 ]
@@ -76,22 +77,22 @@ const loggedInItems = computed<DropdownMenuItem[][]>(() => [
     {
       label: 'Detalii cont',
       icon: 'i-lucide-user',
-      to: '/user'
+      to: { name: 'user' }
     },
     {
       label: 'Adrese',
       icon: 'i-lucide-map-pin',
-      to: '/user/adrese'
+      to: { name: 'user-addresses' }
     },
     {
       label: 'Companii',
       icon: 'i-lucide-building-2',
-      to: '/user/companii'
+      to: { name: 'user-companies' }
     },
     {
       label: 'Comenzile mele',
       icon: 'i-lucide-package',
-      to: '/user/comenzi'
+      to: { name: 'user-orders' }
     }
   ],
   [
@@ -112,14 +113,14 @@ const { data: categoryTree } = useCategoryTree()
 const { data: brands } = useBrandList()
 
 // Top-level menu entries shown above the inlined category list in the slideover.
-const navigation = computed(() => [
+const navigation = computed<NavMenu[]>(() => [
   {
     label: 'Produse recomandate',
-    to: '/produse-recomandate'
+    to: { name: 'featured-products' }
   },
   {
     label: 'Producatori',
-    to: '/producatori',
+    to: { name: 'brands' },
     children: brands.value || []
   }
 ])
@@ -147,7 +148,7 @@ const navigation = computed(() => [
               }
             "
           />
-          <NuxtLink to="/" class="shrink-0">
+          <NuxtLink :to="{ name: 'index' }" class="shrink-0">
             <NuxtImg src="/logo.svg" alt="Timbirotica" class="h-6 w-auto lg:h-8" />
           </NuxtLink>
         </div>
@@ -294,7 +295,7 @@ const navigation = computed(() => [
               </UButton>
             </template>
             <UButton
-              to="/c"
+              :to="{ name: 'c' }"
               color="primary"
               variant="subtle"
               trailing-icon="i-lucide-arrow-right"
@@ -322,7 +323,7 @@ const navigation = computed(() => [
             variant="ghost"
             color="neutral"
             icon="i-lucide-mail"
-            to="/contact"
+            :to="{ name: 'contact' }"
             class="w-full justify-start"
             @click="closeAll"
           >
@@ -332,7 +333,7 @@ const navigation = computed(() => [
             variant="ghost"
             color="neutral"
             icon="i-lucide-user"
-            :to="user ? '/user' : '/user/login'"
+            :to="{ name: user ? 'user' : 'user-login' }"
             class="w-full justify-start"
             @click="closeAll"
           >
@@ -454,7 +455,7 @@ const navigation = computed(() => [
           <UButton
             color="primary"
             variant="subtle"
-            to="/checkout"
+            :to="{ name: 'checkout' }"
             trailing-icon="i-lucide-arrow-right"
             block
             class="justify-between rounded-sm p-3"

@@ -80,7 +80,7 @@ useSeoMeta({
             cu Regulamentul UE 2016/679 (GDPR) si cu legislatia romana aplicabila. Pentru detalii
             privind categoriile de date colectate, scopurile prelucrarii, destinatarii, durata de
             pastrare si drepturile dumneavoastra, va rugam sa consultati
-            <NuxtLink to="/politica-de-confidentialitate" class="text-primary hover:underline"
+            <NuxtLink :to="{ name: 'privacy-policy' }" class="text-primary hover:underline"
               >Politica de Confidentialitate</NuxtLink
             >.
           </p>
@@ -101,8 +101,8 @@ useSeoMeta({
           <p>
             Inregistrarea ca utilizator presupune acceptarea prealabila de catre dvs. a Termenilor
             si Conditiilor de utilizare si a
-            <a class="text-primary hover:underline" href="/politica-de-confidentialitate"
-              >Politicii de Confidentialitate</a
+            <NuxtLink class="text-primary hover:underline" :to="{ name: 'privacy-policy' }"
+              >Politicii de Confidentialitate</NuxtLink
             >.
           </p>
         </section>
@@ -156,11 +156,15 @@ useSeoMeta({
           <p class="mt-2">
             Comanda poate fi anulata oricand de catre Cumparator inainte de confirmarea acesteia de
             catre Vanzator din sectiunea
-            <NuxtLink to="/user/comenzi" class="text-primary underline-offset-4 hover:underline"
+            <NuxtLink
+              :to="{ name: 'user-orders' }"
+              class="text-primary underline-offset-4 hover:underline"
               >Comenzi</NuxtLink
             >. In cazul in care comanda a fost confirmata, Cumparatorul poate solicita anularea
             comenzii prin formularul de
-            <NuxtLink href="/contact" class="text-primary underline-offset-4 hover:underline"
+            <NuxtLink
+              :to="{ name: 'contact' }"
+              class="text-primary underline-offset-4 hover:underline"
               >Contact</NuxtLink
             >, e-mail sau telefonic.
           </p>
@@ -227,8 +231,10 @@ useSeoMeta({
               <li>
                 <strong
                   >Ridicare de la
-                  <a href="/despre-noi/#locatie" class="text-primary hover:underline"
-                    >sediul nostru:</a
+                  <NuxtLink
+                    :to="{ name: 'about', hash: '#locatie' }"
+                    class="text-primary hover:underline"
+                    >sediul nostru:</NuxtLink
                   ></strong
                 >
                 Strada Drumul Taberei Nr. 92, Bloc C7, Sc. F, Et. 4, Ap. 216, Sector 6, Bucuresti.
@@ -300,7 +306,9 @@ useSeoMeta({
             <h3 class="text-lg font-semibold">2. Cum puteti solicita returul</h3>
             <p>
               Solicitarile de retur pentru comenzile se transmit telefonic sau prin completarea
-              <NuxtLink to="/contact" class="text-primary">formularului de contact</NuxtLink>.
+              <NuxtLink :to="{ name: 'contact' }" class="text-primary"
+                >formularului de contact</NuxtLink
+              >.
             </p>
             <p>
               Dupa primirea solicitarii dumneavoastra, va vom contacta in cel mai scurt timp pentru

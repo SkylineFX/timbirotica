@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import type { InternalApi } from 'nitropack/types'
+import { productPage } from '~/utils/productPage'
 
 // A product in the preview, as GET /api/products sends it.
 type PreviewProduct = InternalApi['/api/products']['get']['products'][number]
@@ -187,7 +188,7 @@ const performSearch = () => {
           <NuxtLink
             v-for="product in products"
             :key="product.id"
-            :to="`/c/${product.category?.slug || 'toate'}/${product.slug}`"
+            :to="productPage(product)"
             class="flex items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
           >
             <div

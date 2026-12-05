@@ -4,8 +4,18 @@ const router = useRouter()
 const { count: pendingCount, refresh: refreshPendingCount } = usePendingOrders()
 
 const navItems = computed(() => [
-  { to: '/admin/orders', label: 'Comenzi', icon: 'i-lucide-package', badge: pendingCount.value },
-  { to: '/admin/products', label: 'Produse', icon: 'i-lucide-shopping-bag', badge: 0 }
+  {
+    to: { name: 'admin-orders' as const },
+    label: 'Comenzi',
+    icon: 'i-lucide-package',
+    badge: pendingCount.value
+  },
+  {
+    to: { name: 'admin-products' as const },
+    label: 'Produse',
+    icon: 'i-lucide-shopping-bag',
+    badge: 0
+  }
 ])
 
 onMounted(() => {
@@ -16,7 +26,7 @@ async function logout() {
   // Save cart edits still waiting while the session is valid.
   await saveCartEdits()
   await clear()
-  await router.push('/')
+  await router.push({ name: 'index' })
 }
 </script>
 
@@ -25,7 +35,7 @@ async function logout() {
     <aside class="flex w-60 shrink-0 flex-col border-r border-gray-200 bg-white">
       <div class="border-b border-gray-200 px-5 py-6">
         <NuxtLink
-          to="/admin/orders"
+          :to="{ name: 'admin-orders' }"
           class="font-inter flex flex-col items-end text-lg font-semibold tracking-tight"
         >
           <img src="/logo.svg" alt="Timbirotica" class="w-full" />
@@ -36,7 +46,7 @@ async function logout() {
       <nav class="flex-1 space-y-1 px-3 py-4">
         <NuxtLink
           v-for="item in navItems"
-          :key="item.to"
+          :key="item.to.name"
           :to="item.to"
           class="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-stone-100"
           active-class="bg-primary-50 text-primary font-medium"
@@ -59,7 +69,7 @@ async function logout() {
           color="neutral"
           size="sm"
           icon="i-lucide-arrow-left"
-          to="/"
+          :to="{ name: 'index' }"
           class="w-full justify-start"
           >Inapoi la magazin</UButton
         >

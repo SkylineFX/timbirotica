@@ -16,7 +16,7 @@ const token = computed(() => {
 })
 
 if (!token.value) {
-  await navigateTo('/user/forgot-password')
+  await navigateTo({ name: 'user-forgot-password' })
 }
 
 const fields: AuthFormField[] = [
@@ -50,14 +50,14 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     await refreshSession()
     if (loggedIn.value) {
       toast.add({ title: 'Parola a fost salvata', color: 'success' })
-      await navigateTo('/user')
+      await navigateTo({ name: 'user' })
     } else {
       toast.add({
         title: 'Parola resetata',
         description: 'Te poti autentifica cu noua parola.',
         color: 'success'
       })
-      await navigateTo('/user/login')
+      await navigateTo({ name: 'user-login' })
     }
   } catch (err) {
     if (fetchFailure(err).status === 400) {
@@ -84,7 +84,12 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
             Acest link de resetare nu mai este valabil. Linkurile expira dupa 1 ora si pot fi
             folosite o singura data.
           </p>
-          <UButton to="/user/forgot-password" color="primary" variant="subtle" class="mt-2">
+          <UButton
+            :to="{ name: 'user-forgot-password' }"
+            color="primary"
+            variant="subtle"
+            class="mt-2"
+          >
             Solicita un nou link
           </UButton>
         </div>

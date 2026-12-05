@@ -344,7 +344,10 @@ async function addChosenProducts(replace: boolean) {
                 <template v-else>
                   <p class="text-sm text-gray-600">
                     Comanda poate fi ridicata de la
-                    <a href="/despre-noi#locatie" class="font-medium text-primary">sediul nostru</a
+                    <NuxtLink
+                      :to="{ name: 'about', hash: '#locatie' }"
+                      class="font-medium text-primary"
+                      >sediul nostru</NuxtLink
                     >. Vei primi un email cand aceasta va fi gata de ridicare.
                   </p>
                 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCart, type CartLine } from '~/composables/useCart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+import { productPage } from '~/utils/productPage'
 
 const { item, variant = 'slideover' } = defineProps<{
   item: CartLine
@@ -32,7 +33,7 @@ const remove = async () => {
     :class="variant === 'slideover' ? 'border-b border-gray-200 py-8 dark:border-gray-800' : 'py-3'"
   >
     <NuxtLink
-      :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`"
+      :to="productPage(item.product)"
       class="flex shrink-0 cursor-pointer items-center justify-center rounded-sm border border-gray-200 bg-white p-1"
     >
       <ProductImage
@@ -44,7 +45,7 @@ const remove = async () => {
       />
     </NuxtLink>
     <div class="flex min-w-0 flex-1 flex-col justify-between">
-      <NuxtLink :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`">
+      <NuxtLink :to="productPage(item.product)">
         <p
           class="text-sm font-semibold"
           :class="variant === 'checkout' ? 'truncate' : 'line-clamp-2'"
