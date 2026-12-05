@@ -14,6 +14,7 @@ export const ORDER_STATUS_COLOR: Record<string, BadgeColor> = {
   processing: 'warning',
   confirmed: 'primary',
   shipped: 'info',
+  ready: 'info',
   completed: 'success',
   cancelled: 'error'
 }

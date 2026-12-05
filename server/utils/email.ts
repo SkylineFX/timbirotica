@@ -1,5 +1,6 @@
 import { Resend } from 'resend'
 import * as Sentry from '@sentry/nuxt'
+import type { OrderNotice } from './orderEmailContent'
 
 export interface Address {
   fullName: string
@@ -55,42 +56,46 @@ function emailSubject(text: string): string {
   return `${useRuntimeConfig().emailSubjectPrefix || ''}${text}`
 }
 
-export async function sendOrderConfirmation(data: OrderEmailData): Promise<void> {
-  const config = useRuntimeConfig()
+/** An email template rendered to HTML. */
+async function renderEmail(...args: Parameters<typeof renderEmailComponent>): Promise<string> {
+  const template = await renderEmailComponent(...args)
+  return typeof template === 'string' ? template : template.html
+}
 
+/**
+ * Sends one email through Resend. Without a Resend key it sends nothing and
+ * gives false: local development and preview checks run without one on
+ * purpose, and on the live shop it is reported to Sentry as an error. Throws
+ * when Resend refuses the email.
+ */
+async function sendEmail(message: {
+  from: string
+  to: string
+  replyTo?: string
+  subject: string
+  html: string
+  attachment?: EmailAttachment
+}): Promise<boolean> {
+  const config = useRuntimeConfig()
   if (!config.resendApiKey) {
     console.warn('RESEND_API_KEY is not set. Skipping email dispatch.')
-    return
+    if (config.public.sentryEnvironment === 'production') {
+      Sentry.captureMessage('RESEND_API_KEY is not set: emails are not sent.', 'error')
+    }
+    return false
   }
 
-  const resend = new Resend(config.resendApiKey)
-
-  const template = await renderEmailComponent('OrderConfirmation', {
-    orderNumber: data.orderNumber,
-    customerName: data.customerName,
-    total: data.total,
-    shippingCost: data.shippingCost,
-    items: data.items,
-    shippingAddress: data.shippingAddress,
-    billingAddress: data.billingAddress,
-    orderDate: data.orderDate,
-    paymentMethod: data.paymentMethod,
-    shippingMethod: data.shippingMethod,
-    hasProforma: Boolean(data.attachment)
-  })
-
-  const htmlContent = typeof template === 'string' ? template : template.html
-
-  const { error } = await resend.emails.send({
-    from: 'Timbirotica <comenzi@timbirotica.ro>',
-    to: data.customerEmail,
-    subject: emailSubject(`Confirmare înregistrare comandă #${data.orderNumber}`),
-    html: htmlContent,
-    attachments: data.attachment
+  const { error } = await new Resend(config.resendApiKey).emails.send({
+    from: message.from,
+    to: message.to,
+    replyTo: message.replyTo,
+    subject: emailSubject(message.subject),
+    html: message.html,
+    attachments: message.attachment
       ? [
           {
-            filename: data.attachment.filename,
-            content: Buffer.from(data.attachment.content)
+            filename: message.attachment.filename,
+            content: Buffer.from(message.attachment.content)
           }
         ]
       : undefined
@@ -104,9 +109,34 @@ export async function sendOrderConfirmation(data: OrderEmailData): Promise<void>
     })
     throw new Error(error.message)
   }
+  return true
+}
 
+/** The customer's order confirmation, with the proforma. Gives false when no Resend key is set (see sendEmail). */
+export async function sendOrderConfirmation(data: OrderEmailData): Promise<boolean> {
+  const html = await renderEmail('OrderConfirmation', {
+    orderNumber: data.orderNumber,
+    customerName: data.customerName,
+    total: data.total,
+    shippingCost: data.shippingCost,
+    items: data.items,
+    shippingAddress: data.shippingAddress,
+    billingAddress: data.billingAddress,
+    orderDate: data.orderDate,
+    paymentMethod: data.paymentMethod,
+    shippingMethod: data.shippingMethod,
+    hasProforma: Boolean(data.attachment)
+  })
+  const sent = await sendEmail({
+    from: 'Timbirotica <comenzi@timbirotica.ro>',
+    to: data.customerEmail,
+    subject: `Confirmare înregistrare comandă #${data.orderNumber}`,
+    html,
+    attachment: data.attachment
+  })
   // No customer email address in the logs: the order number is enough to find it.
-  console.log(`Order confirmation email sent for order ${data.orderNumber}`)
+  if (sent) console.log(`Order confirmation email sent for order ${data.orderNumber}`)
+  return sent
 }
 
 export async function sendEmailVerification(data: {
@@ -114,50 +144,22 @@ export async function sendEmailVerification(data: {
   firstName: string
   verifyLink: string
 }): Promise<void> {
-  const config = useRuntimeConfig()
-
-  if (!config.resendApiKey) {
-    console.warn('RESEND_API_KEY is not set. Skipping email dispatch.')
-    return
-  }
-
-  const resend = new Resend(config.resendApiKey)
-
-  const template = await renderEmailComponent('EmailVerification', {
+  const html = await renderEmail('EmailVerification', {
     firstName: data.firstName,
     verifyLink: data.verifyLink
   })
-
-  const htmlContent = typeof template === 'string' ? template : template.html
-
-  const { error } = await resend.emails.send({
+  await sendEmail({
     from: 'Timbirotica <noreply@timbirotica.ro>',
     to: data.email,
-    subject: emailSubject('Confirmare adresă email - Timbirotica'),
-    html: htmlContent
+    subject: 'Confirmare adresă email - Timbirotica',
+    html
   })
-
-  if (error) {
-    console.error('Resend API Error:', {
-      statusCode: error.statusCode,
-      name: error.name,
-      message: error.message
-    })
-    throw new Error(error.message)
-  }
 }
 
-export async function sendNewOrderAdminNotification(data: OrderEmailData): Promise<void> {
+/** The admin's new-order email, with the proforma. Gives false when no Resend key is set (see sendEmail). */
+export async function sendNewOrderAdminNotification(data: OrderEmailData): Promise<boolean> {
   const config = useRuntimeConfig()
-
-  if (!config.resendApiKey) {
-    console.warn('RESEND_API_KEY is not set. Skipping email dispatch.')
-    return
-  }
-
-  const resend = new Resend(config.resendApiKey)
-
-  const template = await renderEmailComponent('OrderAdminNotification', {
+  const html = await renderEmail('OrderAdminNotification', {
     orderNumber: data.orderNumber,
     customerName: data.customerName,
     customerFullName: data.customerFullName,
@@ -172,58 +174,48 @@ export async function sendNewOrderAdminNotification(data: OrderEmailData): Promi
     paymentMethod: data.paymentMethod,
     shippingMethod: data.shippingMethod
   })
-
-  const htmlContent = typeof template === 'string' ? template : template.html
-
-  const { error } = await resend.emails.send({
+  const sent = await sendEmail({
     from: 'Timbirotica <comenzi@timbirotica.ro>',
     to: config.adminEmail,
     replyTo: data.customerEmail, // Admin can reply straight to the customer
-    subject: emailSubject(`Comanda noua #${data.orderNumber}`),
-    html: htmlContent,
-    attachments: data.attachment
-      ? [
-          {
-            filename: data.attachment.filename,
-            content: Buffer.from(data.attachment.content)
-          }
-        ]
-      : undefined
+    subject: `Comanda noua #${data.orderNumber}`,
+    html,
+    attachment: data.attachment
   })
-
-  if (error) {
-    console.error('Resend API Error:', {
-      statusCode: error.statusCode,
-      name: error.name,
-      message: error.message
-    })
-    throw new Error(error.message)
+  if (sent) {
+    console.log(
+      `Admin order notification sent to ${config.adminEmail} for order ${data.orderNumber}`
+    )
   }
-
-  console.log(`Admin order notification sent to ${config.adminEmail} for order ${data.orderNumber}`)
+  return sent
 }
 
 /**
- * Send both order emails (customer confirmation + admin notification) in parallel.
- * Failures of one don't drop the other, and rejections are captured to Sentry
- * (tagged with the orderNumber) so they're never silently swallowed.
- *
- * Intended to be wrapped in `event.waitUntil(...)` by the caller so the serverless
- * runtime doesn't kill the process before sends complete.
+ * A short order email (see OrderNotice in orderEmailContent.ts), from the order
+ * address. Gives false when no Resend key is set (see sendEmail).
  */
-export async function dispatchOrderEmails(data: OrderEmailData): Promise<void> {
-  const results = await Promise.allSettled([
-    sendOrderConfirmation(data),
-    sendNewOrderAdminNotification(data)
-  ])
-  for (const r of results) {
-    if (r.status === 'rejected') {
-      console.error('Background order email dispatch failed:', r.reason)
-      Sentry.captureException(r.reason, {
-        tags: { area: 'order-email', orderNumber: data.orderNumber }
-      })
-    }
-  }
+export async function sendOrderNotice(message: {
+  to: string
+  replyTo?: string
+  greeting?: string
+  buttonLink: string
+  notice: OrderNotice
+}): Promise<boolean> {
+  const { notice } = message
+  const html = await renderEmail('OrderNotice', {
+    heading: notice.heading,
+    greeting: message.greeting,
+    paragraphs: notice.paragraphs,
+    buttonText: notice.buttonText,
+    buttonLink: message.buttonLink
+  })
+  return sendEmail({
+    from: 'Timbirotica <comenzi@timbirotica.ro>',
+    to: message.to,
+    replyTo: message.replyTo,
+    subject: notice.subject,
+    html
+  })
 }
 
 export interface ContactMessageData {
@@ -235,42 +227,21 @@ export interface ContactMessageData {
 
 export async function sendContactMessage(data: ContactMessageData): Promise<void> {
   const config = useRuntimeConfig()
-
-  if (!config.resendApiKey) {
-    console.warn('RESEND_API_KEY is not set. Skipping email dispatch.')
-    return
-  }
-
-  const resend = new Resend(config.resendApiKey)
-
-  const template = await renderEmailComponent('ContactMessage', {
+  const html = await renderEmail('ContactMessage', {
     name: data.name,
     email: data.email,
     subject: data.subject,
     message: data.message
   })
-
-  const htmlContent = typeof template === 'string' ? template : template.html
-
-  const { error } = await resend.emails.send({
+  const sent = await sendEmail({
     from: 'Timbirotica <noreply@timbirotica.ro>',
     to: config.adminEmail,
     replyTo: data.email, // Replies go straight to the person who wrote in
-    subject: emailSubject(`[Contact] ${data.subject}`),
-    html: htmlContent
+    subject: `[Contact] ${data.subject}`,
+    html
   })
-
-  if (error) {
-    console.error('Resend API Error:', {
-      statusCode: error.statusCode,
-      name: error.name,
-      message: error.message
-    })
-    throw new Error(error.message)
-  }
-
   // No visitor email address in the logs; the message itself has it.
-  console.log(`Contact message sent to ${config.adminEmail}`)
+  if (sent) console.log(`Contact message sent to ${config.adminEmail}`)
 }
 
 export async function sendPasswordReset(data: {
@@ -278,35 +249,14 @@ export async function sendPasswordReset(data: {
   firstName: string
   resetLink: string
 }): Promise<void> {
-  const config = useRuntimeConfig()
-
-  if (!config.resendApiKey) {
-    console.warn('RESEND_API_KEY is not set. Skipping email dispatch.')
-    return
-  }
-
-  const resend = new Resend(config.resendApiKey)
-
-  const template = await renderEmailComponent('ResetPassword', {
+  const html = await renderEmail('ResetPassword', {
     firstName: data.firstName,
     resetLink: data.resetLink
   })
-
-  const htmlContent = typeof template === 'string' ? template : template.html
-
-  const { error } = await resend.emails.send({
+  await sendEmail({
     from: 'Timbirotica <noreply@timbirotica.ro>',
     to: data.email,
-    subject: emailSubject('Resetare parolă - Timbirotica'),
-    html: htmlContent
+    subject: 'Resetare parolă - Timbirotica',
+    html
   })
-
-  if (error) {
-    console.error('Resend API Error:', {
-      statusCode: error.statusCode,
-      name: error.name,
-      message: error.message
-    })
-    throw new Error(error.message)
-  }
 }

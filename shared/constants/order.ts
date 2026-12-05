@@ -32,6 +32,7 @@ export const ORDER_STATUS_VALUES = [
   'processing',
   'confirmed',
   'shipped',
+  'ready',
   'completed',
   'cancelled'
 ] as const
@@ -42,6 +43,7 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   processing: 'In procesare',
   confirmed: 'Confirmata',
   shipped: 'Expediata',
+  ready: 'Gata de ridicare',
   completed: 'Finalizata',
   cancelled: 'Anulata'
 }
@@ -50,15 +52,38 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
 // cancelled orders are final. A customer can only cancel an order in processing.
 export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   processing: ['confirmed', 'cancelled'],
-  confirmed: ['shipped', 'cancelled', 'processing'],
+  confirmed: ['shipped', 'ready', 'cancelled', 'processing'],
   shipped: ['completed'],
+  ready: ['completed', 'cancelled'],
   completed: [],
   cancelled: []
 }
 
-/** Whether an admin can move an order from one status to another. */
-export const canChangeOrderStatus = (from: string, to: string): boolean =>
-  ORDER_STATUS_TRANSITIONS[from as OrderStatus]?.includes(to as OrderStatus) ?? false
+// Statuses for one delivery method only: a courier order is shipped, a pickup
+// order is made ready for pickup.
+const ORDER_STATUS_SHIPPING_METHOD: Partial<Record<OrderStatus, ShippingMethod>> = {
+  shipped: 'courier',
+  ready: 'pickup'
+}
+
+/** The statuses an admin can move an order with this delivery method to, from its status. */
+export const nextOrderStatuses = (from: string, shippingMethod: string): OrderStatus[] =>
+  (ORDER_STATUS_TRANSITIONS[from as OrderStatus] ?? []).filter(
+    (to) => (ORDER_STATUS_SHIPPING_METHOD[to] ?? shippingMethod) === shippingMethod
+  )
+
+/** Whether an admin can move an order with this delivery method from one status to another. */
+export const canChangeOrderStatus = (from: string, to: string, shippingMethod: string): boolean =>
+  nextOrderStatuses(from, shippingMethod).includes(to as OrderStatus)
+
+// The status changes that email the customer (the owner, 5 December): not back
+// to processing, and not completed. A customer's own cancel emails the admin.
+export const CUSTOMER_EMAIL_STATUSES: readonly OrderStatus[] = [
+  'confirmed',
+  'shipped',
+  'ready',
+  'cancelled'
+]
 
 // Shipping cost rules
 export const FREE_SHIPPING_THRESHOLD = 200

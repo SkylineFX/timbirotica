@@ -1,4 +1,6 @@
 import { and, eq } from 'drizzle-orm'
+import { emailCustomerCancel } from '../../../utils/orderEmails'
+import { localizePath } from '~~/shared/utils/pagePaths'
 
 export default eventHandler(async (event) => {
   const session = await requireSignedIn(event)
@@ -26,6 +28,14 @@ export default eventHandler(async (event) => {
       message: 'Comanda nu mai poate fi anulata. Statusul ei s-a schimbat intre timp.'
     })
   }
+
+  // The admin hears about it by email, in the background.
+  event.waitUntil(
+    emailCustomerCancel(db, {
+      orderId: id,
+      ordersLink: `${siteOrigin(event)}${localizePath('/admin/orders')}`
+    })
+  )
 
   return updated
 })

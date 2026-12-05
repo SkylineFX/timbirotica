@@ -5,6 +5,7 @@ import { splitIntoChunks } from '~~/shared/utils/chunk'
 import {
   buildOrderWrites,
   findOrderByClientToken,
+  markConfirmationSent,
   ORDER_ITEMS_PER_INSERT,
   type OrderLineWrite
 } from '~~/server/utils/orderWrites'
@@ -369,6 +370,30 @@ describe('what an order keeps of its products', () => {
     expect(lines.map((line) => line.productName)).toEqual([
       'Agenda EGO 2026',
       ...Array.from({ length: LARGE - 1 }, (_, i) => `Produs ${i + 2}`)
+    ])
+  })
+})
+
+describe('markConfirmationSent', () => {
+  it('records the time on that order only, and an order starts without one', async () => {
+    await db.batch(
+      buildOrderWrites(db, { order: order('MAIL0001'), lines: linesFor(1), cartId: TEST_CART_ID })
+    )
+    await db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 1, quantity: 1 })
+    await db.batch(
+      buildOrderWrites(db, { order: order('MAIL0002'), lines: linesFor(1), cartId: TEST_CART_ID })
+    )
+
+    const sentAt = new Date('2026-12-05T10:00:00Z')
+    await markConfirmationSent(db, { orderNumber: 'MAIL0002', sentAt })
+
+    const rows = await db
+      .select({ orderNumber: schema.orders.orderNumber, sentAt: schema.orders.confirmationSentAt })
+      .from(schema.orders)
+      .orderBy(asc(schema.orders.id))
+    expect(rows).toEqual([
+      { orderNumber: 'MAIL0001', sentAt: null },
+      { orderNumber: 'MAIL0002', sentAt }
     ])
   })
 })
