@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 
-// The check before "Comanda din nou": each product of one of the customer's
-// orders next to the product today (server/utils/cartReorder.ts).
+// The list in the "Comanda din nou" window: each product of one of the
+// customer's orders as it is today (server/utils/cartReorder.ts).
 export default eventHandler(async (event) => {
   const session = await requireSignedIn(event)
   const id = requireRouteId(event, 'ID comanda invalid.')

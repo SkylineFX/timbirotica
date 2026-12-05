@@ -17,7 +17,7 @@ definePageMeta({
 const { data: userOrders, refresh: refreshOrders } = await useFetch('/api/user/orders')
 // One order of GET /api/user/orders, with its lines.
 type UserOrder = NonNullable<typeof userOrders.value>[number]
-// One product of an order next to the product today (reorder.get.ts).
+// One product of an order as it is today (reorder.get.ts).
 type ReorderLine = InternalApi['/api/user/orders/:id/reorder']['get']['lines'][number]
 const { changeCart, whenCartIsIdle, cartItems } = useCart()
 const toast = useToast()
@@ -31,7 +31,6 @@ const parsedShippingAddress = ref<ShippingAddressSnapshot>({})
 const parsedBillingAddress = ref<BillingAddressSnapshot>({})
 const isCancelLoading = ref(false)
 const isReorderLoading = ref(false)
-const isReorderConfirmOpen = ref(false)
 const isReorderReviewOpen = ref(false)
 const reviewLines = ref<ReorderLine[]>([])
 const chosenProducts = ref(new Set<number>())
@@ -90,23 +89,23 @@ async function cancelOrder() {
   }
 }
 
-// "Comanda din nou" first compares the order's products with today's. When
-// each is in stock with the same name and price, they go into the cart at
-// once; otherwise a window lists them, with the changed ones unticked and the
-// ones out of stock disabled, and the customer chooses.
+// "Comanda din nou" opens a window with the order's products as they are
+// today (reorder.get.ts): the ones in stock start ticked, and the ones out of
+// stock come first and can't be ticked. The customer adds the ticked ones to
+// the cart, or replaces the cart with them.
 async function orderAgain() {
   const order = selectedOrder.value
   if (!order?.items?.length || isReorderLoading.value) return
   isReorderLoading.value = true
   let lines: ReorderLine[]
   try {
-    const check = await $fetch(`/api/user/orders/${order.id}/reorder`, {
+    const list = await $fetch(`/api/user/orders/${order.id}/reorder`, {
       signal: requestLimit()
     })
-    lines = check.lines
+    lines = list.lines
   } catch (e) {
     toast.add({
-      title: 'Eroare la verificarea produselor',
+      title: 'Eroare la incarcarea produselor',
       description: fetchFailure(e).message,
       color: 'error'
     })
@@ -115,19 +114,13 @@ async function orderAgain() {
     isReorderLoading.value = false
   }
 
-  // Closed, or another order opened, while the check was on its way: the
-  // customer moved on, and the steps below would act on the order now shown.
+  // Closed, or another order opened, while the list was on its way: the
+  // customer moved on, and the window would show the wrong order's products.
   if (!isOrderModalOpen.value || selectedOrder.value?.id !== order.id) return
 
-  if (lines.some((line) => !line.ticked)) {
-    reviewLines.value = lines
-    chosenProducts.value = new Set(lines.filter((l) => l.ticked).map((l) => l.productId))
-    isReorderReviewOpen.value = true
-  } else if (cartItems.value.length > 0) {
-    isReorderConfirmOpen.value = true
-  } else {
-    performReorder({ replace: false })
-  }
+  reviewLines.value = lines
+  chosenProducts.value = new Set(lines.filter((l) => l.available).map((l) => l.productId))
+  isReorderReviewOpen.value = true
 }
 
 function chooseProduct(productId: number, chosen: boolean | 'indeterminate') {
@@ -137,30 +130,19 @@ function chooseProduct(productId: number, chosen: boolean | 'indeterminate') {
   chosenProducts.value = next
 }
 
-function addChosenProducts(replace: boolean) {
-  performReorder({ replace, productIds: [...chosenProducts.value] })
-}
-
-async function performReorder({
-  replace,
-  productIds
-}: {
-  replace: boolean
-  /** The products chosen in the review window; all of the order's without it. */
-  productIds?: number[]
-}) {
+async function addChosenProducts(replace: boolean) {
   // A second click while the first add is on its way does nothing.
-  if (!selectedOrder.value?.items?.length || isReorderLoading.value) return
+  if (!selectedOrder.value || isReorderLoading.value) return
   isReorderLoading.value = true
   try {
-    // One request for the whole order, or for the products chosen in the review
-    // window (server/api/user/orders/[id]/reorder.post.ts).
+    // One request for the chosen products (server/api/user/orders/[id]/reorder.post.ts).
     // The server reads the order's lines, skips unavailable products and changes
     // the cart in one transaction, so a large order never half-fills the cart.
     // It adds to or replaces the cart it holds, so changeCart first saves the
     // edits still waiting: saved after, they would overwrite the sums or hit
     // deleted lines.
     const orderId = selectedOrder.value.id
+    const productIds = [...chosenProducts.value]
     const { added, skipped } = await changeCart(() =>
       $fetch(`/api/user/orders/${orderId}/reorder`, {
         method: 'POST',
@@ -194,11 +176,10 @@ async function performReorder({
       color: 'error'
     })
   } finally {
-    // The next click asks before changing a cart that isn't empty, so wait
-    // until the new cart is known.
+    // The window asks whether to keep a cart that isn't empty, so the next
+    // reorder waits until the new cart is known.
     await whenCartIsIdle()
     isReorderLoading.value = false
-    isReorderConfirmOpen.value = false
     isReorderReviewOpen.value = false
   }
 }
@@ -517,51 +498,16 @@ async function performReorder({
     </UModal>
 
     <UModal
-      v-model:open="isReorderConfirmOpen"
-      title="Cosul nu este gol"
-      :ui="{ content: 'rounded-md sm:max-w-md' }"
-    >
-      <template #body>
-        <p class="text-sm text-gray-600">
-          Cosul tau contine deja produse. Cum vrei sa adaugi produsele din aceasta comanda?
-        </p>
-      </template>
-      <template #footer>
-        <div class="flex w-full flex-col gap-2 sm:flex-row">
-          <UButton
-            color="error"
-            variant="soft"
-            class="flex-1 justify-center rounded-sm"
-            :loading="isReorderLoading"
-            @click="performReorder({ replace: true })"
-          >
-            Inlocuieste cosul
-          </UButton>
-          <UButton
-            color="primary"
-            variant="solid"
-            class="flex-1 justify-center rounded-sm"
-            :loading="isReorderLoading"
-            @click="performReorder({ replace: false })"
-          >
-            Adauga la cos
-          </UButton>
-        </div>
-      </template>
-    </UModal>
-
-    <UModal
       v-model:open="isReorderReviewOpen"
-      title="Verifica produsele"
-      :ui="{ content: 'rounded-md sm:max-w-xl' }"
+      title="Comanda din nou"
+      :ui="{ content: 'rounded-md sm:max-w-3xl' }"
     >
       <template #body>
         <p v-if="noneAvailable" class="text-sm text-gray-600">
           Niciun produs din aceasta comanda nu mai este in stoc.
         </p>
         <p v-else class="text-sm text-gray-600">
-          Unele produse s-au schimbat de la aceasta comanda. Bifeaza ce vrei sa adaugi in cos.
-          Preturile sunt cele de azi.
+          Alege produsele pe care le adaugi in cos. Preturile sunt cele de azi.
         </p>
         <div class="mt-4 flex flex-col">
           <UCheckbox
@@ -601,14 +547,6 @@ async function performReorder({
                   <span v-if="!line.available" class="text-sm font-medium text-red-600">
                     Stoc epuizat
                   </span>
-                  <template v-else>
-                    <span v-if="line.oldPrice !== null" class="text-sm text-orange-700">
-                      Pret schimbat. In comanda: {{ line.oldPrice.toFixed(2) }} RON / buc.
-                    </span>
-                    <span v-if="line.oldName !== null" class="text-sm text-orange-700">
-                      Denumire schimbata. In comanda: {{ line.oldName }}
-                    </span>
-                  </template>
                 </span>
               </span>
             </template>

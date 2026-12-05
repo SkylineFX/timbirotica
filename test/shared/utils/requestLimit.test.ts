@@ -26,7 +26,7 @@ describe('requests that others wait for', () => {
   ])('%s gives each of its %i requests the limit', (file, count) => {
     const source = readFileSync(join(root, file), 'utf8')
     // Each call up to its closing bracket. In comenzi.vue only "Comanda din
-    // nou" counts: its check, and its add, which the cart waits for.
+    // nou" counts: its list, and its add, which the cart waits for.
     const calls = [...source.matchAll(/\$fetch\((?:[^()]|\([^()]*\))*\)/g)]
       .map(([call]) => call)
       .filter((call) => !file.endsWith('comenzi.vue') || call.includes('/reorder'))

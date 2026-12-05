@@ -90,71 +90,38 @@ describe('reviewReorder', () => {
   const line = (changes: Partial<OrderLineToReview> = {}): OrderLineToReview => ({
     productId: 1,
     quantity: 2,
-    priceAtBuy: 9.99,
-    productName: 'Pix albastru',
-    product: { name: 'Pix albastru', price: 9.99, stock: 3, images: ['/p/1.jpg', '/p/2.jpg'] },
+    productName: 'Pix albastru 2026',
+    product: { name: 'Pix albastru 2027', price: 9.99, stock: 3, images: ['/p/1.jpg', '/p/2.jpg'] },
     ...changes
   })
 
-  it('ticks a product in stock with the name and price it had in the order', () => {
+  it("shows each product as it is today, whatever the order's name and price", () => {
     expect(reviewReorder([line()])).toEqual([
       {
         productId: 1,
         quantity: 2,
-        name: 'Pix albastru',
+        name: 'Pix albastru 2027',
         image: '/p/1.jpg',
         price: 9.99,
-        oldName: null,
-        oldPrice: null,
-        available: true,
-        ticked: true
+        available: true
       }
     ])
   })
 
-  it('leaves a product unticked when its name changed in any way', () => {
-    const [review] = reviewReorder([
-      line({ product: { name: 'Pix albastru ', price: 9.99, stock: 3, images: null } })
+  it('puts the products out of stock first, each group in the order of the order', () => {
+    const outOfStock = { name: 'Epuizat', price: 1, stock: 0, images: null }
+    const review = reviewReorder([
+      line({ productId: 1 }),
+      line({ productId: 2, product: outOfStock }),
+      line({ productId: 3 }),
+      line({ productId: 4, product: outOfStock })
     ])
-    expect(review).toMatchObject({
-      name: 'Pix albastru ',
-      oldName: 'Pix albastru',
-      oldPrice: null,
-      available: true,
-      ticked: false
-    })
-  })
-
-  it('leaves a product unticked when its price changed, comparing whole bani', () => {
-    const [changed] = reviewReorder([
-      line({ product: { name: 'Pix albastru', price: 10.49, stock: 3, images: null } })
+    expect(review.map(({ productId, available }) => ({ productId, available }))).toEqual([
+      { productId: 2, available: false },
+      { productId: 4, available: false },
+      { productId: 1, available: true },
+      { productId: 3, available: true }
     ])
-    expect(changed).toMatchObject({ price: 10.49, oldPrice: 9.99, oldName: null, ticked: false })
-
-    const [same] = reviewReorder([
-      line({
-        priceAtBuy: 0.1 + 0.2,
-        product: { name: 'Pix albastru', price: 0.3, stock: 3, images: null }
-      })
-    ])
-    expect(same).toMatchObject({ oldPrice: null, ticked: true })
-  })
-
-  it("can't choose a product that is out of stock, even an unchanged one", () => {
-    const [review] = reviewReorder([
-      line({ product: { name: 'Pix albastru', price: 9.99, stock: 0, images: null } })
-    ])
-    expect(review).toMatchObject({ oldName: null, oldPrice: null, available: false, ticked: false })
-  })
-
-  it('compares only price and stock for an order placed before names were saved', () => {
-    const [review] = reviewReorder([
-      line({
-        productName: null,
-        product: { name: 'Pix albastru 2027', price: 9.99, stock: 3, images: null }
-      })
-    ])
-    expect(review).toMatchObject({ name: 'Pix albastru 2027', oldName: null, ticked: true })
   })
 
   it('shows a product that is no longer in the catalog as unavailable', () => {
@@ -163,17 +130,16 @@ describe('reviewReorder', () => {
         line({ product: null }),
         line({ productId: 2, productName: null, product: null })
       ])
-    ).toMatchObject([
+    ).toEqual([
       {
-        name: 'Pix albastru',
-        price: null,
+        productId: 1,
+        quantity: 2,
+        name: 'Pix albastru 2026',
         image: null,
-        oldName: null,
-        oldPrice: null,
-        available: false,
-        ticked: false
+        price: null,
+        available: false
       },
-      { name: 'Produsul #2', available: false, ticked: false }
+      { productId: 2, quantity: 2, name: 'Produsul #2', image: null, price: null, available: false }
     ])
   })
 
@@ -187,7 +153,7 @@ describe('reviewReorder', () => {
 })
 
 describe('readReorderReview', () => {
-  it("compares the order's lines with today's products", async () => {
+  it("reads the order's lines with today's products", async () => {
     await db.insert(schema.orders).values({
       id: 1,
       userId: TEST_USER_ID,
@@ -195,68 +161,21 @@ describe('readReorderReview', () => {
       total: 40,
       createdAt: new Date()
     })
-    // The order_items_snapshot trigger saves each product's name as it is now.
     await db.insert(schema.orderItems).values(
-      [1, 2, 3, 4].map((productId) => ({
+      [1, 2, 3].map((productId) => ({
         orderId: 1,
         productId,
         quantity: productId,
-        priceAtBuy: 9.99
+        priceAtBuy: 5
       }))
     )
     await db.update(schema.products).set({ name: 'Produs 2 nou' }).where(eq(schema.products.id, 2))
-    await db.update(schema.products).set({ price: 12.5 }).where(eq(schema.products.id, 3))
-    await outOfStock(4)
+    await outOfStock(3)
 
-    const review = await readReorderReview(db, 1)
-
-    expect(
-      review.map(({ productId, quantity, name, oldName, oldPrice, available, ticked }) => ({
-        productId,
-        quantity,
-        name,
-        oldName,
-        oldPrice,
-        available,
-        ticked
-      }))
-    ).toEqual([
-      {
-        productId: 1,
-        quantity: 1,
-        name: 'Produs 1',
-        oldName: null,
-        oldPrice: null,
-        available: true,
-        ticked: true
-      },
-      {
-        productId: 2,
-        quantity: 2,
-        name: 'Produs 2 nou',
-        oldName: 'Produs 2',
-        oldPrice: null,
-        available: true,
-        ticked: false
-      },
-      {
-        productId: 3,
-        quantity: 3,
-        name: 'Produs 3',
-        oldName: null,
-        oldPrice: 9.99,
-        available: true,
-        ticked: false
-      },
-      {
-        productId: 4,
-        quantity: 4,
-        name: 'Produs 4',
-        oldName: null,
-        oldPrice: null,
-        available: false,
-        ticked: false
-      }
+    expect(await readReorderReview(db, 1)).toEqual([
+      { productId: 3, quantity: 3, name: 'Produs 3', image: null, price: 9.99, available: false },
+      { productId: 1, quantity: 1, name: 'Produs 1', image: null, price: 9.99, available: true },
+      { productId: 2, quantity: 2, name: 'Produs 2 nou', image: null, price: 9.99, available: true }
     ])
     expect(await readReorderReview(db, 2)).toEqual([])
   })

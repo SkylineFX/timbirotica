@@ -7,7 +7,7 @@ const bodySchema = z
     {
       // true: the products replace the cart; false: they are added to it.
       replace: z.boolean({ error: 'Date invalide.' }).default(false),
-      // The products the customer chose after the check (reorder.get.ts).
+      // The products the customer chose in the window (reorder.get.ts).
       // Without it, all of the order's products.
       productIds: z
         .array(productIdSchema, { error: 'Date invalide.' })
