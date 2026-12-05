@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { fromBani, sumLines, toBani } from '~~/shared/utils/money'
+import { clientTokenSchema } from '~~/shared/utils/clientToken'
 
 // Single source of truth for order method values, labels, and shipping cost.
 // Shared by the checkout UI, the order endpoint (validation + cost), the order
@@ -137,6 +138,10 @@ export const orderPayloadSchema = z.object({
   billingPersonalAddressId: z.number().int().positive().nullable().optional(),
   // Customer must explicitly accept T&C; recorded server-side as proof of consent
   termsAccepted: z.literal(true),
+  // The checkout's id for this order attempt (orders.client_token). Sent again
+  // with the same id, the attempt answers with the order it saved. Optional for
+  // pages loaded before it was sent.
+  clientToken: clientTokenSchema.optional(),
   // Snapshot of the cart the customer saw at submit time, one entry per line.
   // The server compares each price to the live DB price, and the products and
   // quantities to the cart it orders, and rejects with 409 on any difference so

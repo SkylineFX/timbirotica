@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
@@ -36,7 +36,8 @@ export interface OrderLineWrite {
  * the same cart at once (two tabs, a retry) both pass the handler's checks, but
  * D1 runs their batches one after the other: the second one finds the cart
  * already emptied, its user_id becomes NULL, the NOT NULL constraint fails and
- * the whole batch is rolled back. So a cart is ordered once.
+ * the whole batch is rolled back. So a cart is ordered once. An order saved
+ * with a client token already used is refused the same way (its unique index).
  */
 export function buildOrderWrites(
   db: LibSQLDatabase<typeof schema>,
@@ -69,4 +70,20 @@ export function buildOrderWrites(
     ...lineInserts,
     db.delete(schema.cartItems).where(eq(schema.cartItems.cartId, cartId))
   ]
+}
+
+/**
+ * The order an account saved under a client token: the checkout's id for one
+ * order attempt, sent again when the answer to that attempt was lost.
+ */
+export async function findOrderByClientToken(
+  db: LibSQLDatabase<typeof schema>,
+  { userId, clientToken }: { userId: number; clientToken: string }
+): Promise<{ orderNumber: string } | undefined> {
+  const [order] = await db
+    .select({ orderNumber: schema.orders.orderNumber })
+    .from(schema.orders)
+    .where(and(eq(schema.orders.userId, userId), eq(schema.orders.clientToken, clientToken)))
+    .limit(1)
+  return order
 }

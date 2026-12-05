@@ -3,6 +3,7 @@ import { ref, computed, watch, watchEffect, onMounted, onUnmounted } from 'vue'
 import { useCart } from '~/composables/useCart'
 import { COURIER_DELIVERY_DAYS, getCourierShippingCost } from '~~/shared/constants/order'
 import { sameCartQuantities } from '~~/shared/utils/cart'
+import { newClientToken } from '~~/shared/utils/clientToken'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import { fromBani, toBani, vatBreakdown } from '~~/shared/utils/money'
 
@@ -255,6 +256,10 @@ const finalVat = computed(() =>
 const isSubmitting = ref(false)
 const termsAccepted = ref(false)
 const toast = useToast()
+// This page's id for its order attempt. A request sent again with it (below)
+// gets the order the first one saved, never a second order. An attempt that
+// saved nothing can reuse it.
+const orderToken = newClientToken()
 
 async function submitOrder() {
   if (isSubmitting.value) return
@@ -377,6 +382,7 @@ async function submitOrder() {
           ? selectedBillingAddressId.value
           : null,
       termsAccepted: true as const,
+      clientToken: orderToken,
       priceSnapshots
     }
 
@@ -384,10 +390,16 @@ async function submitOrder() {
     // empty after an order, and after a failure (e.g. a product just became
     // unavailable) the page never keeps showing a cart that can't be ordered.
     // whenCartIsIdle waits for that read.
+    // A dropped connection (which ofetch counts as a 500) or a server error is
+    // sent again, up to twice: if the order was saved and only its answer was
+    // lost, the server answers with that order (clientToken).
     const res = await changeCart(() =>
       $fetch('/api/orders', {
         method: 'POST',
-        body: payload
+        body: payload,
+        retry: 2,
+        retryDelay: 1000,
+        retryStatusCodes: [500, 502, 503, 504]
       })
     )
     await whenCartIsIdle()
