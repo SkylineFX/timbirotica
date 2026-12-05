@@ -4,6 +4,7 @@ import * as schema from '~~/server/db/schema'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
 import {
   buildOrderWrites,
+  findOrderByClientToken,
   ORDER_ITEMS_PER_INSERT,
   type OrderLineWrite
 } from '~~/server/utils/orderWrites'
@@ -173,6 +174,55 @@ describe('buildOrderWrites', () => {
     expect(() =>
       buildOrderWrites(db, { order: order(), lines: [], cartId: TEST_CART_ID })
     ).toThrow()
+  })
+})
+
+describe('an order attempt sent again (client token)', () => {
+  const TOKEN = 'c'.repeat(32)
+  const placeOrder = (orderNumber: string, clientToken?: string) =>
+    db.batch(
+      buildOrderWrites(db, {
+        order: { ...order(orderNumber), clientToken },
+        lines: linesFor(2),
+        cartId: TEST_CART_ID
+      })
+    )
+
+  it('is found by its token, for its account only', async () => {
+    await placeOrder('TOKEN001', TOKEN)
+    await db.insert(schema.users).values({
+      id: 2,
+      firstName: 'Alt',
+      email: 'alt@example.com',
+      password: 'x',
+      createdAt: new Date()
+    })
+
+    expect(await findOrderByClientToken(db, { userId: TEST_USER_ID, clientToken: TOKEN })).toEqual({
+      orderNumber: 'TOKEN001'
+    })
+    expect(await findOrderByClientToken(db, { userId: 2, clientToken: TOKEN })).toBeUndefined()
+    expect(
+      await findOrderByClientToken(db, { userId: TEST_USER_ID, clientToken: 'd'.repeat(32) })
+    ).toBeUndefined()
+  })
+
+  it('saves nothing when its token was already used, even with products in the cart', async () => {
+    await placeOrder('TOKEN001', TOKEN)
+    await db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 1, quantity: 1 })
+
+    await expect(placeOrder('TOKEN002', TOKEN)).rejects.toThrow()
+
+    expect(await rowCount(schema.orders)).toBe(1)
+    expect(await rowCount(schema.cartItems)).toBe(1)
+  })
+
+  it('lets many orders without a token be saved (pages from before tokens)', async () => {
+    await placeOrder('NOTOKEN1')
+    await db.insert(schema.cartItems).values({ cartId: TEST_CART_ID, productId: 1, quantity: 1 })
+    await placeOrder('NOTOKEN2')
+
+    expect(await rowCount(schema.orders)).toBe(2)
   })
 })
 

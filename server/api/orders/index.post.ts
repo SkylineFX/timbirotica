@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto'
 import * as Sentry from '@sentry/nuxt'
 import { dispatchOrderEmails } from '../../utils/email'
 import { generateProformaPdf, resolveProformaCustomer } from '../../utils/proforma'
-import { buildOrderWrites } from '../../utils/orderWrites'
+import { buildOrderWrites, findOrderByClientToken } from '../../utils/orderWrites'
 import {
   orderPayloadSchema,
   computeOrderTotals,
@@ -46,6 +46,16 @@ export default eventHandler(async (event) => {
   const session = await requireSignedIn(event)
   const body = await readBodyWithSchema(event, orderPayloadSchema)
   const db = useDrizzle()
+
+  // The checkout sends an order attempt again when its answer was lost. If the
+  // first one was saved, answer with that order: its cart is already empty, and
+  // its emails are already sent.
+  const placedOrder = async () =>
+    body.clientToken
+      ? findOrderByClientToken(db, { userId: session.user.id, clientToken: body.clientToken })
+      : undefined
+  const alreadyPlaced = await placedOrder()
+  if (alreadyPlaced) return { success: true, orderNumber: alreadyPlaced.orderNumber }
 
   const userRecord = await db.query.users.findFirst({
     where: eq(tables.users.id, session.user.id)
@@ -252,6 +262,7 @@ export default eventHandler(async (event) => {
           billingAddressSnapshot,
           termsAcceptedAt: date,
           vatRate: VAT_RATE,
+          clientToken: body.clientToken,
           createdAt: date
         },
         // Each line's product name, SKU and photo are saved by the database as
@@ -265,6 +276,9 @@ export default eventHandler(async (event) => {
       })
     )
   } catch (err) {
+    // The same attempt, sent again while the first was being saved.
+    const sameAttempt = await placedOrder().catch(() => undefined)
+    if (sameAttempt) return { success: true, orderNumber: sameAttempt.orderNumber }
     // An emptied cart means another submit of this cart (a second tab, a retry)
     // saved the order first, and buildOrderWrites refused to order it twice.
     const cartStillHasItems = await db.query.cartItems
