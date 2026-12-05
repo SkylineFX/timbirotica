@@ -193,14 +193,13 @@ const performSearch = () => {
             <div
               class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
             >
-              <NuxtImg
-                v-if="product.images && product.images.length > 0"
-                :src="product.images[0]"
+              <ProductImage
+                :src="product.images?.[0]"
                 alt=""
                 loading="lazy"
+                icon-class="h-6 w-6 text-gray-400"
                 class="h-full w-full object-cover"
               />
-              <UIcon v-else name="i-lucide-image" class="h-6 w-6 text-gray-400" />
             </div>
 
             <div class="min-w-0 flex-1">

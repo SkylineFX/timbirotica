@@ -170,14 +170,13 @@ const columns: TableColumn<AdminProduct>[] = [
             target="_blank"
             class="block flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-gray-100 bg-stone-50 transition-colors hover:border-primary"
           >
-            <img
-              v-if="row.original.images?.[0]"
-              :src="row.original.images[0]"
+            <ProductImage
+              :src="row.original.images?.[0]"
               :alt="row.original.name"
               loading="lazy"
+              icon-class="h-5 w-5 text-gray-300"
               class="h-full w-full object-contain p-1"
             />
-            <UIcon v-else name="i-lucide-image" class="h-5 w-5 text-gray-300" />
           </NuxtLink>
         </template>
         <template #name-cell="{ row }">

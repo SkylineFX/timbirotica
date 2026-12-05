@@ -27,7 +27,8 @@ const { favorites, addToFavorites, removeFromFavorites } = useFavorites()
 
 const isFavorite = computed(() => favorites.value.some((f) => f.productId === props.product.id))
 
-const imageLoaded = ref(false)
+// No photo: the placeholder shows at once, without the skeleton.
+const imageLoaded = ref(!props.product.images?.[0])
 
 const toggleFavorite = async () => {
   if (isFavorite.value) {
@@ -47,10 +48,11 @@ const toggleFavorite = async () => {
     >
       <div class="relative aspect-square overflow-hidden bg-white">
         <USkeleton v-if="!imageLoaded" class="absolute inset-0 h-full w-full" />
-        <NuxtImg
-          :src="product.images?.[0] || ''"
+        <ProductImage
+          :src="product.images?.[0]"
           :alt="product.name"
           loading="lazy"
+          icon-class="h-10 w-10 text-gray-300"
           class="absolute inset-0 h-full w-full object-contain p-4 transition-all duration-200 group-hover:scale-105"
           :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
           @load="imageLoaded = true"
