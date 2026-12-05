@@ -87,7 +87,13 @@ export function movedPageRules() {
   return Object.fromEntries(
     Object.entries(MOVED_PAGES).map(([from, page]) => [
       from,
-      { redirect: { to: localizePath(page), statusCode: 301 as const } }
+      {
+        redirect: { to: localizePath(page), statusCode: 301 as const },
+        // A browser keeps a 301 sent without a cache time for good. After a
+        // Worker rollback it would still jump to an address the old code
+        // doesn't have; with this it asks again after an hour.
+        headers: { 'cache-control': 'max-age=3600' }
+      }
     ])
   )
 }

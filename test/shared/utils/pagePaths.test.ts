@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { MOVED_PAGES, localizePages, localizePath } from '~~/shared/utils/pagePaths'
+import { MOVED_PAGES, localizePages, localizePath, movedPageRules } from '~~/shared/utils/pagePaths'
 
 const root = join(import.meta.dirname, '../../..')
 
@@ -104,5 +104,16 @@ describe('MOVED_PAGES', () => {
     expect(pages).toContain(page)
     // An old address that some page has now would hide that page.
     expect(addresses).not.toContain(from)
+  })
+
+  it('answers each old address with a 301 that browsers forget after an hour', () => {
+    expect(movedPageRules()['/user/reset-password']).toEqual({
+      redirect: { to: '/cont/resetare-parola', statusCode: 301 },
+      headers: { 'cache-control': 'max-age=3600' }
+    })
+    expect(Object.keys(movedPageRules())).toEqual(Object.keys(MOVED_PAGES))
+    for (const rule of Object.values(movedPageRules())) {
+      expect(rule.headers).toEqual({ 'cache-control': 'max-age=3600' })
+    }
   })
 })
