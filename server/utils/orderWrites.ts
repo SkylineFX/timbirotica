@@ -87,3 +87,14 @@ export async function findOrderByClientToken(
     .limit(1)
   return order
 }
+
+/** Records that an order's confirmation email was sent (see orders.confirmation_sent_at). */
+export function markConfirmationSent(
+  db: LibSQLDatabase<typeof schema>,
+  { orderNumber, sentAt }: { orderNumber: string; sentAt: Date }
+) {
+  return db
+    .update(schema.orders)
+    .set({ confirmationSentAt: sentAt })
+    .where(eq(schema.orders.orderNumber, orderNumber))
+}

@@ -4,7 +4,8 @@ import type { TableColumn, TableRow } from '@nuxt/ui'
 import {
   shippingMethodLabel,
   paymentMethodLabel,
-  ORDER_STATUS_TRANSITIONS
+  nextOrderStatuses,
+  CUSTOMER_EMAIL_STATUSES
 } from '~~/shared/constants/order'
 import { formatShopDateTime } from '~~/shared/utils/format'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
@@ -112,11 +113,12 @@ function markBroken(src: string | null) {
   if (src) brokenImages.value.add(src)
 }
 
-// The order's status and the ones it can move to from there.
+// The order's status and the ones it can move to from there, for its delivery method.
 const statusChoices = computed(() => {
-  const current = selectedOrder.value?.status as OrderStatus | undefined
-  if (!current) return []
-  return [current, ...(ORDER_STATUS_TRANSITIONS[current] ?? [])].map((s) => ({
+  const order = selectedOrder.value
+  if (!order) return []
+  const current = order.status as OrderStatus
+  return [current, ...nextOrderStatuses(current, order.shippingMethod)].map((s) => ({
     label: ORDER_STATUS_LABEL[s] ?? s,
     value: s
   }))
@@ -153,9 +155,12 @@ async function saveStatus() {
     )
     selectedOrder.value.status = updated.status
     await Promise.all([refresh(), refreshPendingCount()])
+    const label = ORDER_STATUS_LABEL[updated.status as keyof typeof ORDER_STATUS_LABEL]
     toast.add({
       title: 'Status actualizat',
-      description: ORDER_STATUS_LABEL[updated.status as keyof typeof ORDER_STATUS_LABEL],
+      description: CUSTOMER_EMAIL_STATUSES.includes(updated.status)
+        ? `${label}. Clientul primeste un email.`
+        : label,
       color: 'success'
     })
   } catch (e) {
@@ -180,6 +185,33 @@ async function saveStatus() {
     }
   } finally {
     isSavingStatus.value = false
+  }
+}
+
+// "Retrimite emailul": the customer's confirmation, with the proforma, again.
+const isResendingConfirmation = ref(false)
+async function resendConfirmation() {
+  const order = selectedOrder.value
+  if (!order || isResendingConfirmation.value) return
+  isResendingConfirmation.value = true
+  try {
+    const { confirmationSentAt } = await $fetch(`/api/admin/orders/${order.id}/confirmation`, {
+      method: 'POST'
+    })
+    order.confirmationSentAt = confirmationSentAt
+    toast.add({
+      title: 'Email trimis',
+      description: 'Clientul a primit din nou confirmarea comenzii, cu proforma.',
+      color: 'success'
+    })
+  } catch (e) {
+    toast.add({
+      title: 'Eroare',
+      description: fetchFailure(e).message ?? 'Emailul nu a putut fi trimis.',
+      color: 'error'
+    })
+  } finally {
+    isResendingConfirmation.value = false
   }
 }
 
@@ -493,6 +525,20 @@ const columns: TableColumn<AdminOrder>[] = [
             </div>
           </div>
 
+          <!-- The customer's confirmation email -->
+          <UAlert
+            v-if="!selectedOrder.confirmationSentAt"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-mail-warning"
+            title="Emailul de confirmare nu a fost trimis clientului"
+            description="Il poti trimite cu butonul Retrimite emailul de mai jos."
+          />
+          <p v-else class="text-sm text-gray-500">
+            Emailul de confirmare a fost trimis clientului pe
+            {{ formatShopDateTime(selectedOrder.confirmationSentAt) }}.
+          </p>
+
           <!-- Status updater -->
           <div
             v-if="statusChoices.length > 1"
@@ -521,6 +567,15 @@ const columns: TableColumn<AdminOrder>[] = [
               external
               download
               >Descarca proforma</UButton
+            >
+            <UButton
+              icon="i-lucide-mail"
+              color="neutral"
+              variant="soft"
+              class="flex-1 justify-center"
+              :loading="isResendingConfirmation"
+              @click="resendConfirmation"
+              >Retrimite emailul</UButton
             >
           </div>
         </div>
