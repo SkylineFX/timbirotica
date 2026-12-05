@@ -58,6 +58,13 @@ export default defineNuxtConfig({
     'pages:extend': localizePages
   },
 
+  // Typed route names: a named link to a page that doesn't exist, or one
+  // missing a parameter, fails the typecheck. A link written as an address
+  // string is never checked, so link by name.
+  experimental: {
+    typedPages: true
+  },
+
   // A rule matches every address that starts with it, so the account pages
   // are listed as "/cont$" and "/cont/": a plain "/cont" would also keep
   // /contact out of search results (the robots module marks it noindex too).
