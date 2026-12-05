@@ -37,7 +37,7 @@ const items = [
         :src="item.image"
         :alt="item.alt"
         :loading="index === 0 ? 'eager' : 'lazy'"
-        class="aspect-[50/33] h-full w-full rounded-sm object-cover"
+        class="aspect-50/33 h-full w-full rounded-sm object-cover"
       />
     </NuxtLink>
   </UCarousel>

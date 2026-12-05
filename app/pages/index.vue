@@ -109,9 +109,7 @@ const featuredCategories = [
     </UContainer>
 
     <UContainer class="my-6 flex flex-col gap-4 lg:my-12">
-      <div
-        class="flex items-baseline items-center justify-between border-b border-gray-200 pb-1 sm:justify-start"
-      >
+      <div class="flex items-center justify-between border-b border-gray-200 pb-1 sm:justify-start">
         <h3 class="text-xl font-bold lg:text-2xl">Marci populare</h3>
         <UButton
           class="self-center py-0 text-xs"

@@ -22,7 +22,7 @@ async function logout() {
 
 <template>
   <div class="flex h-screen overflow-hidden bg-stone-100">
-    <aside class="flex w-60 flex-shrink-0 flex-col border-r border-gray-200 bg-white">
+    <aside class="flex w-60 shrink-0 flex-col border-r border-gray-200 bg-white">
       <div class="border-b border-gray-200 px-5 py-6">
         <NuxtLink
           to="/admin/orders"

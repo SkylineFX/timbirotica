@@ -147,7 +147,7 @@ const navigation = computed(() => [
               }
             "
           />
-          <NuxtLink to="/" class="flex-shrink-0">
+          <NuxtLink to="/" class="shrink-0">
             <NuxtImg src="/logo.svg" alt="Timbirotica" class="h-6 w-auto lg:h-8" />
           </NuxtLink>
         </div>

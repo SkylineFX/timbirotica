@@ -69,7 +69,7 @@ useSeoMeta({
           <h3 class="mb-3 text-lg font-bold text-gray-900">Locatie & Activitate</h3>
           <p>Comenzile pot fi ridicate de la sediul nostru:</p>
           <div class="mt-6 flex flex-col items-start gap-6 lg:flex-row">
-            <div class="flex-shrink-0 lg:w-1/3">
+            <div class="shrink-0 lg:w-1/3">
               <p class="leading-tight font-semibold text-gray-900">Eurotimalex S.R.L.</p>
               <p class="mt-1 text-gray-600">
                 Strada Drumul Taberei Nr. 92<br />Bloc C7, Sc. F, Et. 4, Ap. 216<br />Sector 6,

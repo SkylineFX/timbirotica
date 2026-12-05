@@ -9,7 +9,7 @@
       </div>
       <template #footer>
         <div class="flex h-full w-full flex-1 flex-col gap-4">
-          <div class="min-h-[60px] space-y-2">
+          <div class="min-h-15 space-y-2">
             <USkeleton class="h-4 w-full" />
             <USkeleton class="h-4 w-3/4" />
           </div>

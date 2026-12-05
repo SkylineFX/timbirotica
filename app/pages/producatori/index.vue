@@ -12,7 +12,7 @@ const { data: brands } = await useBrandList()
           :ui="{ root: 'rounded-md' }"
           class="h-full transition-all duration-200 hover:ring-2 hover:ring-primary"
         >
-          <div class="flex aspect-[16/9] items-center justify-center bg-white">
+          <div class="flex aspect-video items-center justify-center bg-white">
             <NuxtImg
               :src="brand.image || ''"
               :alt="brand.label"

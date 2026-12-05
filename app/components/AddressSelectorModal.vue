@@ -52,7 +52,7 @@ function select(id: number) {
             @click="select(item.id)"
           >
             <div
-              class="mt-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border bg-white transition-colors"
+              class="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-white transition-colors"
               :class="selectedId === item.id ? 'border-primary bg-primary' : 'border-gray-300'"
             >
               <div v-if="selectedId === item.id" class="h-2.5 w-2.5 rounded-full bg-primary"></div>

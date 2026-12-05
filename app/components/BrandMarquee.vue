@@ -14,7 +14,7 @@ const { data: brands } = useBrandList()
         v-for="brand in brands"
         :key="brand.to"
         :to="brand.to"
-        class="flex h-20 w-36 flex-shrink-0 items-center justify-center px-4 filter transition-all duration-300 ease-in-out"
+        class="flex h-20 w-36 shrink-0 items-center justify-center px-4 filter transition-all duration-300 ease-in-out"
       >
         <img
           v-if="brand.image"
