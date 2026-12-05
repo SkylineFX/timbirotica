@@ -120,7 +120,19 @@ async function orderAgain() {
 
   reviewLines.value = lines
   chosenProducts.value = new Set(lines.filter((l) => l.available).map((l) => l.productId))
+  matchOrderWindowHeight()
   isReorderReviewOpen.value = true
+}
+
+// The window covers the order window behind it: as wide (sm:max-w-3xl on
+// both) and as tall, measured as it opens. Its list scrolls when it needs more
+// room. Without the measure, the window is as tall as its content.
+function matchOrderWindowHeight() {
+  const behind = document.querySelector('.order-details-window')
+  const root = document.documentElement.style
+  if (behind)
+    root.setProperty('--order-window-height', `${behind.getBoundingClientRect().height}px`)
+  else root.removeProperty('--order-window-height')
 }
 
 function chooseProduct(productId: number, chosen: boolean | 'indeterminate') {
@@ -288,7 +300,7 @@ async function addChosenProducts(replace: boolean) {
     <UModal
       v-model:open="isOrderModalOpen"
       title="Detalii Comanda"
-      :ui="{ content: 'rounded-md shadow-none sm:max-w-3xl' }"
+      :ui="{ content: 'order-details-window rounded-md shadow-none sm:max-w-3xl' }"
     >
       <template #body>
         <div v-if="selectedOrder" class="space-y-6 px-2">
@@ -500,16 +512,13 @@ async function addChosenProducts(replace: boolean) {
     <UModal
       v-model:open="isReorderReviewOpen"
       title="Comanda din nou"
-      :ui="{ content: 'rounded-md sm:max-w-3xl' }"
+      :ui="{ content: 'h-(--order-window-height) rounded-md sm:max-w-3xl' }"
     >
       <template #body>
-        <p v-if="noneAvailable" class="text-sm text-gray-600">
+        <p v-if="noneAvailable" class="mb-4 text-sm text-gray-600">
           Niciun produs din aceasta comanda nu mai este in stoc.
         </p>
-        <p v-else class="text-sm text-gray-600">
-          Alege produsele pe care le adaugi in cos. Preturile sunt cele de azi.
-        </p>
-        <div class="mt-4 flex flex-col">
+        <div class="flex flex-col">
           <UCheckbox
             v-for="line in reviewLines"
             :key="line.productId"
@@ -557,7 +566,7 @@ async function addChosenProducts(replace: boolean) {
       <template v-if="!noneAvailable" #footer>
         <div class="flex w-full flex-col gap-2">
           <p v-if="cartItems.length > 0" class="text-sm text-gray-600">
-            Cosul tau contine deja produse. Le pastrezi sau le inlocuiesti?
+            Cosul tau contine deja produse. Cum vrei sa adaugi produsele din aceasta comanda?
           </p>
           <div class="flex w-full flex-col gap-2 sm:flex-row">
             <UButton
