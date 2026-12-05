@@ -1,4 +1,5 @@
-import { inArray, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
 import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
@@ -76,4 +77,44 @@ export async function addCartLines(
 ): Promise<void> {
   const [firstAdd, ...moreAdds] = buildCartAdds(db, cart)
   if (firstAdd) await db.batch([firstAdd, ...moreAdds])
+}
+
+/**
+ * Writes that add a guest cart to an account's cart, to run in one
+ * `db.batch(...)`: the guest cart's id, then the adds (see buildCartAdds). The
+ * id is the table's primary key, so when this guest cart was already added, the
+ * whole batch is refused and nothing is added again.
+ */
+export function buildGuestCartMove(
+  db: Db,
+  { cartId, lines, token }: { cartId: number; lines: readonly CartLine[]; token: string }
+): [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]] {
+  return [
+    db.insert(schema.guestCartMoves).values({ token, cartId, createdAt: new Date() }),
+    ...buildCartAdds(db, { cartId, lines })
+  ]
+}
+
+/**
+ * Adds a guest cart to an account's cart, once for each id the browser gave it.
+ * The same guest cart sent again (its answer was lost, or the page reloaded
+ * before it came) adds nothing. Without an id (a page from before ids), it is
+ * added every time it is sent.
+ */
+export async function addGuestCart(
+  db: Db,
+  { cartId, lines, token }: { cartId: number; lines: readonly CartLine[]; token?: string }
+): Promise<void> {
+  if (!token) return addCartLines(db, { cartId, lines })
+  try {
+    await db.batch(buildGuestCartMove(db, { cartId, lines, token }))
+  } catch (err) {
+    const [added] = await db
+      .select({ token: schema.guestCartMoves.token })
+      .from(schema.guestCartMoves)
+      .where(eq(schema.guestCartMoves.token, token))
+      .catch(() => [])
+    if (added) return
+    throw err
+  }
 }

@@ -139,13 +139,12 @@ export const useCart = () => {
   }
 
   /**
-   * Reads the account's cart again if the last read failed. Doesn't send a
-   * guest cart again: if only the answer was lost, its products would count
-   * twice. The next page load or the checkout does that.
+   * Reads the account's cart again if the last read failed, after sending a
+   * guest cart still saved. A guest cart whose answer was lost is sent with
+   * the same id, so the shop doesn't add it twice.
    */
   const retryCart = async () => {
-    const waiting = account?.needsRead() && !isLoading.value
-    if (waiting && readGuestCart().length === 0) await syncCart()
+    if (account?.needsRead() && !isLoading.value) await syncCart()
   }
 
   // ---- The whole cart
@@ -158,10 +157,10 @@ export const useCart = () => {
   const syncCart = async (): Promise<void> => {
     try {
       await account?.load(async () => {
-        await moveGuestCart(async (items): Promise<void> => {
+        await moveGuestCart(async (items, token): Promise<void> => {
           await $fetch('/api/cart/sync', {
             method: 'POST',
-            body: { items },
+            body: { items, token },
             signal: requestLimit()
           })
         })

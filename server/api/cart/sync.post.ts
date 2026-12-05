@@ -1,4 +1,5 @@
 import { parseCartLines } from '~~/shared/schemas/cart'
+import { clientTokenSchema } from '~~/shared/utils/clientToken'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSignedIn(event)
@@ -23,10 +24,13 @@ export default defineEventHandler(async (event) => {
   const items = validLines.filter((l) => knownIds.has(l.productId))
   if (items.length === 0) return { success: true }
 
-  // Add the guest cart to the user's cart. If this fails, nothing is saved and
-  // the client keeps the guest cart to try again.
+  // Add the guest cart to the user's cart, once for the id the browser gave
+  // it: the same guest cart sent again adds nothing. If this fails, nothing is
+  // saved and the client keeps the guest cart to try again. A missing or
+  // damaged id adds the cart without that check, as before ids.
+  const token = clientTokenSchema.safeParse(body?.token).data
   const { id: cartId } = await getOrCreateCart(userId)
-  await addCartLines(db, { cartId, lines: items })
+  await addGuestCart(db, { cartId, lines: items, token })
 
   return { success: true }
 })
