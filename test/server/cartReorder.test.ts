@@ -255,6 +255,9 @@ describe('reorderIntoCart', () => {
 
   it('adds only the products the customer chose', async () => {
     await putInCart({ 7: 3 })
+    // Out of stock and not chosen: the window showed it disabled, so it isn't
+    // reported as skipped either.
+    await outOfStock(2)
     const lines = [1, 2, 3].map((productId) => ({ productId, quantity: productId }))
     const result = await reorderIntoCart(db, {
       cartId: TEST_CART_ID,
