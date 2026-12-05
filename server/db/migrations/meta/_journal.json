@@ -43,6 +43,13 @@
       "when": 1796495229269,
       "tag": "0005_idempotency_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796500786100,
+      "tag": "0006_order_confirmation_sent",
+      "breakpoints": true
     }
   ]
 }

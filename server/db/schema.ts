@@ -240,6 +240,11 @@ export const orders = sqliteTable(
     // answer was lost finds the order saved under it and answers with that
     // order. NULL for orders placed before it existed, or from older pages.
     clientToken: text('client_token'),
+    // When the customer's confirmation email (with the proforma) was last sent.
+    // NULL: not sent yet, or every try failed; the admin order page then shows a
+    // warning. Orders placed before this column existed were set to their
+    // creation time by migration 0006.
+    confirmationSentAt: integer('confirmation_sent_at', { mode: 'timestamp' }),
     createdAt: integer('created_at', { mode: 'timestamp' }).notNull()
   },
   (t) => [

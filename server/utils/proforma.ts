@@ -80,7 +80,8 @@ export function resolveProformaCustomer(
   }
 }
 
-function parseSnapshot<T>(json: string | null | undefined): T | null {
+/** A saved address snapshot (JSON text), or null when it is missing or damaged. */
+export function parseSnapshot<T>(json: string | null | undefined): T | null {
   if (!json) return null
   try {
     return JSON.parse(json) as T

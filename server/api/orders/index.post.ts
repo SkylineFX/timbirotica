@@ -1,8 +1,7 @@
 import { eq, and, gt } from 'drizzle-orm'
 import { randomBytes } from 'crypto'
 import * as Sentry from '@sentry/nuxt'
-import { dispatchOrderEmails } from '../../utils/email'
-import { generateProformaPdf, resolveProformaCustomer } from '../../utils/proforma'
+import { dispatchOrderEmails } from '../../utils/orderEmails'
 import { buildOrderWrites, findOrderByClientToken } from '../../utils/orderWrites'
 import {
   orderPayloadSchema,
@@ -301,120 +300,29 @@ export default eventHandler(async (event) => {
     })
   }
 
-  // 7. Dispatch the order confirmation email asynchronously
-  const emailItems = cart.items.map((item: OrderCartItem) => ({
-    name: item.product.name,
-    quantity: item.quantity,
-    price: item.product.price
-  }))
-
-  // Render the "Adresa de livrare" email block only for courier orders. For
-  // pickup + Persoana fizica the shipping record still exists (it's the
-  // personal/invoice address picked under Persoana fizica), but it isn't a
-  // delivery address — it's already surfaced via the billing snapshot.
-  const emailShippingAddress =
-    shippingAddress && body.shippingMethod === 'courier'
-      ? {
-          fullName: `${shippingAddress.firstName || ''} ${shippingAddress.lastName || ''}`.trim(),
-          address: shippingAddress.street || '',
-          city: shippingAddress.city || '',
-          county: shippingAddress.county || '',
-          phone: shippingAddress.phone || ''
-        }
-      : undefined
-
-  // Always render the "Date de facturare" block — pick whichever billing source
-  // resolved: company billing (Persoana juridica) → different individual billing
-  // → shipping/personal address.
-  const individualBilling = billingPersonalAddress ?? shippingAddress
-  const emailBillingAddress = billingAddress
-    ? {
-        companyName: billingAddress.companyName,
-        cui: (billingAddress.hasRo ? 'RO' : '') + (billingAddress.cui || ''),
-        onrc: billingAddress.onrc || '',
-        bankName: billingAddress.bankName || '',
-        iban: billingAddress.iban || '',
-        address: billingAddress.street || '',
-        city: billingAddress.city || '',
-        county: billingAddress.county || ''
-      }
-    : individualBilling
-      ? {
-          firstName: individualBilling.firstName || '',
-          lastName: individualBilling.lastName || '',
-          address: individualBilling.street || '',
-          city: individualBilling.city || '',
-          county: individualBilling.county || ''
-        }
-      : undefined
-
-  // 8. Generate the proforma PDF (best-effort — order succeeds even if PDF fails)
-  let proformaPdf: Uint8Array | undefined
-  try {
-    const customer = resolveProformaCustomer(
-      billingAddress,
-      billingPersonalAddress ?? shippingAddress,
-      {
-        firstName: userRecord.firstName,
-        lastName: userRecord.lastName
-      }
-    )
-    proformaPdf = await generateProformaPdf({
+  // 7. Email the confirmation, with the proforma, to the customer and the new
+  //    order to the admin, in the background. Each email is tried up to 3
+  //    times, and the customer's records when it was sent (orderEmails.ts).
+  //    event.waitUntil keeps the Worker running until they are done.
+  event.waitUntil(
+    dispatchOrderEmails(db, {
       orderNumber,
-      orderDate: date,
+      createdAt: date,
       paymentMethod: body.paymentMethod,
       shippingMethod: body.shippingMethod,
       shippingCost,
       total,
       vatRate: VAT_RATE,
-      items: cart.items.map((it: OrderCartItem) => ({
-        name: it.product.name,
-        quantity: it.quantity,
-        priceAtBuy: it.product.price
-      })),
-      customer
+      shippingAddressSnapshot,
+      billingAddressSnapshot,
+      user: userRecord,
+      lines: cart.items.map((item: OrderCartItem) => ({
+        name: item.product.name,
+        quantity: item.quantity,
+        priceAtBuy: item.product.price
+      }))
     })
-  } catch (err) {
-    console.error('Proforma PDF generation failed (order will still be created):', err)
-    Sentry.captureException(err, { tags: { area: 'order-proforma', orderNumber } })
-  }
-
-  const emailData = {
-    orderNumber,
-    customerName: shippingAddress?.firstName || session.user.firstName || 'Client',
-    customerFullName:
-      `${shippingAddress?.firstName || session.user.firstName || ''} ${shippingAddress?.lastName || session.user.lastName || ''}`.trim() ||
-      'Client',
-    customerEmail: userRecord.email,
-    // The order's contact phone is the BILLING snapshot's phone — whichever billing
-    // source resolved (company → different individual addr → shipping/personal addr).
-    // Shipping's phone is kept separately in the shipping snapshot for the Livrare
-    // box on the admin page. Account phone is a last-resort fallback for legacy
-    // orders whose billing snapshot has no phone.
-    customerPhone:
-      (billingAddress ?? billingPersonalAddress ?? shippingAddress)?.phone ||
-      userRecord.phone ||
-      '',
-    orderDate: date.toISOString(),
-    paymentMethod: body.paymentMethod,
-    shippingMethod: body.shippingMethod,
-    total,
-    shippingCost,
-    items: emailItems,
-    shippingAddress: emailShippingAddress,
-    billingAddress: emailBillingAddress,
-    attachment: proformaPdf
-      ? {
-          filename: `Proforma-${orderNumber}.pdf`,
-          content: proformaPdf
-        }
-      : undefined
-  }
-
-  // Dispatch customer + admin emails in the background; failures are logged and
-  // captured to Sentry inside dispatchOrderEmails (allSettled — one failure
-  // doesn't drop the other). event.waitUntil keeps the serverless runtime alive.
-  event.waitUntil(dispatchOrderEmails(emailData))
+  )
 
   return { success: true, orderNumber }
 })

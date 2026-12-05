@@ -11,7 +11,8 @@ import {
   COURIER_SHIPPING_COST,
   ORDER_STATUS_VALUES,
   ORDER_STATUS_TRANSITIONS,
-  canChangeOrderStatus
+  canChangeOrderStatus,
+  nextOrderStatuses
 } from '~~/shared/constants/order'
 
 describe('getCourierShippingCost', () => {
@@ -193,32 +194,56 @@ describe('orderPayloadSchema', () => {
 
 describe('canChangeOrderStatus', () => {
   it('allows the listed status changes', () => {
-    expect(canChangeOrderStatus('processing', 'confirmed')).toBe(true)
-    expect(canChangeOrderStatus('processing', 'cancelled')).toBe(true)
-    expect(canChangeOrderStatus('confirmed', 'shipped')).toBe(true)
-    expect(canChangeOrderStatus('confirmed', 'cancelled')).toBe(true)
-    expect(canChangeOrderStatus('confirmed', 'processing')).toBe(true)
-    expect(canChangeOrderStatus('shipped', 'completed')).toBe(true)
+    for (const method of ['courier', 'pickup']) {
+      expect(canChangeOrderStatus('processing', 'confirmed', method)).toBe(true)
+      expect(canChangeOrderStatus('processing', 'cancelled', method)).toBe(true)
+      expect(canChangeOrderStatus('confirmed', 'cancelled', method)).toBe(true)
+      expect(canChangeOrderStatus('confirmed', 'processing', method)).toBe(true)
+    }
+    expect(canChangeOrderStatus('confirmed', 'shipped', 'courier')).toBe(true)
+    expect(canChangeOrderStatus('shipped', 'completed', 'courier')).toBe(true)
+    expect(canChangeOrderStatus('confirmed', 'ready', 'pickup')).toBe(true)
+    expect(canChangeOrderStatus('ready', 'completed', 'pickup')).toBe(true)
+    expect(canChangeOrderStatus('ready', 'cancelled', 'pickup')).toBe(true)
+  })
+
+  it('ships only courier orders and makes only pickup orders ready for pickup', () => {
+    expect(canChangeOrderStatus('confirmed', 'ready', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('confirmed', 'shipped', 'pickup')).toBe(false)
+    expect(nextOrderStatuses('confirmed', 'courier')).toEqual([
+      'shipped',
+      'cancelled',
+      'processing'
+    ])
+    expect(nextOrderStatuses('confirmed', 'pickup')).toEqual(['ready', 'cancelled', 'processing'])
+  })
+
+  it('still completes a pickup order shipped before the pickup step existed', () => {
+    expect(canChangeOrderStatus('shipped', 'completed', 'pickup')).toBe(true)
   })
 
   it('refuses skipped steps, going back from shipped, and keeping the same status', () => {
-    expect(canChangeOrderStatus('processing', 'shipped')).toBe(false)
-    expect(canChangeOrderStatus('processing', 'completed')).toBe(false)
-    expect(canChangeOrderStatus('shipped', 'confirmed')).toBe(false)
-    expect(canChangeOrderStatus('shipped', 'cancelled')).toBe(false)
-    expect(canChangeOrderStatus('processing', 'processing')).toBe(false)
+    expect(canChangeOrderStatus('processing', 'shipped', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('processing', 'ready', 'pickup')).toBe(false)
+    expect(canChangeOrderStatus('processing', 'completed', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('shipped', 'confirmed', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('shipped', 'cancelled', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('ready', 'confirmed', 'pickup')).toBe(false)
+    expect(canChangeOrderStatus('processing', 'processing', 'courier')).toBe(false)
   })
 
   it('treats completed and cancelled orders as final', () => {
     for (const to of ORDER_STATUS_VALUES) {
-      expect(canChangeOrderStatus('completed', to)).toBe(false)
-      expect(canChangeOrderStatus('cancelled', to)).toBe(false)
+      for (const method of ['courier', 'pickup']) {
+        expect(canChangeOrderStatus('completed', to, method)).toBe(false)
+        expect(canChangeOrderStatus('cancelled', to, method)).toBe(false)
+      }
     }
   })
 
   it('refuses unknown statuses', () => {
-    expect(canChangeOrderStatus('archived', 'processing')).toBe(false)
-    expect(canChangeOrderStatus('processing', 'archived')).toBe(false)
+    expect(canChangeOrderStatus('archived', 'processing', 'courier')).toBe(false)
+    expect(canChangeOrderStatus('processing', 'archived', 'courier')).toBe(false)
   })
 
   it('has an entry for every status, pointing only at known statuses', () => {
