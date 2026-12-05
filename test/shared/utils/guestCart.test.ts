@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
+import { clientTokenSchema } from '~~/shared/utils/clientToken'
 import {
   addGuestProduct,
   GUEST_CART_KEY,
+  GUEST_CART_SENDING_KEY,
   moveGuestCart,
   readGuestCart,
   saveGuestCart,
@@ -122,11 +124,15 @@ describe('moveGuestCart', () => {
     saveGuestCart([line(1, 2), line(2, 1)])
     const send = vi.fn(async () => {})
     await moveGuestCart(send)
-    expect(send).toHaveBeenCalledExactlyOnceWith([
-      { productId: 1, quantity: 2 },
-      { productId: 2, quantity: 1 }
-    ])
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      [
+        { productId: 1, quantity: 2 },
+        { productId: 2, quantity: 1 }
+      ],
+      expect.any(String)
+    )
     expect(saved.has(GUEST_CART_KEY)).toBe(false)
+    expect(saved.has(GUEST_CART_SENDING_KEY)).toBe(false)
   })
 
   it('sends nothing for an empty cart', async () => {
@@ -153,6 +159,77 @@ describe('moveGuestCart', () => {
     const send = vi.fn(async () => {})
     await moveGuestCart(send)
     expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends the same lines again with the same id after a send that got no answer', async () => {
+    saveGuestCart([line(1, 2), line(2, 1)])
+    const send = vi.fn(async (_lines: unknown, _token: string) => {})
+    await expect(
+      moveGuestCart(async (lines, token) => {
+        await send(lines, token)
+        throw new Error('no answer')
+      })
+    ).rejects.toThrow('no answer')
+    await moveGuestCart(send)
+
+    expect(send).toHaveBeenCalledTimes(2)
+    const [first, second] = send.mock.calls.map(([, token]) => token)
+    expect(clientTokenSchema.safeParse(first).success).toBe(true)
+    expect(second).toBe(first)
+    expect(saved.has(GUEST_CART_SENDING_KEY)).toBe(false)
+  })
+
+  it('uses the id a closed page saved, for the same products in another order', async () => {
+    saveGuestCart([line(2, 1), line(1, 2)])
+    saved.set(GUEST_CART_SENDING_KEY, JSON.stringify({ token: 'e'.repeat(32), cart: '1x2,2x1' }))
+    const send = vi.fn(async () => {})
+    await moveGuestCart(send)
+    expect(send).toHaveBeenCalledWith(expect.any(Array), 'e'.repeat(32))
+  })
+
+  it('gives a new id to a cart that changed since the send that got no answer', async () => {
+    saveGuestCart([line(1, 2)])
+    const tokens: string[] = []
+    await expect(
+      moveGuestCart(async (_lines, token) => {
+        tokens.push(token)
+        throw new Error('no answer')
+      })
+    ).rejects.toThrow()
+    saveGuestCart([line(1, 3)])
+    await moveGuestCart(async (_lines, token) => void tokens.push(token))
+
+    expect(tokens).toHaveLength(2)
+    expect(tokens[1]).not.toBe(tokens[0])
+  })
+
+  it('gives a new id to the next guest cart after one was added', async () => {
+    const tokens: string[] = []
+    const send = async (_lines: unknown, token: string) => void tokens.push(token)
+    saveGuestCart([line(1, 2)])
+    await moveGuestCart(send)
+    saveGuestCart([line(1, 2)])
+    await moveGuestCart(send)
+
+    expect(tokens).toHaveLength(2)
+    expect(tokens[1]).not.toBe(tokens[0])
+  })
+
+  it('sends with a new id when the saved one is damaged', async () => {
+    saveGuestCart([line(1, 2)])
+    saved.set(GUEST_CART_SENDING_KEY, '{not json')
+    const send = vi.fn(async () => {})
+    await moveGuestCart(send)
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the id another tab saved meanwhile', async () => {
+    saveGuestCart([line(1, 2)])
+    const other = JSON.stringify({ token: 'f'.repeat(32), cart: '4x1' })
+    await moveGuestCart(async () => {
+      saved.set(GUEST_CART_SENDING_KEY, other)
+    })
+    expect(saved.get(GUEST_CART_SENDING_KEY)).toBe(other)
   })
 
   it('never sends the same lines to two accounts at once', async () => {

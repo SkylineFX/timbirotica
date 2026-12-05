@@ -1,5 +1,6 @@
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import { combineCartLines, type CartLine } from '~~/shared/utils/cart'
+import { newClientToken } from '~~/shared/utils/clientToken'
 
 // A guest's cart is saved in the browser, and every tab shares that one copy.
 // Each change reads it, changes it and saves it again, so a tab that was opened
@@ -7,6 +8,9 @@ import { combineCartLines, type CartLine } from '~~/shared/utils/cart'
 
 /** Where the guest cart is saved in localStorage. */
 export const GUEST_CART_KEY = 'guest-cart'
+
+/** Where the id of the guest cart being sent is saved, until the shop answers. */
+export const GUEST_CART_SENDING_KEY = 'guest-cart-sending'
 
 /** A line of the guest cart. Its id is a temporary one (Date.now()). */
 export interface GuestCartLine<Product = object> extends CartLine {
@@ -67,22 +71,70 @@ export function addGuestProduct<Product extends { id: number }>(
 let lastMove: Promise<void> = Promise.resolve()
 
 /**
- * Sends the saved guest cart to the signed-in account's cart, then takes what
- * was sent out of it. If sending fails, it stays saved.
+ * Sends the saved guest cart to the signed-in account's cart, with the id the
+ * shop adds it once for (see sendingToken), then takes what was sent out of
+ * it. If sending fails, it stays saved.
  *
  * Moves in this tab run one at a time, also when the account changes between
  * them: each one reads the saved cart after the one before has taken its lines
  * out, so two accounts never get the same lines.
  */
-export function moveGuestCart(send: (lines: CartLine[]) => Promise<void>): Promise<void> {
+export function moveGuestCart(
+  send: (lines: CartLine[], token: string) => Promise<void>
+): Promise<void> {
   const move = lastMove.then(async () => {
     const sent = readGuestCart().map(({ productId, quantity }) => ({ productId, quantity }))
     if (sent.length === 0) return
-    await send(sent)
+    const token = sendingToken(sent)
+    await send(sent, token)
     saveGuestCart(withoutSentLines(readGuestCart(), sent))
+    const sending = readSending()
+    if (sending?.token === token) localStorage.removeItem(GUEST_CART_SENDING_KEY)
   })
   lastMove = move.catch(() => {})
   return move
+}
+
+/**
+ * The id to send these lines with. The same products and quantities as a send
+ * that got no answer (the answer was lost, or the page closed or reloaded
+ * first) keep that send's id, so the shop adds them once, whichever tab or
+ * page sends them again. Any other cart gets a new id, saved before sending.
+ * If the browser refuses to save it, the cart is sent anyway: sent again, it
+ * would count twice, as before ids.
+ */
+function sendingToken(lines: readonly CartLine[]): string {
+  const cart = cartKey(lines)
+  const last = readSending()
+  if (last?.cart === cart) return last.token
+  const token = newClientToken()
+  try {
+    localStorage.setItem(GUEST_CART_SENDING_KEY, JSON.stringify({ token, cart }))
+  } catch {
+    // Storage full or blocked.
+  }
+  return token
+}
+
+/** The guest cart being sent, as sendingToken saved it. */
+function readSending(): { token: string; cart: string } | undefined {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(GUEST_CART_SENDING_KEY) ?? 'null')
+    if (isRecord(saved) && typeof saved.token === 'string' && typeof saved.cart === 'string') {
+      return { token: saved.token, cart: saved.cart }
+    }
+  } catch {
+    // Damaged: as if nothing was being sent.
+  }
+  return undefined
+}
+
+/** The same text for the same products and quantities, in any order. */
+function cartKey(lines: readonly CartLine[]): string {
+  return combineCartLines(lines)
+    .map(({ productId, quantity }) => `${productId}x${quantity}`)
+    .sort()
+    .join(',')
 }
 
 /**

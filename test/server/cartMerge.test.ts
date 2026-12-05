@@ -5,6 +5,7 @@ import type { CartLine } from '~~/shared/utils/cart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import {
   addCartLines,
+  addGuestCart,
   buildProductLookups,
   buildCartAdds,
   PRODUCT_IDS_PER_LOOKUP,
@@ -192,5 +193,51 @@ describe('two adds at the same moment', () => {
     await insert()
     await expect(insert()).rejects.toThrow()
     expect(await rowsOfProduct10()).toHaveLength(1)
+  })
+})
+
+describe('a guest cart sent again', () => {
+  const TOKEN = 'a'.repeat(32)
+  const guestCart = [
+    { productId: 1, quantity: 2 },
+    { productId: 10, quantity: 3 }
+  ]
+  const sendGuestCart = (token?: string, lines: CartLine[] = guestCart) =>
+    addGuestCart(db, { cartId: TEST_CART_ID, lines, token })
+
+  it('is added once with the same id (a lost answer, a reload)', async () => {
+    await sendGuestCart(TOKEN)
+    await sendGuestCart(TOKEN)
+    const lines = await cartLines()
+    expect(lines.get(1)).toBe(3)
+    expect(lines.get(10)).toBe(3)
+  })
+
+  it('is added once when both copies are sent at the same moment', async () => {
+    await Promise.all([sendGuestCart(TOKEN), sendGuestCart(TOKEN)])
+    expect((await cartLines()).get(10)).toBe(3)
+  })
+
+  it('is added again with another id (a new guest cart)', async () => {
+    await sendGuestCart(TOKEN)
+    await sendGuestCart('b'.repeat(32))
+    expect((await cartLines()).get(10)).toBe(6)
+  })
+
+  it('is added every time without an id (a page from before ids)', async () => {
+    await sendGuestCart()
+    await sendGuestCart()
+    expect((await cartLines()).get(10)).toBe(6)
+  })
+
+  it('still fails, saving nothing and keeping its id free, when a line fails', async () => {
+    const before = await cartLines()
+    const broken = [...guestCart, { productId: 999_999, quantity: 1 }] // unknown product
+
+    await expect(sendGuestCart(TOKEN, broken)).rejects.toThrow()
+    expect(await cartLines()).toEqual(before)
+
+    await sendGuestCart(TOKEN)
+    expect((await cartLines()).get(10)).toBe(3)
   })
 })
