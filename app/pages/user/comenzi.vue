@@ -35,6 +35,7 @@ const isReorderConfirmOpen = ref(false)
 const isReorderReviewOpen = ref(false)
 const reviewLines = ref<ReorderLine[]>([])
 const chosenProducts = ref(new Set<number>())
+const noneAvailable = computed(() => reviewLines.value.every((line) => !line.available))
 
 // An order placed before product details were saved with it shows today's
 // names and photos (server/utils/orderLines.ts).
@@ -152,7 +153,8 @@ async function performReorder({
   if (!selectedOrder.value?.items?.length || isReorderLoading.value) return
   isReorderLoading.value = true
   try {
-    // One request for the whole order (server/api/user/orders/[id]/reorder.post.ts).
+    // One request for the whole order, or for the products chosen in the review
+    // window (server/api/user/orders/[id]/reorder.post.ts).
     // The server reads the order's lines, skips unavailable products and changes
     // the cart in one transaction, so a large order never half-fills the cart.
     // It adds to or replaces the cart it holds, so changeCart first saves the
@@ -554,7 +556,10 @@ async function performReorder({
       :ui="{ content: 'rounded-md sm:max-w-xl' }"
     >
       <template #body>
-        <p class="text-sm text-gray-600">
+        <p v-if="noneAvailable" class="text-sm text-gray-600">
+          Niciun produs din aceasta comanda nu mai este in stoc.
+        </p>
+        <p v-else class="text-sm text-gray-600">
           Unele produse s-au schimbat de la aceasta comanda. Bifeaza ce vrei sa adaugi in cos.
           Preturile sunt cele de azi.
         </p>
