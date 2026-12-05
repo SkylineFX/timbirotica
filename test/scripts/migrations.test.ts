@@ -102,6 +102,28 @@ describe('the files in server/db/migrations', () => {
     expect(rows.map((row) => Object.values(row))).toEqual([['Agenda 2026', 'EGO1', '/a.jpg', 21]])
   })
 
+  it('count the confirmation of every order placed before 0006 as sent, and of none after', async () => {
+    const all = await readMigrations()
+    const at = all.findIndex(({ name }) => name.startsWith('0006_'))
+    await applyAll(all.slice(0, at))
+    await client.executeMultiple(`
+      INSERT INTO users (id, first_name, email, password, createdAt) VALUES (1, 'T', 't@example.com', 'x', 0);
+      INSERT INTO orders (id, user_id, order_number, total, created_at) VALUES (1, 1, 'OLD1', 10, 1764000000);
+    `)
+    await applyAll(all.slice(at))
+    await client.execute(
+      "INSERT INTO orders (id, user_id, order_number, total, created_at) VALUES (2, 1, 'NEW1', 10, 1765000000)"
+    )
+
+    const { rows } = await client.execute(
+      'SELECT order_number, confirmation_sent_at FROM orders ORDER BY id'
+    )
+    expect(rows.map((row) => Object.values(row))).toEqual([
+      ['OLD1', 1764000000],
+      ['NEW1', null]
+    ])
+  })
+
   it('start with one that keeps the tables and rows a database already has', async () => {
     const [baseline] = await readMigrations()
     await client.executeMultiple(baseline!.sql)
