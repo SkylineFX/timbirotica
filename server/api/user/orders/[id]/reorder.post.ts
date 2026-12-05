@@ -5,7 +5,7 @@ import { CART_SYNC_MAX_PRODUCTS, productIdSchema } from '~~/shared/schemas/cart'
 const bodySchema = z
   .object(
     {
-      // true: the order's products replace the cart; false: they are added to it.
+      // true: the products replace the cart; false: they are added to it.
       replace: z.boolean({ error: 'Date invalide.' }).default(false),
       // The products the customer chose after the check (reorder.get.ts).
       // Without it, all of the order's products.
