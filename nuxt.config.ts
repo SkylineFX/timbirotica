@@ -1,27 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { localizePages, localizePath } from './shared/utils/pagePaths'
-
-// The addresses that the account, checkout and admin pages had before
-// 5 December 2026, each with its page's English path. Bookmarks and links in
-// emails already sent (password reset, email confirmation) still use them, so
-// each one moves to the page's address for good (301). The query string goes
-// along, so the `?token=` of an email link keeps working.
-const MOVED_PAGES: Record<string, string> = {
-  '/checkout': '/checkout',
-  '/user': '/user',
-  '/user/login': '/user/login',
-  '/user/register': '/user/register',
-  '/user/forgot-password': '/user/forgot-password',
-  '/user/reset-password': '/user/reset-password',
-  '/user/verify-email': '/user/verify-email',
-  '/user/adrese': '/user/addresses',
-  '/user/comenzi': '/user/orders',
-  '/user/companii': '/user/companies',
-  '/admin/orders': '/admin/orders',
-  '/admin/products': '/admin/products',
-  // An older short link to the order history.
-  '/comenzi': '/user/orders'
-}
+import { localizePages, localizePath, movedPageRules } from './shared/utils/pagePaths'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -226,12 +204,8 @@ export default defineNuxtConfig({
     }
   },
 
-  routeRules: Object.fromEntries(
-    Object.entries(MOVED_PAGES).map(([from, page]) => [
-      from,
-      { redirect: { to: localizePath(page), statusCode: 301 } }
-    ])
-  ),
+  // Old addresses of pages that moved (MOVED_PAGES in shared/utils/pagePaths.ts).
+  routeRules: movedPageRules(),
 
   sentry: {
     org: 'timbirotica',
