@@ -1,5 +1,9 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
-import { localizePages, localizePath } from '~~/shared/utils/pagePaths'
+import { MOVED_PAGES, localizePages, localizePath } from '~~/shared/utils/pagePaths'
+
+const root = join(import.meta.dirname, '../../..')
 
 // Every page file's path (as Nuxt writes it) and the address it must have.
 // The catalog, brand and information pages are indexed by search engines:
@@ -65,5 +69,40 @@ describe('localizePages', () => {
         children: [{ path: 'comenzi' }, { path: ':id()', children: [{ path: 'adrese' }] }]
       }
     ])
+  })
+})
+
+// A page file's path as Nuxt writes it: c/[slug].vue is /c/:slug(), and an
+// index file is its folder's path.
+function pagePath(file: string): string {
+  const parts = file.replace(/\.vue$/, '').split('/')
+  if (parts.at(-1) === 'index') parts.pop()
+  return '/' + parts.map((part) => part.replace(/^\[(\w+)\]$/, ':$1()')).join('/')
+}
+
+describe('page files', () => {
+  it('are the pages in the list, each at its address', () => {
+    const files = readdirSync(join(root, 'app/pages'), { recursive: true, encoding: 'utf8' })
+    const pages = files
+      .filter((file) => file.endsWith('.vue'))
+      .map((file) => [pagePath(file), localizePath(pagePath(file))])
+    expect(pages.sort()).toEqual([...ADDRESSES].sort())
+  })
+
+  it('get their addresses and redirects from nuxt.config.ts', () => {
+    const config = readFileSync(join(root, 'nuxt.config.ts'), 'utf8')
+    expect(config).toContain("'pages:extend': localizePages")
+    expect(config).toContain('routeRules: movedPageRules()')
+  })
+})
+
+describe('MOVED_PAGES', () => {
+  const pages = new Set(ADDRESSES.map(([path]) => path))
+  const addresses = new Set(ADDRESSES.map(([, address]) => address))
+
+  it.each(Object.entries(MOVED_PAGES))('moves %s to the page %s', (from, page) => {
+    expect(pages).toContain(page)
+    // An old address that some page has now would hide that page.
+    expect(addresses).not.toContain(from)
   })
 })
