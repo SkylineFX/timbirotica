@@ -256,10 +256,6 @@ const finalVat = computed(() =>
 const isSubmitting = ref(false)
 const termsAccepted = ref(false)
 const toast = useToast()
-// This page's id for its order attempt. A request sent again with it (below)
-// gets the order the first one saved, never a second order. An attempt that
-// saved nothing can reuse it.
-const orderToken = newClientToken()
 
 async function submitOrder() {
   if (isSubmitting.value) return
@@ -382,7 +378,10 @@ async function submitOrder() {
           ? selectedBillingAddressId.value
           : null,
       termsAccepted: true as const,
-      clientToken: orderToken,
+      // This click's id for its order. The request sent again below carries it
+      // and gets the order the first one saved, never a second order. The next
+      // click gets a new one, so it can't be answered with an older order.
+      clientToken: newClientToken(),
       priceSnapshots
     }
 
