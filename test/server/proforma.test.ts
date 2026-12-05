@@ -2,8 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import {
   buildRows,
-  CURRENT_NAME_FOOTNOTE,
-  footerNotes,
   generateProformaPdf,
   INFO_MAX_LINES_PER_VALUE,
   layoutInfoLines,
@@ -142,30 +140,6 @@ describe('generateProformaPdf', () => {
     const at19 = buildRows({ ...input, vatRate: 19 }, await helvetica())
     expect({ net: at19.net, vat: at19.vat }).toEqual({ net: 20, vat: 3.8 })
     expect(at19.rows[0]).toMatchObject({ unitNet: 10, lineNet: 20, lineVat: 3.8 })
-  })
-
-  it("marks a name taken from today's catalog with an asterisk", async () => {
-    const input = proforma(2, (i) => `PRODUS ${i + 1}`)
-    input.items[1]!.nameIsCurrent = true
-
-    const { rows } = buildRows(input, await helvetica())
-    expect(rows.map((row) => row.nameLines.join(' '))).toEqual([
-      'PRODUS 1',
-      'PRODUS 2 *',
-      'Transport'
-    ])
-  })
-
-  it('fits the footnote for those names on one line of the footer', async () => {
-    // The footer is drawn in DejaVu Sans, 1.149 times as wide as Helvetica for this text.
-    const width = (await helvetica()).widthOfTextAtSize(CURRENT_NAME_FOOTNOTE, 8) * 1.15
-    expect(width).toBeLessThan(595.28 - 2 * 36)
-
-    const input = proforma(5)
-    expect(footerNotes(input.items)).not.toContain(CURRENT_NAME_FOOTNOTE)
-    input.items[2] = { ...input.items[2]!, nameIsCurrent: true }
-    expect(footerNotes(input.items)).toEqual([expect.any(String), CURRENT_NAME_FOOTNOTE])
-    expect(await pageCount(input)).toBe(1)
   })
 })
 

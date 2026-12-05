@@ -33,7 +33,6 @@ describe('orderLineView', () => {
       name: 'Agenda EGO 2026',
       sku: 'EGO-VECHI',
       image: '/uploads/products/vechi.jpg',
-      recorded: true,
       link: '/c/agende/agenda-ego'
     })
   })
@@ -44,16 +43,15 @@ describe('orderLineView', () => {
 
   it('keeps the saved details of a product no longer in the catalog, without a link', () => {
     const view = orderLineView(line({ product: null }))
-    expect(view).toMatchObject({ name: 'Agenda EGO 2026', recorded: true, link: null })
+    expect(view).toMatchObject({ name: 'Agenda EGO 2026', link: null })
   })
 
-  it("shows today's details for an order placed before they were saved, and says so", () => {
+  it("shows today's details for an order placed before they were saved", () => {
     const view = orderLineView(line({ productName: null, productSku: null, productImage: null }))
     expect(view).toMatchObject({
       name: 'Agenda EGO 2027',
       sku: 'EGO-NOU',
       image: '/uploads/products/nou.jpg',
-      recorded: false,
       link: '/c/agende/agenda-ego'
     })
   })
@@ -66,7 +64,6 @@ describe('orderLineView', () => {
       name: 'Produs #7, nu mai este in catalog',
       sku: null,
       image: null,
-      recorded: false,
       link: null
     })
   })

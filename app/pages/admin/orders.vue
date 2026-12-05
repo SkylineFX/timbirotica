@@ -106,12 +106,6 @@ const parsedBilling = ref<BillingAddressSnapshot>({})
 const newStatus = ref<OrderStatus | undefined>(undefined)
 const isSavingStatus = ref(false)
 
-// An order placed before product details were saved with it shows today's
-// names, codes and photos (server/utils/orderLines.ts).
-const selectedOrderIsOld = computed(
-  () => selectedOrder.value?.items.some((item) => !item.recorded) ?? false
-)
-
 // A photo that fails to load shows the placeholder instead.
 const brokenImages = ref(new Set<string>())
 function markBroken(src: string | null) {
@@ -447,10 +441,6 @@ const columns: TableColumn<AdminOrder>[] = [
 
           <div class="space-y-3">
             <h5 class="font-semibold text-gray-900">Produse</h5>
-            <p v-if="selectedOrderIsOld" class="text-sm text-gray-500">
-              Comanda a fost plasata inainte sa salvam detaliile produselor. Denumirile, codurile si
-              pozele sunt cele actuale. Preturile si cantitatile sunt cele din comanda.
-            </p>
             <div
               v-for="item in selectedOrder.items"
               :key="item.id"
