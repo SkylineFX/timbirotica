@@ -14,11 +14,7 @@ export interface ProformaInput {
   total: number
   /** The VAT rate (percent) the prices include: VAT_RATE, or the rate saved with the order. */
   vatRate: number
-  /**
-   * `nameIsCurrent` marks a name taken from today's catalog, for an order placed
-   * before names were saved with it. It gets an asterisk and a footnote.
-   */
-  items: Array<{ name: string; quantity: number; priceAtBuy: number; nameIsCurrent?: boolean }>
+  items: Array<{ name: string; quantity: number; priceAtBuy: number }>
   customer: {
     type: 'individual' | 'company'
     name: string
@@ -189,17 +185,6 @@ const NAME_LINE_HEIGHT = 12
 const DISCLAIMER =
   'Acest document este o factura proforma si nu reprezinta document fiscal. Factura fiscala va fi emisa la livrarea/incasarea comenzii.'
 
-/** The footnote under the disclaimer when some names are today's (`nameIsCurrent`). */
-export const CURRENT_NAME_FOOTNOTE =
-  '* Denumire actuala din catalog: comanda a fost plasata inainte ca denumirile sa fie salvate.'
-
-/** The grey notes in the footer: the disclaimer, then the footnote if any name is today's. */
-export function footerNotes(items: ProformaInput['items']): string[] {
-  return items.some((item) => item.nameIsCurrent)
-    ? [DISCLAIMER, CURRENT_NAME_FOOTNOTE]
-    : [DISCLAIMER]
-}
-
 /** Height of a table row whose product name wraps to `nameLineCount` lines. */
 const rowHeight = (nameLineCount: number) => Math.max(28, nameLineCount * NAME_LINE_HEIGHT + 16)
 
@@ -305,8 +290,7 @@ export async function generateProformaPdf(
 
   const footer = {
     payment: paymentMethodLabel(input.paymentMethod),
-    shipping: shippingMethodLabel(input.shippingMethod),
-    notes: footerNotes(input.items)
+    shipping: shippingMethodLabel(input.shippingMethod)
   }
 
   pagePlan.forEach((rowIndexes, pageIndex) => {
@@ -350,12 +334,7 @@ export function buildRows(
 
   const rows: TableRow[] = input.items.map((item, index) => ({
     idx: String(index + 1),
-    nameLines: wrapText(
-      item.nameIsCurrent ? `${item.name} *` : item.name,
-      font,
-      NAME_FONT_SIZE,
-      nameWidth
-    ),
+    nameLines: wrapText(item.name, font, NAME_FONT_SIZE, nameWidth),
     qty: String(item.quantity),
     unitNet: fromBani(splitGross(toBani(item.priceAtBuy), input.vatRate).net),
     lineNet: fromBani(breakdown.rows[index]!.net),
@@ -593,15 +572,11 @@ function drawTotals(
   })
 }
 
-/**
- * Payment and delivery method, disclaimer, the footnote if any, company and
- * bank details, anchored to the bottom. A one-line footnote moves the company
- * and bank lines 10 points down, still clear of the page number.
- */
+/** Payment and delivery method, disclaimer, company and bank details, anchored to the bottom. */
 function drawFooter(
   page: PDFPage,
   { font, fontBold }: Fonts,
-  meta: { payment: string; shipping: string; notes: string[] }
+  meta: { payment: string; shipping: string }
 ) {
   const { width } = page.getSize()
   let fy = FOOTER_TOP
@@ -622,7 +597,7 @@ function drawFooter(
   })
   fy -= 16
 
-  for (const line of meta.notes.flatMap((note) => wrapText(note, font, 8, width - MARGIN * 2))) {
+  for (const line of wrapText(DISCLAIMER, font, 8, width - MARGIN * 2)) {
     page.drawText(line, { x: MARGIN, y: fy, size: 8, font, color: GREY })
     fy -= 10
   }

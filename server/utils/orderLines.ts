@@ -4,7 +4,7 @@
 // A line keeps what its product was when the order was placed (product_name,
 // product_sku, product_image: the order_items_snapshot trigger saves them).
 // Lines saved before that existed have none, so they show the product's current
-// name and photo, marked `recorded: false`: they aren't the order's history.
+// name and photo.
 
 import { fromBani, toBani } from '~~/shared/utils/money'
 
@@ -46,11 +46,6 @@ export interface OrderLineView {
   sku: string | null
   /** The first photo's address, or null to show the placeholder. */
   image: string | null
-  /**
-   * Whether name, SKU and photo are the ones saved with the order. False for an
-   * order placed before they were saved: they are the product's current ones.
-   */
-  recorded: boolean
   /** The product's page today, or null when it's no longer in the catalog. */
   link: string | null
 }
@@ -70,15 +65,13 @@ export function orderLineView(line: SavedOrderLine): OrderLineView {
       ...shown,
       name: line.productName,
       sku: line.productSku,
-      image: line.productImage,
-      recorded: true
+      image: line.productImage
     }
   }
   return {
     ...shown,
     name: product?.name ?? `Produs #${line.productId}, nu mai este in catalog`,
     sku: product?.sku ?? null,
-    image: product?.images?.[0] ?? null,
-    recorded: false
+    image: product?.images?.[0] ?? null
   }
 }

@@ -40,8 +40,7 @@ export default eventHandler(async (event) => {
     items: order.items.map(orderLineView).map((line) => ({
       name: line.name,
       quantity: line.quantity,
-      priceAtBuy: line.priceAtBuy,
-      nameIsCurrent: !line.recorded
+      priceAtBuy: line.priceAtBuy
     })),
     customer
   })

@@ -241,8 +241,7 @@ describe('what an order keeps of its products', () => {
       sku: 'EGOOFFICECH11',
       image: '/uploads/products/agenda-2026.jpg',
       priceAtBuy: 45.5,
-      lineTotal: 91,
-      recorded: true
+      lineTotal: 91
     })
     const saved = await db.query.orders.findFirst()
     expect(saved?.total).toBe(91)
@@ -257,7 +256,7 @@ describe('what an order keeps of its products', () => {
     await db.run(sql`PRAGMA foreign_keys = OFF`)
     await db.delete(schema.products).where(eq(schema.products.id, 1))
     expect(await shownLines()).toEqual([
-      expect.objectContaining({ name: 'Agenda EGO 2026', recorded: true, link: null })
+      expect.objectContaining({ name: 'Agenda EGO 2026', link: null })
     ])
   })
 
