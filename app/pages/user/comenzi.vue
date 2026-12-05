@@ -615,7 +615,8 @@ async function performReorder({
           </UCheckbox>
         </div>
       </template>
-      <template #footer>
+      <!-- Nothing to choose when no product is in stock. -->
+      <template v-if="!noneAvailable" #footer>
         <div class="flex w-full flex-col gap-2">
           <p v-if="cartItems.length > 0" class="text-sm text-gray-600">
             Cosul tau contine deja produse. Le pastrezi sau le inlocuiesti?
