@@ -11,9 +11,9 @@ const { data: categories } = await useCategoryTree()
         v-for="category in categories"
         :key="category.id"
         class="flex h-full flex-col overflow-hidden rounded-sm"
-        :ui="{ body: 'flex-1 flex flex-col !p-0' }"
+        :ui="{ body: 'flex-1 flex flex-col p-0!' }"
       >
-        <div class="flex min-h-[9rem] flex-1 sm:min-h-[10rem]">
+        <div class="flex min-h-36 flex-1 sm:min-h-40">
           <!-- Left: Image -->
           <NuxtLink
             :to="category.to"

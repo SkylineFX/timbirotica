@@ -59,7 +59,7 @@ const toggleFavorite = async () => {
           @error="imageLoaded = true"
         />
 
-        <div class="absolute top-[0px] left-[0px]">
+        <div class="absolute top-0 left-0">
           <UButton
             size="sm"
             :color="isFavorite ? 'primary' : 'neutral'"
@@ -74,7 +74,7 @@ const toggleFavorite = async () => {
       <template #footer>
         <div class="flex h-full w-full flex-1 flex-col gap-4">
           <div class="space-y-2">
-            <p class="truncate-3 min-h-[60px] text-sm font-medium">{{ product.name }}</p>
+            <p class="truncate-3 min-h-15 text-sm font-medium">{{ product.name }}</p>
           </div>
           <div class="flex flex-col items-start gap-1 leading-none">
             <p class="text-xs">Cod: {{ product.sku || '-' }}</p>

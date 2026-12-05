@@ -184,7 +184,7 @@ async function performReorder({ replace }: { replace: boolean }) {
                 class="hidden lg:block"
                 >{{ statusLabel[order.status] }}</UBadge
               >
-              <!-- <span class="relative flex h-3 w-3 flex-shrink-0 lg:hidden">
+              <!-- <span class="relative flex h-3 w-3 shrink-0 lg:hidden">
                     <span v-if="order.status === 'processing'" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-500 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-3 w-3" :class="{ 'bg-yellow-200': order.status === 'processing' }"></span>
                  </span> -->
@@ -198,7 +198,7 @@ async function performReorder({ replace }: { replace: boolean }) {
               v-for="item in order.items"
               :key="item.id"
               :to="item.link ?? undefined"
-              class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-sm border border-gray-200 bg-white transition-colors hover:border-primary"
+              class="h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-gray-200 bg-white transition-colors hover:border-primary"
             >
               <NuxtImg
                 v-if="item.image && !brokenImages.has(item.image)"
@@ -366,7 +366,7 @@ async function performReorder({ replace }: { replace: boolean }) {
                 class="flex gap-4 border-b border-gray-100 py-3 last:border-0"
               >
                 <div
-                  class="h-16 w-16 flex-shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white"
+                  class="h-16 w-16 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-white"
                 >
                   <img
                     v-if="item.image && !brokenImages.has(item.image)"

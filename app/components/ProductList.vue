@@ -176,7 +176,7 @@ const resetFilters = () => {
       v-if="breadcrumbs?.length"
       :items="breadcrumbs"
       :ui="{ separatorIcon: 'w-4 h-4' }"
-      class="mb-6 [&_li]:shrink-0 [&_li:last-child]:min-w-0 [&_li:last-child]:shrink-1 [&_ol]:flex-nowrap [&_ol]:overflow-hidden"
+      class="mb-6 [&_li]:shrink-0 [&_li:last-child]:min-w-0 [&_li:last-child]:shrink [&_ol]:flex-nowrap [&_ol]:overflow-hidden"
     />
     <div class="mb-8 flex flex-col gap-4 rounded-md bg-white p-4">
       <h1 class="flex flex-wrap items-baseline gap-2 text-xl font-bold wrap-anywhere xl:text-2xl">

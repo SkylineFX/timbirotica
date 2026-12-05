@@ -152,7 +152,7 @@ const accordionItems = [
     <UBreadcrumb
       :items="breadcrumbs"
       :ui="{ separatorIcon: 'w-4 h-4' }"
-      class="mb-6 [&_li]:shrink-0 [&_li:last-child]:min-w-0 [&_li:last-child]:shrink-1 [&_ol]:flex-nowrap [&_ol]:overflow-hidden"
+      class="mb-6 [&_li]:shrink-0 [&_li:last-child]:min-w-0 [&_li:last-child]:shrink [&_ol]:flex-nowrap [&_ol]:overflow-hidden"
     />
     <!-- One header for every screen size, so the page has a single h1: above
          the photos on phones, beside them from md up (grid placement). -->
@@ -219,7 +219,7 @@ const accordionItems = [
       </div>
 
       <div class="w-full md:col-span-5 md:col-start-8 md:row-start-2">
-        <div class="flex h-full flex-col md:pb-[0px]">
+        <div class="flex h-full flex-col md:pb-0">
           <!-- Stock Status -->
           <div class="mb-2 flex items-center gap-2 font-medium" :class="stockColor">
             <UBadge

@@ -118,7 +118,7 @@ const columns: TableColumn<AdminProduct>[] = [
 
 <template>
   <div class="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col">
-    <div class="mb-6 flex flex-shrink-0 items-center justify-between">
+    <div class="mb-6 flex shrink-0 items-center justify-between">
       <h1 class="font-serif text-2xl font-semibold">Produse</h1>
       <p v-if="!error" class="text-sm text-gray-500">
         {{ total }} {{ total === 1 ? 'produs' : 'produse' }}
@@ -126,13 +126,13 @@ const columns: TableColumn<AdminProduct>[] = [
     </div>
 
     <div
-      class="mb-4 flex flex-shrink-0 flex-wrap items-center gap-3 rounded-md border border-gray-200 bg-white p-4"
+      class="mb-4 flex shrink-0 flex-wrap items-center gap-3 rounded-md border border-gray-200 bg-white p-4"
     >
       <UInput
         v-model="searchQuery"
         placeholder="Cauta dupa nume sau SKU..."
         icon="i-lucide-search"
-        class="min-w-[260px] flex-1"
+        class="min-w-65 flex-1"
       />
     </div>
 
@@ -168,7 +168,7 @@ const columns: TableColumn<AdminProduct>[] = [
           <NuxtLink
             :to="`/c/${row.original.category?.slug ?? 'toate'}/${row.original.slug}`"
             target="_blank"
-            class="block flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-gray-100 bg-stone-50 transition-colors hover:border-primary"
+            class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-md border border-gray-100 bg-stone-50 transition-colors hover:border-primary"
           >
             <ProductImage
               :src="row.original.images?.[0]"
@@ -180,7 +180,7 @@ const columns: TableColumn<AdminProduct>[] = [
           </NuxtLink>
         </template>
         <template #name-cell="{ row }">
-          <div class="max-w-[280px] text-sm">
+          <div class="max-w-70 text-sm">
             <NuxtLink
               :to="`/c/${row.original.category?.slug ?? 'toate'}/${row.original.slug}`"
               target="_blank"
@@ -222,7 +222,7 @@ const columns: TableColumn<AdminProduct>[] = [
       </UTable>
     </div>
 
-    <div v-if="total > limit" class="mt-4 flex flex-shrink-0 justify-center">
+    <div v-if="total > limit" class="mt-4 flex shrink-0 justify-center">
       <UPagination v-model:page="page" :total="total" :items-per-page="limit" />
     </div>
   </div>

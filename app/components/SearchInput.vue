@@ -139,7 +139,7 @@ const performSearch = () => {
     </Teleport>
   </ClientOnly>
 
-  <div ref="containerRef" class="relative z-[60] w-full">
+  <div ref="containerRef" class="relative z-60 w-full">
     <!-- Typing opens the preview too, not just focusing the box: after Escape
          or a search the box keeps its focus, so no new focus event comes. -->
     <UInput
@@ -191,7 +191,7 @@ const performSearch = () => {
             class="flex items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
           >
             <div
-              class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
+              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
             >
               <ProductImage
                 :src="product.images?.[0]"
@@ -204,7 +204,7 @@ const performSearch = () => {
 
             <div class="min-w-0 flex-1">
               <p
-                class="line-clamp-2 text-sm leading-tight font-medium break-words text-gray-900 dark:text-white"
+                class="line-clamp-2 text-sm leading-tight font-medium wrap-break-word text-gray-900 dark:text-white"
               >
                 {{ product.name }}
               </p>
