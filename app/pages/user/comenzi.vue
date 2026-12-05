@@ -36,12 +36,6 @@ const reviewLines = ref<ReorderLine[]>([])
 const chosenProducts = ref(new Set<number>())
 const noneAvailable = computed(() => reviewLines.value.every((line) => !line.available))
 
-// An order placed before product details were saved with it shows today's
-// names and photos (server/utils/orderLines.ts).
-const selectedOrderIsOld = computed(
-  () => selectedOrder.value?.items.some((item) => !item.recorded) ?? false
-)
-
 // A photo that fails to load shows the placeholder instead.
 const brokenImages = ref(new Set<string>())
 function markBroken(src: string | null) {
@@ -407,10 +401,6 @@ async function addChosenProducts(replace: boolean) {
 
           <div class="mt-6 space-y-4">
             <h5 class="font-semibold text-gray-900">Produse comandate</h5>
-            <p v-if="selectedOrderIsOld" class="text-sm text-gray-500">
-              Comanda a fost plasata inainte sa salvam detaliile produselor. Denumirile si pozele
-              sunt cele actuale. Preturile si cantitatile sunt cele din comanda.
-            </p>
             <div class="flex flex-col gap-3">
               <div
                 v-for="item in selectedOrder.items"
