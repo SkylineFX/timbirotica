@@ -4,12 +4,11 @@ import type { LibSQLDatabase } from 'drizzle-orm/libsql'
 import * as schema from '../db/schema'
 import { combineCartLines, type CartLine } from '~~/shared/utils/cart'
 import { splitIntoChunks } from '~~/shared/utils/chunk'
-import { toBani } from '~~/shared/utils/money'
 import { PRODUCT_IDS_PER_LOOKUP, buildCartAdds } from './cartMerge'
 
-// "Comanda din nou" first compares the order's products with today's
-// (readReorderReview). When one has another name or price, or is out of stock,
-// the page lets the customer choose; otherwise it adds them all at once.
+// "Comanda din nou" first lists the order's products as they are today
+// (readReorderReview), in a window where the customer chooses which go into
+// the cart; the ones out of stock can't be chosen.
 //
 // Adding puts the lines of a past order back into the cart in one request,
 // whatever the size of the order: one product lookup batch and one write
@@ -25,7 +24,7 @@ export interface ReorderResult {
   skipped: string[]
 }
 
-/** One product of a past order, compared with the product today. */
+/** One product of a past order, as it is today. */
 export interface ReorderReviewLine {
   productId: number
   /** The quantity in the order. */
@@ -36,29 +35,22 @@ export interface ReorderReviewLine {
   image: string | null
   /** Today's price per unit, VAT included. Null when the product is gone. */
   price: number | null
-  /** The name in the order, when it differs from today's. */
-  oldName: string | null
-  /** The price per unit in the order, when it differs from today's. */
-  oldPrice: number | null
   /** In stock today. A product that isn't can't be chosen. */
   available: boolean
-  /** Chosen at first: in stock, with the name and price it had in the order. */
-  ticked: boolean
 }
 
 export interface OrderLineToReview {
   productId: number
   quantity: number
-  priceAtBuy: number
-  /** Null for orders placed before names were saved: then only price and stock count. */
+  /** The name saved with the order, or null for orders placed before names were saved. */
   productName: string | null
   /** The product today, or null when it's no longer in the catalog. */
   product: { name: string; price: number; stock: number; images: string[] | null } | null
 }
 
 /**
- * Compares each product of an order with the product today, one line per
- * product (repeated lines add up; the first one's name and price count).
+ * One line per product of an order (repeated lines add up), as the product is
+ * today. The ones out of stock come first; otherwise the order's own order.
  */
 export function reviewReorder(lines: readonly OrderLineToReview[]): ReorderReviewLine[] {
   const byProduct = new Map<number, ReorderReviewLine>()
@@ -69,35 +61,25 @@ export function reviewReorder(lines: readonly OrderLineToReview[]): ReorderRevie
       continue
     }
     const { product } = line
-    const oldName =
-      product && line.productName !== null && line.productName !== product.name
-        ? line.productName
-        : null
-    const oldPrice =
-      product && toBani(line.priceAtBuy) !== toBani(product.price) ? line.priceAtBuy : null
-    const available = (product?.stock ?? 0) > 0
     byProduct.set(line.productId, {
       productId: line.productId,
       quantity: line.quantity,
       name: product?.name ?? line.productName ?? `Produsul #${line.productId}`,
       image: product?.images?.[0] ?? null,
       price: product?.price ?? null,
-      oldName,
-      oldPrice,
-      available,
-      ticked: available && oldName === null && oldPrice === null
+      available: (product?.stock ?? 0) > 0
     })
   }
-  return [...byProduct.values()]
+  // sort is stable, so each group keeps the order's own order.
+  return [...byProduct.values()].sort((a, b) => Number(a.available) - Number(b.available))
 }
 
-/** Reads an order's lines and compares them with today's products (reviewReorder). */
+/** Reads an order's lines with today's products (reviewReorder). */
 export async function readReorderReview(db: Db, orderId: number): Promise<ReorderReviewLine[]> {
   const lines = await db
     .select({
       productId: schema.orderItems.productId,
       quantity: schema.orderItems.quantity,
-      priceAtBuy: schema.orderItems.priceAtBuy,
       productName: schema.orderItems.productName,
       product: {
         name: schema.products.name,
