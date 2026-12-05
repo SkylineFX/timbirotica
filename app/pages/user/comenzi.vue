@@ -94,11 +94,12 @@ async function cancelOrder() {
 // once; otherwise a window lists them, with the changed ones unticked and the
 // ones out of stock disabled, and the customer chooses.
 async function orderAgain() {
-  if (!selectedOrder.value?.items?.length || isReorderLoading.value) return
+  const order = selectedOrder.value
+  if (!order?.items?.length || isReorderLoading.value) return
   isReorderLoading.value = true
   let lines: ReorderLine[]
   try {
-    const check = await $fetch(`/api/user/orders/${selectedOrder.value.id}/reorder`, {
+    const check = await $fetch(`/api/user/orders/${order.id}/reorder`, {
       signal: requestLimit()
     })
     lines = check.lines
@@ -112,6 +113,10 @@ async function orderAgain() {
   } finally {
     isReorderLoading.value = false
   }
+
+  // Closed, or another order opened, while the check was on its way: the
+  // customer moved on, and the steps below would act on the order now shown.
+  if (!isOrderModalOpen.value || selectedOrder.value?.id !== order.id) return
 
   if (lines.some((line) => !line.ticked)) {
     reviewLines.value = lines
