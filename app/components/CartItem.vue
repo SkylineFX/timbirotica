@@ -35,11 +35,11 @@ const remove = async () => {
       :to="`/c/${item.product?.category?.slug}/${item.product?.slug}`"
       class="flex flex-shrink-0 cursor-pointer items-center justify-center rounded-sm border border-gray-200 p-1"
     >
-      <NuxtImg
-        :src="item.product?.images?.[0] || 'https://placehold.co/100'"
+      <ProductImage
+        :src="item.product?.images?.[0]"
         :alt="item.product?.name"
         loading="lazy"
-        class="h-16 w-16 shrink-0 rounded-sm bg-white object-contain"
+        class="h-16 w-16 shrink-0 rounded-sm object-contain"
         :class="variant === 'checkout' ? 'p-1' : ''"
       />
     </NuxtLink>
