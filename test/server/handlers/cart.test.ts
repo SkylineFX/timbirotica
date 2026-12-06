@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
@@ -29,6 +29,9 @@ beforeEach(async () => {
   other = shop.browser()
   await other.signInAs(await addCustomer(shop.db, { email: 'alt@example.com' }))
 })
+
+// Background work (emails) finishes inside its own test.
+afterEach(() => shop.settle())
 
 describe('the cart', () => {
   it('needs a signed-in customer', async () => {

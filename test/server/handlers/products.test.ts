@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as schema from '~~/server/db/schema'
 import { addSearchIndex } from '../testDb'
 import { openShop, type Browser, type Shop } from './harness'
@@ -65,6 +65,9 @@ beforeEach(async () => {
     ])
   await addSearchIndex(db)
 })
+
+// Background work (emails) finishes inside its own test.
+afterEach(() => shop.settle())
 
 describe('GET /api/products', () => {
   it('lists a category with its subcategories, newest first, with its facets', async () => {

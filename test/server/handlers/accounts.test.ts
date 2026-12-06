@@ -44,8 +44,10 @@ beforeEach(async () => {
   visitor = shop.browser()
 })
 
-afterEach(() => {
+// Background work (emails) finishes inside its own test.
+afterEach(async () => {
   vi.useRealTimers()
+  await shop.settle()
 })
 
 describe('registering and confirming the email', () => {
@@ -339,6 +341,17 @@ describe('the admin pages', () => {
     }
   })
 
+  it('refuse admin addresses with no handler, so the middleware itself is checked', async () => {
+    const customer = shop.browser()
+    await customer.signInAs(await addCustomer(shop.db))
+    for (const path of ['/api/admin/nope', '/api/%61dmin/nope', '/api/admin']) {
+      expect((await shop.browser().get(path)).status, path).toBe(401)
+      expect((await customer.get(path)).status, path).toBe(403)
+    }
+    // The path is decoded before the middleware, as in Nitro.
+    expect((await customer.get('/api/%61dmin/orders')).status).toBe(403)
+  })
+
   it('refuse a customer who writes the address with escaped letters', async () => {
     const customer = shop.browser()
     await customer.signInAs(await addCustomer(shop.db))
@@ -356,9 +369,10 @@ describe('the admin pages', () => {
     const admin = shop.browser()
     await admin.signInAs(await addCustomer(shop.db, { email: 'admin@example.com', role: 'admin' }))
     for (const { method, path } of adminRoutes) {
-      expect([401, 403], `${method} ${path}`).not.toContain(
-        (await call(admin, method, path)).status
-      )
+      const { status } = await call(admin, method, path)
+      expect([401, 403], `${method} ${path}`).not.toContain(status)
+      expect(status, `${method} ${path}`).toBeLessThan(500)
     }
+    expect(shop.serverErrors).toEqual([])
   })
 })

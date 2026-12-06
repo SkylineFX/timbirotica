@@ -45,11 +45,13 @@ globalThis.fetch = async (input: RequestInfo | URL) => {
   const url = input instanceof Request ? input.url : String(input)
   throw new Error(`No network in handler tests: ${url}`)
 }
-const serverUtils = import.meta.glob<Record<string, unknown>>([
+// Nitro auto-imports shared/utils as well.
+const autoImported = import.meta.glob<Record<string, unknown>>([
   '../../../server/utils/*.ts',
-  '!../../../server/utils/db.ts'
+  '!../../../server/utils/db.ts',
+  '../../../shared/utils/*.ts'
 ])
-for (const load of Object.values(serverUtils)) Object.assign(globalThis, await load())
+for (const load of Object.values(autoImported)) Object.assign(globalThis, await load())
 
 type Handler = h3.EventHandler
 type HandlerModule = { default: Handler }
@@ -61,7 +63,7 @@ const middlewareFiles = import.meta.glob<HandlerModule>('../../../server/middlew
 export function routeOfFile(file: string): { method: h3.RouterMethod | 'all'; path: string } {
   const [, name = '', method] =
     file
-      .replace(/^.*\/server/, '')
+      .replace(/^.*?\/server(?=\/api\/|\/middleware\/)/, '')
       .replace(/\.ts$/, '')
       .match(/^(.*?)(?:\.(get|post|put|patch|delete))?$/) ?? []
   const path = (name.replace(/\/index$/, '') || '/').replace(/\[(\w+)\]/g, ':$1')
@@ -80,6 +82,8 @@ function withNitroErrors(handler: Handler, serverErrors: unknown[]): Handler {
       const error = h3.createError(caught as Error)
       if (error.statusCode >= 500) serverErrors.push(caught)
       h3.setResponseStatus(event, error.statusCode)
+      // Like Nitro in production, a throw not made with createError shows nothing of itself.
+      if (error.unhandled) return { statusCode: error.statusCode, message: 'Server Error' }
       return { statusCode: error.statusCode, message: error.message, data: error.data }
     }
   })
@@ -193,7 +197,8 @@ export async function openShop(): Promise<Shop> {
     )
   }
 
-  const router = h3.createRouter()
+  // Preemptive like Nitro's: a route with the wrong method answers 405.
+  const router = h3.createRouter({ preemptive: true })
   for (const [file, load] of Object.entries(apiFiles)) {
     const { method, path } = routeOfFile(file)
     const handler = withNitroErrors(
