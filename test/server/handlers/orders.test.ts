@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { count, eq } from 'drizzle-orm'
 import * as schema from '~~/server/db/schema'
 import { MAX_ORDERS_PER_HOUR } from '~~/shared/constants/order'
@@ -10,6 +10,7 @@ import {
   addProducts,
   openShop,
   renderedEmails,
+  type Answer,
   type Browser,
   type Shop
 } from './harness'
@@ -58,6 +59,9 @@ beforeEach(async () => {
   customer = shop.browser()
   await customer.signInAs(customerId)
 })
+
+// Background work (emails) finishes inside its own test.
+afterEach(() => shop.settle())
 
 describe('POST /api/orders', () => {
   it('saves the cart as an order, empties the cart and emails both sides', async () => {
@@ -117,6 +121,64 @@ describe('POST /api/orders', () => {
     expect(await orderCount()).toBe(1)
     expect(await cartLines()).toBe(1)
     expect(emailsTo('OrderConfirmation')).toHaveLength(1)
+  })
+
+  // The order's batch is the only one the order handler runs. Holding it while
+  // a second request goes through puts the two at the same moment every time.
+  const whileSaving = (second: () => Promise<Answer>) => {
+    const realBatch = shop.db.batch.bind(shop.db)
+    const result: { answer?: Answer } = {}
+    vi.spyOn(shop.db, 'batch').mockImplementationOnce(async (statements) => {
+      result.answer = await second()
+      return realBatch(statements)
+    })
+    return result
+  }
+
+  it('answers two copies of one attempt at the same moment with the one order', async () => {
+    await addToCart(1, 1)
+    const second = whileSaving(() =>
+      customer.post('/api/orders', orderBody({ clientToken: token(9) }))
+    )
+    const first = await customer.post('/api/orders', orderBody({ clientToken: token(9) }))
+    await shop.settle()
+
+    expect([first.status, second.answer?.status]).toEqual([200, 200])
+    expect(first.body.orderNumber).toBe(second.answer?.body.orderNumber)
+    expect(await orderCount()).toBe(1)
+    expect(emailsTo('OrderConfirmation')).toHaveLength(1)
+  })
+
+  it('orders a cart once when two tabs send it at the same moment', async () => {
+    await addToCart(1, 1)
+    const second = whileSaving(() =>
+      customer.post('/api/orders', orderBody({ clientToken: token(11) }))
+    )
+    const first = await customer.post('/api/orders', orderBody({ clientToken: token(10) }))
+
+    expect([second.answer?.status, first.status]).toEqual([200, 409])
+    expect(first.body.message).toBe(
+      'Comanda pentru acest cos a fost deja plasata. O gasesti in Comenzile mele.'
+    )
+    expect(await orderCount()).toBe(1)
+  })
+
+  it('counts money in whole bani, not by adding lei', async () => {
+    await shop.db.update(schema.products).set({ price: 1.1 }).where(eq(schema.products.id, 1))
+    await addToCart(1, 3)
+    const companyId = await addCompany(shop.db, customerId)
+    await customer.post(
+      '/api/orders',
+      orderBody({
+        shippingMethod: 'pickup',
+        shippingAddressId: null,
+        billingSameAsShipping: false,
+        billingAddressId: companyId
+      })
+    )
+    const order = await shop.db.query.orders.findFirst({ with: { items: true } })
+    // 1.1 * 3 is 3.3000000000000003 in lei.
+    expect([order!.total, order!.items[0]!.priceAtBuy]).toEqual([3.3, 1.1])
   })
 
   it('refuses a damaged attempt id', async () => {

@@ -5,7 +5,9 @@ export const testRuntimeConfig = {
   session: {
     name: 'nuxt-session',
     password: 'handler-tests-session-password-at-least-32-characters',
-    cookie: { sameSite: 'lax' as const }
+    cookie: { sameSite: 'lax' as const },
+    // As in nuxt.config.ts: a session only ever comes from the cookie.
+    sessionHeader: false as const
   },
   hash: {},
   // Without a key no email is sent (server/utils/email.ts). A test that needs

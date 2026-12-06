@@ -19,12 +19,19 @@ describe('the handler test harness', () => {
       method: 'post',
       path: '/api/contact'
     })
+    // A folder named server above the repository, or a file whose name starts with it.
+    expect(routeOfFile('/home/server/shop/server/api/admin/server-status.get.ts')).toEqual({
+      method: 'get',
+      path: '/api/admin/server-status'
+    })
   })
 
   it('answers 404 for an address no file has, and Nitro-style errors', async () => {
     const shop = await openShop()
     const answer = await shop.browser().get('/api/no-such-thing')
     expect(answer.status).toBe(404)
+    // A known address with the wrong method answers 405, as in Nitro.
+    expect((await shop.browser().request('DELETE', '/api/contact')).status).toBe(405)
     const signedOut = await shop.browser().get('/api/user/orders')
     expect(signedOut.status).toBe(401)
     expect(signedOut.body.message).toMatch(/autentificat/)
