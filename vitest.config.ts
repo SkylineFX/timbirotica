@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
-// Plain Vitest (no Nuxt runtime): the suite covers pure logic in `shared/` and the
-// pure `useOrderStatus` lookup, so a lightweight node environment is enough. Nuxt-aware
-// component/handler integration tests (needing @nuxt/test-utils) are deliberately out
-// of scope for now. Aliases mirror the project's so tests import like the app does.
+// Plain Vitest (no Nuxt runtime). The request handlers run in test/server/handlers
+// through a small harness instead of a Nuxt build: '#imports' points at its
+// stand-in, and nuxt-auth-utils is inlined so that alias reaches it. Aliases
+// mirror the project's so tests import like the app does.
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
 export default defineConfig({
@@ -14,6 +14,7 @@ export default defineConfig({
     // even on a machine set to Romanian time.
     env: { TZ: 'UTC' },
     include: ['test/**/*.test.ts'],
+    server: { deps: { inline: [/nuxt-auth-utils/] } },
     coverage: {
       provider: 'v8',
       include: ['shared/**/*.ts', 'app/composables/**/*.ts', 'scripts/lib/**/*.ts']
@@ -25,7 +26,8 @@ export default defineConfig({
       '~~': r('.'),
       '@@': r('.'),
       '~': r('./app'),
-      '@': r('./app')
+      '@': r('./app'),
+      '#imports': r('./test/server/handlers/nuxtImports.ts')
     }
   }
 })
