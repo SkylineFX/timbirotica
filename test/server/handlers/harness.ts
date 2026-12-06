@@ -83,7 +83,7 @@ function withNitroErrors(handler: Handler, serverErrors: unknown[]): Handler {
       if (error.statusCode >= 500) serverErrors.push(caught)
       h3.setResponseStatus(event, error.statusCode)
       // Like Nitro in production, a throw not made with createError shows nothing of itself.
-      if (error.unhandled) return { statusCode: error.statusCode, message: 'Server Error' }
+      if (!h3.isError(caught)) return { statusCode: error.statusCode, message: 'Server Error' }
       return { statusCode: error.statusCode, message: error.message, data: error.data }
     }
   })
@@ -227,7 +227,8 @@ export async function openShop(): Promise<Shop> {
       return { ok: true }
     })
   )
-  app.use(router)
+  // The router's own 404 and 405 get Nitro's answer too.
+  app.use(withNitroErrors(router.handler, serverErrors))
 
   const shop: Shop = {
     db,
