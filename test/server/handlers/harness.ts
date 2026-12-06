@@ -197,7 +197,6 @@ export async function openShop(): Promise<Shop> {
     )
   }
 
-  // Preemptive like Nitro's: a route with the wrong method answers 405.
   const router = h3.createRouter({ preemptive: true })
   for (const [file, load] of Object.entries(apiFiles)) {
     const { method, path } = routeOfFile(file)
@@ -227,7 +226,14 @@ export async function openShop(): Promise<Shop> {
       return { ok: true }
     })
   )
-  // The router's own 404 and 405 get Nitro's answer too.
+  // Nuxt's page renderer answers every address no handler takes, including a
+  // known address asked with the wrong method: for /api, a 404.
+  router.use(
+    '/**',
+    h3.eventHandler((event) => {
+      throw h3.createError({ statusCode: 404, message: `Page not found: ${event.path}` })
+    })
+  )
   app.use(withNitroErrors(router.handler, serverErrors))
 
   const shop: Shop = {

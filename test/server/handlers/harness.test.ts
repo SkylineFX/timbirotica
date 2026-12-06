@@ -31,8 +31,13 @@ describe('the handler test harness', () => {
     const shop = await openShop()
     const answer = await shop.browser().get('/api/no-such-thing')
     expect(answer.status).toBe(404)
-    // A known address with the wrong method answers 405, as in Nitro.
-    expect((await shop.browser().request('DELETE', '/api/contact')).status).toBe(405)
+    // A known address asked with the wrong method falls through to Nuxt's page
+    // renderer, which answers 404 (checked in the local app, 6 December).
+    const wrongMethod = await shop.browser().request('DELETE', '/api/contact')
+    expect([wrongMethod.status, wrongMethod.body.message]).toEqual([
+      404,
+      'Page not found: /api/contact'
+    ])
     const signedOut = await shop.browser().get('/api/user/orders')
     expect(signedOut.status).toBe(401)
     expect(signedOut.body.message).toMatch(/autentificat/)
