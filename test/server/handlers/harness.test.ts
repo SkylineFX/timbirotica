@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { openShop, routeOfFile } from './harness'
+import { sql } from 'drizzle-orm'
+import { addCustomer, openShop, routeOfFile } from './harness'
 
 describe('the handler test harness', () => {
   it('gives each file the address and method Nitro gives it', () => {
@@ -35,5 +36,19 @@ describe('the handler test harness', () => {
     const signedOut = await shop.browser().get('/api/user/orders')
     expect(signedOut.status).toBe(401)
     expect(signedOut.body.message).toMatch(/autentificat/)
+    expect((await shop.browser().get('/api/no-such-thing')).body.message).toBeTruthy()
+  })
+
+  it('answers a crash with "Server Error" and nothing of the error, as Nitro does', async () => {
+    const shop = await openShop()
+    const customer = shop.browser()
+    await customer.signInAs(await addCustomer(shop.db))
+    await shop.db.run(sql`DROP TABLE favorites`)
+    const answer = await customer.get('/api/favorites')
+    expect([answer.status, answer.body]).toEqual([
+      500,
+      { statusCode: 500, message: 'Server Error' }
+    ])
+    expect(shop.serverErrors).toHaveLength(1)
   })
 })
