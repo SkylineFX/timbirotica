@@ -128,7 +128,8 @@ onBeforeMount(() => {
   if (!useNuxtApp().isHydrating) return
   const input = document.getElementById(INPUT_ID)
   if (!(input instanceof HTMLInputElement)) return
-  if (input.value && input.value !== query.value) query.value = input.value
+  // Deleting counts too: an emptied box on a search page stays empty.
+  if (input.value !== query.value) query.value = input.value
 })
 
 // A box that already has the focus when the page takes it over gets no focus
