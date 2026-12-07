@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { InternalApi } from 'nitropack/types'
 import { productPage } from '~/utils/productPage'
 import { isSearchLongEnough } from '~~/shared/utils/search'
@@ -121,7 +121,7 @@ const performSearch = () => {
 
 // Text typed before the page finished loading: the box was already on the
 // page, and Vue would replace its text with the value it starts with. Read it
-// before Vue takes over the box, and keep it, with the focus if it has it.
+// before Vue takes over the box, and keep it.
 onBeforeMount(() => {
   // Only on the first page load: a box built later (leaving the account pages
   // rebuilds the header) would read the old box, still on the page.
@@ -129,7 +129,12 @@ onBeforeMount(() => {
   const input = document.getElementById(INPUT_ID)
   if (!(input instanceof HTMLInputElement)) return
   if (input.value && input.value !== query.value) query.value = input.value
-  if (document.activeElement === input) hasFocus.value = true
+})
+
+// A box that already has the focus when the page takes it over gets no focus
+// event, so read it once the box is on the page.
+onMounted(() => {
+  hasFocus.value = containerRef.value?.contains(document.activeElement) ?? false
 })
 
 onUnmounted(stopPreview)
@@ -146,12 +151,14 @@ onUnmounted(stopPreview)
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
       >
-        <!-- A tap on it closes the list: iOS doesn't take the focus out of the box for it. -->
+        <!-- A tap on it closes the list (iOS doesn't take the focus out of the box
+             for it). On the click, not the press, so it stays under the finger
+             until the tap ends and nothing under it gets the tap. -->
         <div
           v-if="showsPanel"
           class="fixed inset-0 z-40 bg-black/20"
           aria-hidden="true"
-          @pointerdown="dismissed = true"
+          @click="dismissed = true"
         />
       </Transition>
     </Teleport>
