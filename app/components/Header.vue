@@ -40,12 +40,18 @@ watch(
 )
 
 // The box shows the search on the search page, also one opened from a link or
-// with Back, and is empty elsewhere.
+// with Back, and empties on any other page. A filter, sort or page change on
+// the same page leaves it alone.
+const shownSearch = computed(() => {
+  const q = route.query.q
+  return route.name === 'search'
+    ? { key: `search:${q}`, text: typeof q === 'string' ? q : '' }
+    : { key: `page:${route.path}`, text: '' }
+})
 watch(
-  () => [route.name, route.query.q],
+  () => shownSearch.value.key,
   () => {
-    const q = route.query.q
-    searchQuery.value = route.name === 'search' && typeof q === 'string' ? q : ''
+    searchQuery.value = shownSearch.value.text
   },
   { immediate: true }
 )

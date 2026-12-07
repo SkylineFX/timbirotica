@@ -71,8 +71,9 @@ async function loadPreview(q: string) {
   } catch (error) {
     // Stopped for newer text, a search or a closed list.
     if (controller.signal.aborted) return
+    // A failed preview shows nothing, not "Nu s-au gasit produse.".
     console.error('Search preview error:', error)
-    products.value = []
+    return
   } finally {
     if (request === controller) {
       request = undefined
@@ -106,6 +107,13 @@ function onType() {
   dismissed.value = false
 }
 
+// A product opens its page: the list closes, and the box lets go of the focus
+// it kept for the click, so a phone's keyboard closes too.
+function onProductClick() {
+  dismissed.value = true
+  document.getElementById(INPUT_ID)?.blur()
+}
+
 const performSearch = () => {
   dismissed.value = true
   emit('search')
@@ -115,6 +123,9 @@ const performSearch = () => {
 // page, and Vue would replace its text with the value it starts with. Read it
 // before Vue takes over the box, and keep it, with the focus if it has it.
 onBeforeMount(() => {
+  // Only on the first page load: a box built later (leaving the account pages
+  // rebuilds the header) would read the old box, still on the page.
+  if (!useNuxtApp().isHydrating) return
   const input = document.getElementById(INPUT_ID)
   if (!(input instanceof HTMLInputElement)) return
   if (input.value && input.value !== query.value) query.value = input.value
@@ -135,7 +146,13 @@ onUnmounted(stopPreview)
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
       >
-        <div v-if="showsPanel" class="fixed inset-0 z-40 bg-black/20" aria-hidden="true" />
+        <!-- A tap on it closes the list: iOS doesn't take the focus out of the box for it. -->
+        <div
+          v-if="showsPanel"
+          class="fixed inset-0 z-40 bg-black/20"
+          aria-hidden="true"
+          @pointerdown="dismissed = true"
+        />
       </Transition>
     </Teleport>
   </ClientOnly>
@@ -197,7 +214,7 @@ onUnmounted(stopPreview)
             :key="product.id"
             :to="productPage(product)"
             class="flex items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
-            @click="dismissed = true"
+            @click="onProductClick"
           >
             <div
               class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
