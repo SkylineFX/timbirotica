@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeMount, onUnmounted, ref, watch } from 'vue'
 import type { InternalApi } from 'nitropack/types'
 import { productPage } from '~/utils/productPage'
 import { isSearchLongEnough } from '~~/shared/utils/search'
@@ -22,7 +22,7 @@ const query = computed({
 })
 const trimmed = computed(() => query.value.trim())
 
-// There is one search box on the page.
+// There is one search box on the page; text typed before the page loaded is read by this id.
 const INPUT_ID = 'search-input'
 
 // The list is open while the box or its list has the focus, the text is long
@@ -110,6 +110,16 @@ const performSearch = () => {
   dismissed.value = true
   emit('search')
 }
+
+// Text typed before the page finished loading: the box was already on the
+// page, and Vue would replace its text with the value it starts with. Read it
+// before Vue takes over the box, and keep it, with the focus if it has it.
+onBeforeMount(() => {
+  const input = document.getElementById(INPUT_ID)
+  if (!(input instanceof HTMLInputElement)) return
+  if (input.value && input.value !== query.value) query.value = input.value
+  if (document.activeElement === input) hasFocus.value = true
+})
 
 onUnmounted(stopPreview)
 </script>
