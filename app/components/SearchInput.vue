@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { InternalApi } from 'nitropack/types'
 import { productPage } from '~/utils/productPage'
+import { isSearchLongEnough } from '~~/shared/utils/search'
+
+// The header's search box, one for every screen width, with a list of matching
+// products under it while the customer types.
 
 // A product in the preview, as GET /api/products sends it.
 type PreviewProduct = InternalApi['/api/products']['get']['products'][number]
@@ -12,112 +16,102 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'search'])
 
-const localQuery = computed({
+const query = computed({
   get: () => props.modelValue,
-  set: (val) => emit('update:modelValue', val)
+  set: (value: string) => emit('update:modelValue', value)
 })
+const trimmed = computed(() => query.value.trim())
 
-const isOpen = ref(false)
-const isLoading = ref(false)
-const products = ref<PreviewProduct[]>([])
+// There is one search box on the page.
+const INPUT_ID = 'search-input'
+
+// The list is open while the box or its list has the focus, the text is long
+// enough, and the customer hasn't closed it (Escape, a search or a product)
+// since they last typed. Nothing else opens or closes it.
 const containerRef = ref<HTMLElement | null>(null)
+const hasFocus = ref(false)
+const dismissed = ref(false)
+const isOpen = computed(
+  () => hasFocus.value && !dismissed.value && isSearchLongEnough(trimmed.value)
+)
 
-// Cache: simple LRU map limit to 50
-const searchCache = new Map<string, PreviewProduct[]>()
-let abortController: AbortController | null = null
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
+// The preview shown: the products found for `shownQuery`, or a spinner while
+// the one for the text in the box is on its way.
+const products = ref<PreviewProduct[]>([])
+const shownQuery = ref('')
+const isLoading = ref(false)
+const showsPanel = computed(
+  () => isOpen.value && (isLoading.value || shownQuery.value === trimmed.value)
+)
 
-const fetchPreview = async (query: string) => {
-  if (query.length < 3) {
-    products.value = []
-    return
-  }
+// The last 50 previews.
+const cache = new Map<string, PreviewProduct[]>()
+let timer: ReturnType<typeof setTimeout> | undefined
+let request: AbortController | undefined
 
-  if (searchCache.has(query)) {
-    products.value = searchCache.get(query)!
-    return
-  }
+/** Stops the preview waiting to be sent or on its way. */
+function stopPreview() {
+  clearTimeout(timer)
+  request?.abort()
+  request = undefined
+  isLoading.value = false
+}
 
-  if (abortController) {
-    abortController.abort()
-  }
-
-  abortController = new AbortController()
-  isLoading.value = true
-
+async function loadPreview(q: string) {
+  const controller = new AbortController()
+  request = controller
   try {
-    const res = await $fetch('/api/products', {
-      query: { q: query, limit: 5, facets: 0 },
-      signal: abortController.signal
+    const answer = await $fetch('/api/products', {
+      query: { q, limit: 5, facets: 0 },
+      signal: controller.signal
     })
-
-    products.value = res.products || []
-    searchCache.set(query, products.value)
-
-    // Enforce max cache size
-    if (searchCache.size > 50) {
-      const firstKey = searchCache.keys().next().value
-      if (firstKey !== undefined) {
-        searchCache.delete(firstKey)
-      }
-    }
+    products.value = answer.products
+    cache.set(q, answer.products)
+    if (cache.size > 50) cache.delete(cache.keys().next().value!)
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      // Ignored
-    } else {
-      console.error('Search preview error:', error)
-    }
+    // Stopped for newer text, a search or a closed list.
+    if (controller.signal.aborted) return
+    console.error('Search preview error:', error)
+    products.value = []
   } finally {
-    isLoading.value = false
+    if (request === controller) {
+      request = undefined
+      isLoading.value = false
+    }
   }
+  shownQuery.value = q
 }
 
-watch(localQuery, (newQuery) => {
-  if (debounceTimer) clearTimeout(debounceTimer)
-
-  const trimmed = newQuery.trim()
-  if (trimmed.length < 3) {
-    products.value = []
+// A preview is fetched only for an open list, 300 ms after the last key. A
+// closed list (a search, Escape, a click elsewhere) stops the one waiting.
+const wantedQuery = computed(() => (isOpen.value ? trimmed.value : ''))
+watch(wantedQuery, (q) => {
+  stopPreview()
+  if (!q) return
+  const cached = cache.get(q)
+  if (cached) {
+    products.value = cached
+    shownQuery.value = q
     return
   }
-
-  debounceTimer = setTimeout(() => {
-    fetchPreview(trimmed)
-  }, 300)
+  isLoading.value = true
+  timer = setTimeout(() => void loadPreview(q), 300)
 })
 
-const onPointerDown = (e: PointerEvent) => {
-  if (containerRef.value && !containerRef.value.contains(e.target as Node)) {
-    isOpen.value = false
-  }
+function onFocusOut(event: FocusEvent) {
+  hasFocus.value = containerRef.value?.contains(event.relatedTarget as Node | null) ?? false
 }
 
-const onKeyDown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape') isOpen.value = false
+function onType() {
+  dismissed.value = false
 }
-
-const router = useRouter()
-const stopAfterEach = router.afterEach(() => {
-  isOpen.value = false
-})
-
-onMounted(() => {
-  document.addEventListener('pointerdown', onPointerDown)
-  document.addEventListener('keydown', onKeyDown)
-})
-
-onUnmounted(() => {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  if (abortController) abortController.abort()
-  document.removeEventListener('pointerdown', onPointerDown)
-  document.removeEventListener('keydown', onKeyDown)
-  stopAfterEach()
-})
 
 const performSearch = () => {
-  isOpen.value = false
+  dismissed.value = true
   emit('search')
 }
+
+onUnmounted(stopPreview)
 </script>
 
 <template>
@@ -131,29 +125,29 @@ const performSearch = () => {
         leave-from-class="opacity-100"
         leave-to-class="opacity-0"
       >
-        <div
-          v-if="isOpen && localQuery.trim().length >= 3"
-          class="fixed inset-0 z-40 bg-black/20"
-          aria-hidden="true"
-        />
+        <div v-if="showsPanel" class="fixed inset-0 z-40 bg-black/20" aria-hidden="true" />
       </Transition>
     </Teleport>
   </ClientOnly>
 
-  <div ref="containerRef" class="relative z-60 w-full">
-    <!-- Typing opens the preview too, not just focusing the box: after Escape
-         or a search the box keeps its focus, so no new focus event comes. -->
+  <div
+    ref="containerRef"
+    class="relative z-60 w-full"
+    @focusin="hasFocus = true"
+    @focusout="onFocusOut"
+    @keydown.escape="dismissed = true"
+  >
     <UInput
-      v-model="localQuery"
+      :id="INPUT_ID"
+      v-model="query"
       size="md"
       variant="outline"
       placeholder="Cauta produse..."
       class="w-full"
       color="primary"
       :ui="{ base: 'text-sm' }"
-      @update:model-value="isOpen = true"
+      @update:model-value="onType"
       @keyup.enter="performSearch"
-      @focus="isOpen = true"
     >
       <template #trailing>
         <UButton
@@ -176,9 +170,12 @@ const performSearch = () => {
       leave-from-class="transform scale-100 opacity-100"
       leave-to-class="transform scale-95 opacity-0"
     >
+      <!-- mousedown.prevent: a click on a product keeps the focus in the box, so
+           the list doesn't close before the click lands (Safari doesn't focus links). -->
       <div
-        v-if="isOpen && localQuery.trim().length >= 3"
+        v-if="showsPanel"
         class="absolute top-full right-0 left-0 mt-3 flex max-h-[calc(100dvh-8rem)] flex-col overflow-hidden rounded-md rounded-t-none border border-gray-200 bg-white shadow-sm sm:mt-4 dark:border-gray-800 dark:bg-gray-900"
+        @mousedown.prevent
       >
         <div v-if="isLoading" class="flex items-center justify-center p-8">
           <UIcon name="i-lucide-loader-2" class="h-6 w-6 animate-spin text-primary" />
@@ -190,6 +187,7 @@ const performSearch = () => {
             :key="product.id"
             :to="productPage(product)"
             class="flex items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
+            @click="dismissed = true"
           >
             <div
               class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
