@@ -21,7 +21,7 @@ function closeAll() {
 const route = useRoute()
 
 const performSearch = async () => {
-  // Searches shorter than 2 characters are not run (shared/utils/search.ts).
+  // A search too short is not run (SEARCH_MIN_LENGTH, shared/utils/search.ts).
   if (!isSearchLongEnough(searchQuery.value)) return
   closeAll() // close mobile menu if opened
   await navigateTo({
@@ -36,10 +36,18 @@ watch(
     closeAll()
     isCartOpen.value = false
     isFavoritesOpen.value = false
-    if (route.name !== 'search') {
-      searchQuery.value = ''
-    }
   }
+)
+
+// The box shows the search on the search page, also one opened from a link or
+// with Back, and is empty elsewhere.
+watch(
+  () => [route.name, route.query.q],
+  () => {
+    const q = route.query.q
+    searchQuery.value = route.name === 'search' && typeof q === 'string' ? q : ''
+  },
+  { immediate: true }
 )
 
 async function logout() {
@@ -130,97 +138,91 @@ const navigation = computed<NavMenu[]>(() => [
   <div
     class="sticky top-0 z-50 border-b border-gray-200 bg-white backdrop-blur-none dark:border-gray-800"
   >
+    <!-- One row on a computer: menu and logo, search, icons. On a phone the
+         search wraps onto its own row under them. -->
     <UContainer
-      class="flex max-w-7xl flex-col gap-3 py-3 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:py-0"
+      class="flex max-w-7xl flex-wrap items-center justify-between gap-y-3 py-3 sm:h-16 sm:flex-nowrap sm:py-0"
     >
-      <!-- Top Row (Mobile) / Left+Right (Desktop) -->
-      <div class="flex w-full items-center justify-between sm:w-auto sm:flex-1">
-        <!-- Left: Navigation Toggle & Logo -->
-        <div class="flex items-center gap-4">
-          <UButton
-            icon="i-lucide-menu"
-            color="neutral"
-            variant="ghost"
-            aria-label="Meniu"
-            @click="
-              () => {
-                isNavOpen = true
-              }
-            "
-          />
-          <NuxtLink :to="{ name: 'index' }" class="shrink-0">
-            <NuxtImg src="/logo.svg" alt="Timbirotica" class="h-6 w-auto lg:h-8" />
-          </NuxtLink>
-        </div>
+      <!-- Menu and logo -->
+      <div class="order-1 flex items-center gap-4">
+        <UButton
+          icon="i-lucide-menu"
+          color="neutral"
+          variant="ghost"
+          aria-label="Meniu"
+          @click="
+            () => {
+              isNavOpen = true
+            }
+          "
+        />
+        <NuxtLink :to="{ name: 'index' }" class="shrink-0">
+          <NuxtImg src="/logo.svg" alt="Timbirotica" class="h-6 w-auto lg:h-8" />
+        </NuxtLink>
+      </div>
 
-        <!-- Center: Search (Desktop only) -->
-        <div class="mx-4 hidden max-w-lg flex-1 sm:flex">
-          <SearchInput v-model="searchQuery" @search="performSearch" />
-        </div>
+      <!-- Search -->
+      <div class="order-3 flex w-full sm:order-2 sm:mx-4 sm:w-auto sm:max-w-lg sm:flex-1">
+        <SearchInput v-model="searchQuery" @search="performSearch" />
+      </div>
 
-        <!-- Right: Actions -->
-        <div class="flex items-center gap-2">
-          <UDropdownMenu :items="dropdownItems" :ui="{ content: 'w-48' }">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-user"
-              aria-label="Contul meu"
-              class=""
-            >
-              <span class="hidden md:inline">Contul meu</span>
-            </UButton>
-          </UDropdownMenu>
-
-          <!-- show only if user is logged in -->
-          <div v-if="user">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              icon="i-lucide-heart"
-              aria-label="Favorite"
-              class="relative"
-              @click="
-                () => {
-                  isFavoritesOpen = true
-                }
-              "
-            >
-              <UBadge
-                v-if="favorites.length > 0"
-                color="primary"
-                :label="favorites.length"
-                class="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full p-0 text-[10px] ring-2 ring-white dark:ring-gray-900"
-              />
-            </UButton>
-          </div>
-
+      <!-- Account, favorites, cart -->
+      <div class="order-2 flex items-center gap-2 sm:order-3">
+        <UDropdownMenu :items="dropdownItems" :ui="{ content: 'w-48' }">
           <UButton
             color="neutral"
             variant="ghost"
-            icon="i-lucide-shopping-cart"
-            aria-label="Cosul meu"
+            icon="i-lucide-user"
+            aria-label="Contul meu"
+            class=""
+          >
+            <span class="hidden md:inline">Contul meu</span>
+          </UButton>
+        </UDropdownMenu>
+
+        <!-- show only if user is logged in -->
+        <div v-if="user">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-heart"
+            aria-label="Favorite"
             class="relative"
-            :loading="isLoading"
             @click="
               () => {
-                isCartOpen = true
+                isFavoritesOpen = true
               }
             "
           >
             <UBadge
-              v-if="cartItems.length > 0"
+              v-if="favorites.length > 0"
               color="primary"
-              :label="cartItems.length"
+              :label="favorites.length"
               class="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full p-0 text-[10px] ring-2 ring-white dark:ring-gray-900"
             />
           </UButton>
         </div>
-      </div>
 
-      <!-- Bottom Row: Search (Mobile only) -->
-      <div class="flex w-full sm:hidden">
-        <SearchInput v-model="searchQuery" @search="performSearch" />
+        <UButton
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-shopping-cart"
+          aria-label="Cosul meu"
+          class="relative"
+          :loading="isLoading"
+          @click="
+            () => {
+              isCartOpen = true
+            }
+          "
+        >
+          <UBadge
+            v-if="cartItems.length > 0"
+            color="primary"
+            :label="cartItems.length"
+            class="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full p-0 text-[10px] ring-2 ring-white dark:ring-gray-900"
+          />
+        </UButton>
       </div>
     </UContainer>
 
