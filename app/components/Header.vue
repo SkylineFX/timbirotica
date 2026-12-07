@@ -43,10 +43,10 @@ watch(
 // with Back, and empties on any other page. A filter, sort or page change on
 // the same page leaves it alone.
 const shownSearch = computed(() => {
+  if (route.name !== 'search') return { key: `page:${route.path}`, text: '' }
   const q = route.query.q
-  return route.name === 'search'
-    ? { key: `search:${q}`, text: typeof q === 'string' ? q : '' }
-    : { key: `page:${route.path}`, text: '' }
+  const text = typeof q === 'string' ? q : ''
+  return { key: `search:${text}`, text }
 })
 watch(
   () => shownSearch.value.key,
