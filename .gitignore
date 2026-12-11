@@ -51,6 +51,7 @@ public/temporary
 # AI Assistant & IDE State
 .claude/
 .agents/
+.impeccable/
 CLAUDE.md
 AGENTS.md
 GEMINI.md

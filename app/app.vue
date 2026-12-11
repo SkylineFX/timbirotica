@@ -7,7 +7,7 @@ useHead({
   titleTemplate: (title) =>
     title ? `${title} · Timbirotica` : 'Timbirotica · Articole de birotica si papetarie',
   bodyAttrs: {
-    class: 'bg-stone-100 min-h-screen'
+    class: 'bg-page min-h-screen'
   }
 })
 

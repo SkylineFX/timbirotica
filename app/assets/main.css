@@ -1,12 +1,122 @@
 @import 'tailwindcss';
 @import '@nuxt/ui';
 
-@theme {
-  --font-sans: 'Inter', system-ui, sans-serif;
+/*
+ * The shop's design tokens (redesign foundations, December 2026; DESIGN.md
+ * describes them). app.config.ts makes `brand` Nuxt UI's primary and `paper`
+ * its neutral.
+ */
+@theme static {
+  /* Source Sans 3: narrow letters fit long product names in fewer lines.
+     @nuxt/fonts serves both families from the shop itself. */
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+
+  /* Type scale. Source Sans runs small, so each step is one size up from
+     Tailwind's: small 15, body 17, card title 19, section 24, page title 34. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.125rem;
+  --text-4xl--line-height: 1.15;
+
+  /* The logo's orange is 500 (#f06225): the logo, the cart count and the
+     active marker, never text (3.2:1 on white). 600 is the shop's orange for
+     buttons and links (5.0:1 with white), 700 its hover. */
+  --color-brand-50: #fff3ed;
+  --color-brand-100: #ffe5d8;
+  --color-brand-200: #ffcbb0;
+  --color-brand-300: #ffa77f;
+  --color-brand-400: #ff804b;
+  --color-brand-500: #f06225;
+  --color-brand-600: #c64200;
+  --color-brand-700: #a83a00;
+  --color-brand-800: #872f04;
+  --color-brand-900: #6a290e;
+  --color-brand-950: #421808;
+
+  /* One warm grey, tinted toward the orange. 50 is the page. 500 is the
+     lightest grey for text (4.5:1 on the page). */
+  --color-paper-50: #faf7f2;
+  --color-paper-100: #f3efe9;
+  --color-paper-200: #e9e5e0;
+  --color-paper-300: #d9d3cc;
+  --color-paper-400: #a6a099;
+  --color-paper-500: #77716b;
+  --color-paper-600: #58534d;
+  --color-paper-700: #45403a;
+  --color-paper-800: #2a2520;
+  --color-paper-900: #1d1914;
+  --color-paper-950: #0e0a06;
+
+  --color-page: var(--color-paper-50);
+
+  /* Tailwind's gray and stone, used in older component classes, are the same
+     paper greys, so the shop has one grey family. */
+  --color-gray-50: var(--color-paper-50);
+  --color-gray-100: var(--color-paper-100);
+  --color-gray-200: var(--color-paper-200);
+  --color-gray-300: var(--color-paper-300);
+  --color-gray-400: var(--color-paper-400);
+  --color-gray-500: var(--color-paper-500);
+  --color-gray-600: var(--color-paper-600);
+  --color-gray-700: var(--color-paper-700);
+  --color-gray-800: var(--color-paper-800);
+  --color-gray-900: var(--color-paper-900);
+  --color-gray-950: var(--color-paper-950);
+  --color-stone-50: var(--color-paper-50);
+  --color-stone-100: var(--color-paper-100);
+  --color-stone-200: var(--color-paper-200);
+  --color-stone-300: var(--color-paper-300);
+  --color-stone-400: var(--color-paper-400);
+  --color-stone-500: var(--color-paper-500);
+  --color-stone-600: var(--color-paper-600);
+  --color-stone-700: var(--color-paper-700);
+  --color-stone-800: var(--color-paper-800);
+  --color-stone-900: var(--color-paper-900);
+  --color-stone-950: var(--color-paper-950);
 }
 
-@theme static {
-  --color-primary: #f06225;
+/* One radius: 4 px for everything Nuxt UI rounds with sm, md or lg (buttons,
+   fields, badges, cards, panels). rounded-full stays for round things. */
+@theme {
+  --radius-md: var(--ui-radius);
+  --radius-lg: var(--ui-radius);
+}
+
+:root {
+  --ui-radius: 0.25rem;
+
+  /* Orange as Nuxt UI's primary is the darker 600, so primary text and white
+     text on primary pass 4.5:1. */
+  --ui-primary: var(--ui-color-primary-600);
+
+  /* Status colours one step darker than Nuxt UI's, so their text reads (4.5:1). */
+  --ui-success: var(--ui-color-success-700);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-error: var(--ui-color-error-700);
+  --ui-info: var(--ui-color-info-700);
+
+  /* Nuxt UI's dimmed text (placeholders, hints) is grey 400, 2.6:1; use 500. */
+  --ui-text-dimmed: var(--ui-color-neutral-500);
+}
+
+/* Focus: Nuxt UI draws its outlines in the element's colour at 25%, about
+   1.3:1, where WCAG asks for 3:1. Every focus outline is ink instead (about
+   16:1 on the page). Outside any layer, so it beats the utility classes. */
+:focus-visible {
+  outline-color: var(--ui-border-inverted);
 }
 
 .truncate-3 {
