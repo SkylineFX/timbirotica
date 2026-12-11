@@ -494,23 +494,14 @@ const iconButtonUi = { leadingIcon: 'size-6' }
         <template v-if="!level">
           <div class="grid grid-cols-2 gap-2 p-4">
             <UButton
-              to="tel:+40751022882"
+              :to="{ name: 'featured-products' }"
               color="neutral"
               variant="outline"
-              icon="i-lucide-phone"
-              class="h-12"
-            >
-              0751 022 882
-            </UButton>
-            <UButton
-              :to="{ name: 'user-orders' }"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-package"
+              icon="i-lucide-star"
               class="h-12"
               @click="closeAll"
             >
-              Comenzile mele
+              Recomandate
             </UButton>
             <UButton
               :to="{ name: 'brands' }"
@@ -523,14 +514,24 @@ const iconButtonUi = { leadingIcon: 'size-6' }
               Producatori
             </UButton>
             <UButton
-              :to="{ name: 'featured-products' }"
+              :to="{ name: 'user-orders' }"
               color="neutral"
               variant="outline"
-              icon="i-lucide-star"
+              icon="i-lucide-package"
               class="h-12"
               @click="closeAll"
             >
-              Recomandate
+              Comenzile mele
+            </UButton>
+            <UButton
+              :to="{ name: 'contact' }"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-mail"
+              class="h-12"
+              @click="closeAll"
+            >
+              Contact
             </UButton>
           </div>
           <h2 class="px-4 pt-2 pb-1 text-sm font-semibold text-muted">Categorii</h2>

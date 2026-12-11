@@ -187,7 +187,7 @@ White, thin ring, 4 px radius, label above, red asterisk on required fields, err
 
 "Toate categoriile" opens a panel under the header on a click: every category on the left (pointing at one or focusing it picks it; the picked one is white with a logo-orange edge), its subcategories in three columns on the right, and "Toate produsele" in orange. Escape, the backdrop or a page change closes it.
 
-On a phone: a one-line dark band without icons: "Livrare gratuita de la 200 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (phone, Comenzile mele, Producatori, Recomandate), then the categories, one level at a time with a back arrow.
+On a phone: a one-line dark band without icons: "Livrare gratuita de la 200 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (Recomandate, Producatori, Comenzile mele, Contact), then the categories, one level at a time with a back arrow.
 
 A "Sari la continut" link is the first Tab stop on every page.
 
