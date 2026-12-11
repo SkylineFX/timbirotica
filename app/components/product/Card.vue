@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 import type { CartProduct } from '~/composables/useCart'
+import { formatAmount } from '~~/shared/utils/format'
 
 const props = defineProps<{
-  product: CartProduct
+  // Listings also send the brand; the cart's products don't carry it.
+  product: CartProduct & { brand?: { name: string } | null }
   to: RouteLocationRaw
 }>()
 
@@ -15,18 +17,31 @@ const { addToCart } = useCart()
 // it would spin every card. Adds from different cards are sent one at a time
 // by useCart.
 const adding = ref(false)
+// After an add that worked, the button shows a tick for a moment. The toast
+// announces the add to screen readers.
+const added = ref(false)
+let addedTimer: ReturnType<typeof setTimeout> | undefined
+const ADDED_TICK_MS = 1500
 const add = async () => {
   if (adding.value) return
   adding.value = true
   try {
-    await addToCart(props.product)
+    if (await addToCart(props.product)) {
+      added.value = true
+      clearTimeout(addedTimer)
+      addedTimer = setTimeout(() => (added.value = false), ADDED_TICK_MS)
+    }
   } finally {
     adding.value = false
   }
 }
+onBeforeUnmount(() => clearTimeout(addedTimer))
+
 const { favorites, addToFavorites, removeFromFavorites } = useFavorites()
 
 const isFavorite = computed(() => favorites.value.some((f) => f.productId === props.product.id))
+const available = computed(() => props.product.stock > 0)
+const price = computed(() => `${formatAmount(props.product.price)}\u00a0lei`)
 
 // No photo: the placeholder shows at once, without the skeleton.
 const imageLoaded = ref(!props.product.images?.[0])
@@ -42,76 +57,65 @@ const toggleFavorite = async () => {
 </script>
 
 <template>
-  <NuxtLink :to="to" class="group flex h-full flex-col">
-    <UCard
-      class="flex flex-1 flex-col rounded-sm bg-white transition-all duration-200 hover:ring-2 hover:ring-primary"
-      :ui="{ body: 'p-2 sm:p-2', footer: 'p-2 sm:p-2 flex-1 flex flex-col' }"
-    >
-      <div class="relative aspect-square overflow-hidden bg-white">
-        <USkeleton v-if="!imageLoaded" class="absolute inset-0 h-full w-full" />
-        <ProductImage
-          :src="product.images?.[0]"
-          :alt="product.name"
-          loading="lazy"
-          icon-class="h-10 w-10 text-gray-300"
-          class="absolute inset-0 h-full w-full object-contain p-4 transition-all duration-200 group-hover:scale-105"
-          :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
-          @load="imageLoaded = true"
-          @error="imageLoaded = true"
-        />
+  <!-- The name's link covers the whole card (its ::after), so a click anywhere
+       opens the product; the heart and the cart button sit above it. -->
+  <article
+    class="group relative flex h-full flex-col rounded-sm border border-default bg-white transition-colors hover:border-accented"
+  >
+    <div class="relative aspect-square overflow-hidden rounded-t-sm bg-white">
+      <USkeleton v-if="!imageLoaded" class="absolute inset-0 h-full w-full" />
+      <ProductImage
+        :src="product.images?.[0]"
+        alt=""
+        loading="lazy"
+        icon-class="h-10 w-10 text-dimmed"
+        class="absolute inset-0 h-full w-full object-contain p-4 transition-opacity duration-200"
+        :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
+        @load="imageLoaded = true"
+        @error="imageLoaded = true"
+      />
+      <UButton
+        icon="i-lucide-heart"
+        :color="isFavorite ? 'primary' : 'neutral'"
+        variant="ghost"
+        :aria-label="isFavorite ? 'Sterge de la favorite' : 'Adauga la favorite'"
+        class="absolute top-1 right-1 z-10 size-11 justify-center rounded-full"
+        :class="isFavorite ? 'bg-primary-50 text-primary' : 'bg-white/90 text-highlighted'"
+        @click="toggleFavorite"
+      />
+    </div>
 
-        <div class="absolute top-0 left-0">
-          <UButton
-            size="sm"
-            :color="isFavorite ? 'primary' : 'neutral'"
-            :variant="isFavorite ? 'solid' : 'subtle'"
-            icon="i-lucide-heart"
-            :aria-label="isFavorite ? 'Sterge de la favorite' : 'Adauga la favorite'"
-            class="rounded-sm"
-            @click.prevent="toggleFavorite"
-          />
-        </div>
+    <div class="flex flex-1 flex-col gap-1.5 p-3">
+      <p v-if="product.brand" class="text-xs text-muted" translate="no">{{ product.brand.name }}</p>
+      <NuxtLink
+        :to="to"
+        class="line-clamp-3 min-h-[4.125em] text-sm leading-snug text-highlighted group-hover:underline after:absolute after:inset-0"
+      >
+        {{ product.name }}
+      </NuxtLink>
+      <p class="text-xs text-muted">
+        Cod: <span class="font-mono text-default" translate="no">{{ product.sku || '-' }}</span>
+      </p>
+      <p class="flex items-center gap-1.5 text-xs text-default">
+        <span
+          class="size-2 shrink-0 rounded-full"
+          :class="available ? 'bg-green-600' : 'bg-red-600'"
+          aria-hidden="true"
+        />
+        {{ available ? 'Disponibil' : 'Indisponibil' }}
+      </p>
+
+      <div class="mt-auto flex items-end justify-between gap-2 pt-1">
+        <p class="text-lg font-bold text-highlighted tabular-nums">{{ price }}</p>
+        <UButton
+          :icon="added ? 'i-lucide-check' : 'i-lucide-shopping-cart'"
+          :aria-label="added ? 'Adaugat in cos' : 'Adauga in cos'"
+          :loading="adding"
+          :disabled="!available"
+          class="relative z-10 size-11 shrink-0 justify-center"
+          @click="add"
+        />
       </div>
-      <template #footer>
-        <div class="flex h-full w-full flex-1 flex-col gap-4">
-          <div class="space-y-2">
-            <p class="truncate-3 min-h-15 text-sm font-medium">{{ product.name }}</p>
-          </div>
-          <div class="flex flex-col items-start gap-1 leading-none">
-            <p class="text-xs">Cod: {{ product.sku || '-' }}</p>
-            <UBadge
-              v-if="product.stock > 0"
-              color="success"
-              variant="soft"
-              class="rounded-sm"
-              leading-icon="i-lucide-check"
-              >Disponibil</UBadge
-            >
-            <UBadge v-else color="error" variant="soft" class="rounded-sm" leading-icon="i-lucide-x"
-              >Indisponibil</UBadge
-            >
-          </div>
-          <div class="flex flex-col gap-2">
-            <div class="leading-none">
-              <p class="font-bold text-primary">{{ product.price.toFixed(2) }} RON</p>
-              <!-- <span class="text-xs text-gray-500">Pretul include TVA</span> -->
-            </div>
-            <div class="flex items-center justify-center text-center">
-              <UButton
-                size="sm"
-                color="primary"
-                variant="solid"
-                class="flex-1 justify-center rounded-sm text-center text-xs lg:text-sm"
-                :loading="adding"
-                :disabled="product.stock === 0"
-                @click.prevent="add"
-              >
-                Adauga in cos
-              </UButton>
-            </div>
-          </div>
-        </div>
-      </template>
-    </UCard>
-  </NuxtLink>
+    </div>
+  </article>
 </template>

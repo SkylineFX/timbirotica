@@ -1,28 +1,17 @@
 <template>
-  <div class="flex h-full flex-col">
-    <UCard
-      class="flex flex-1 flex-col rounded-sm bg-white"
-      :ui="{ body: 'p-2 sm:p-2', footer: 'p-2 sm:p-2 flex-1 flex flex-col' }"
-    >
-      <div class="relative aspect-square overflow-hidden bg-white">
-        <USkeleton class="absolute inset-0 h-full w-full" />
+  <!-- The card's shape while products load (app/components/product/Card.vue). -->
+  <div class="flex h-full flex-col rounded-sm border border-default bg-white" aria-hidden="true">
+    <USkeleton class="aspect-square rounded-b-none" />
+    <div class="flex flex-1 flex-col gap-2 p-3">
+      <USkeleton class="h-3 w-16" />
+      <USkeleton class="h-4 w-full" />
+      <USkeleton class="h-4 w-3/4" />
+      <USkeleton class="h-3 w-28" />
+      <USkeleton class="h-3 w-20" />
+      <div class="mt-auto flex items-end justify-between pt-1">
+        <USkeleton class="h-6 w-20" />
+        <USkeleton class="size-11" />
       </div>
-      <template #footer>
-        <div class="flex h-full w-full flex-1 flex-col gap-4">
-          <div class="min-h-15 space-y-2">
-            <USkeleton class="h-4 w-full" />
-            <USkeleton class="h-4 w-3/4" />
-          </div>
-          <div class="flex flex-col items-start gap-2">
-            <USkeleton class="h-3 w-24" />
-            <USkeleton class="h-5 w-24" />
-          </div>
-          <div class="flex flex-col gap-2">
-            <USkeleton class="h-5 w-20" />
-            <USkeleton class="h-8 w-full" />
-          </div>
-        </div>
-      </template>
-    </UCard>
+    </div>
   </div>
 </template>

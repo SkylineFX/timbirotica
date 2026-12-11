@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set and header built on 11 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set, header and product card built on 11 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -140,7 +140,7 @@ Tailwind's text sizes are one step larger than its defaults, because Source Sans
 | Small, meta   | `text-sm`   | 15 px / 400     |
 | Label, badge  | `text-xs`   | 13 px / 400-500 |
 
-Prices use tabular figures and the format "23,66 lei" (Target). Headings use sentence case. Fields stay at 16 px on phones so iOS doesn't zoom.
+Prices use tabular figures and the format "23,66 lei", with a no-break space before "lei" (`formatAmount` in `shared/utils/format.ts`). Headings use sentence case. Fields stay at 16 px on phones so iOS doesn't zoom.
 
 ## Layout
 
@@ -165,11 +165,17 @@ One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and
 - **Focus:** every button has a 2 px outline with a 2 px gap, and every focus outline is ink (`main.css`), about 16:1, because Nuxt UI's own is its colour at 25%.
 - Touch targets are at least 44 px (Target).
 
-### Product card (signature component, Target)
+### Product card (signature component)
 
-A thin white box on the paper page: the square photo on white with the skeleton and fade-in, a heart over the photo's corner, the brand, the name (three lines), "Cod:" in Source Code Pro, stock as a coloured dot and a word, the price in bold ink, and a small orange cart button next to it.
+`app/components/product/Card.vue`, with `CardSkeleton.vue` as its loading shape. A white box with a 1 px border on the paper page; the border darkens on hover and the name underlines.
 
-### Stock (Target)
+- **Photo:** square, on white, `object-contain` with 16 px padding. The skeleton shows until it loads, then it fades in (200 ms).
+- **Heart:** a 44 px round ghost button over the photo's top right corner, white at 90% behind it; pale orange with an orange heart when the product is a favourite. Its label says what a click does ("Adauga la favorite" / "Sterge de la favorite").
+- **Text**, 12 px padding, 6 px apart: the brand (`text-xs`, muted), the name (`text-sm`, up to three lines, always three lines tall so the rows below line up), "Cod:" with the code in Source Code Pro, and stock.
+- **Bottom row**, at the bottom of the box: the price (`text-lg`, bold ink, tabular figures) and a 44 px orange cart button. While the add runs the button spins; after an add that worked it shows a tick for 1.5 s. It is grey when the product is unavailable.
+- **One link:** the name's link covers the whole card, so a click anywhere opens the product; the heart and the cart button sit above it. Cards in one row are the same height (grids and the home carousels stretch them).
+
+### Stock
 
 A dot and a word: green dot "Disponibil", red dot "Indisponibil". No filled badges.
 

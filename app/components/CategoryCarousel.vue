@@ -72,7 +72,8 @@ const items = computed(() => response.value?.products?.slice(0, 10) || [])
       align="start"
       :ui="{
         viewport: '-m-1 p-1',
-        container: '-ml-2',
+        // Every slide as tall as the row, so the cards' prices line up.
+        container: '-ml-2 items-stretch',
         item: 'basis-1/2 sm:basis-1/3 lg:basis-1/5 pl-2',
         arrows: 'hidden sm:flex absolute right-4 sm:right-8.75 -top-8.75 items-center z-10'
       }"

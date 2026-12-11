@@ -197,8 +197,9 @@ export const useCart = () => {
   /** Resolves once every change so far is done and the cart on screen is the server's. */
   const whenCartIsIdle = async () => account?.whenIdle()
 
-  const addToCart = async (product: CartProduct, quantity = 1): Promise<void> => {
-    if (cartLocked.value) return
+  /** Adds the product; true once it is in the cart, false when the add failed or was refused. */
+  const addToCart = async (product: CartProduct, quantity = 1): Promise<boolean> => {
+    if (cartLocked.value) return false
     const add = async () => {
       const signedIn = account !== null
       try {
@@ -214,6 +215,7 @@ export const useCart = () => {
           changeGuestCart((lines) => addGuestProduct(lines, product, quantity))
         }
         toast.add({ title: 'Produs adaugat in cos', color: 'success' })
+        return true
       } catch (e) {
         console.error('Failed to add to cart', e)
         toast.add({
@@ -221,10 +223,15 @@ export const useCart = () => {
           description: signedIn ? cartAddFailureText(e) : undefined,
           color: 'error'
         })
+        return false
       }
     }
     // The wait runs alongside the add, so it doesn't delay it.
-    await Promise.all([add(), new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))])
+    const [added] = await Promise.all([
+      add(),
+      new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))
+    ])
+    return added
   }
 
   // ---- One line
