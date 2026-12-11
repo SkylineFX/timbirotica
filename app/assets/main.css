@@ -112,6 +112,12 @@
   --ui-text-dimmed: var(--ui-color-neutral-500);
 }
 
+/* The sticky header (about 116 px on a computer, 120 px on a phone) must not
+   cover what the keyboard moves the focus to, or an anchor scrolled to. */
+html {
+  scroll-padding-top: 8rem;
+}
+
 /* Focus: Nuxt UI draws its outlines in the element's colour at 25%, about
    1.3:1, where WCAG asks for 3:1. Every focus outline is ink instead (about
    16:1 on the page). Outside any layer, so it beats the utility classes. */

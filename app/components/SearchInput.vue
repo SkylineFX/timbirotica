@@ -180,7 +180,7 @@ onUnmounted(stopPreview)
       placeholder="Cauta produse..."
       class="w-full"
       color="primary"
-      :ui="{ base: 'text-sm' }"
+      :ui="{ base: 'h-11 text-sm' }"
       @update:model-value="onType"
       @keyup.enter="performSearch"
     >

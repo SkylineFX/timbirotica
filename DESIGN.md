@@ -13,7 +13,7 @@ colors:
   border: '#E9E5E0'
   border-strong: '#D9D3CC'
   raised: '#F3EFE9'
-  dark-band: '#2A2520'
+  dark-band: '#1D1914'
   success: '#15803D'
   stock-dot: '#16A34A'
   error: '#B91C1C'
@@ -43,6 +43,11 @@ typography:
     fontSize: '0.9375rem'
     fontWeight: 400
     lineHeight: 1.45
+  label:
+    fontFamily: "'Source Sans 3', system-ui, sans-serif"
+    fontSize: '0.8125rem'
+    fontWeight: 400
+    lineHeight: 1.35
   code:
     fontFamily: "'Source Code Pro', ui-monospace, monospace"
     fontSize: '0.92em'
@@ -69,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set on 11 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set and header built on 11 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -104,7 +109,7 @@ The `paper` scale (`paper-50` to `paper-950`) is Nuxt UI's neutral. Tailwind's `
 - **Muted Text** (`paper-500`): meta lines, hints, placeholders. The lightest grey allowed for text (4.5:1 on the page).
 - **Text** (`paper-700`): body.
 - **Ink** (`paper-900`): headings, prices, totals.
-- **Dark Band** (`paper-800`): the promise line above the header, with white text (Target).
+- **Dark Band** (`paper-900`, the ink): the promise strip above the header, with light text (`paper-200`, the phone number in white).
 
 ### Status
 
@@ -172,9 +177,19 @@ A dot and a word: green dot "Disponibil", red dot "Indisponibil". No filled badg
 
 White, thin ring, 4 px radius, label above, red asterisk on required fields, error text below in the error colour. Focus adds an orange ring.
 
-### Header (Target)
+### Header
 
-A dark promise line (phone, free shipping from 200 lei, personal pickup, proforma for companies), then logo, search and account, favorites and cart, then the category bar with the current category underlined in the logo orange.
+`app/components/Header.vue`. On a computer, three bands:
+
+- **Promise strip** (dark band, scrolls away): free shipping from 200 lei and personal pickup in Sector 6, each with its icon; the phone with "Luni - Vineri, 9-18" and Contact on the right.
+- **Header row** (white, 72 px, sticky with the bar): the logo, the search box (44 px), then Cont, Favorite (signed in only) and Cos as an icon with its name under it. Counts sit in a logo-orange bubble with ink text; the cart counts its lines, not the quantity.
+- **Category bar** (white, 44 px): "Toate categoriile" (raised; ink with white text while open), then the biggest categories (three under 1280 px, five from there, listed in `BAR_CATEGORY_SLUGS`), a divider, Producatori and Recomandate. The current page's top category is underlined in the logo orange.
+
+"Toate categoriile" opens a panel under the header on a click: every category on the left (pointing at one or focusing it picks it; the picked one is white with a logo-orange edge), its subcategories in three columns on the right, and "Toate produsele" in orange. Escape, the backdrop or a page change closes it.
+
+On a phone: a one-line dark band without icons: "Livrare gratuita de la 200 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (phone, Comenzile mele, Producatori, Recomandate), then the categories, one level at a time with a back arrow.
+
+A "Sari la continut" link is the first Tab stop on every page.
 
 ## Do's and Don'ts
 
