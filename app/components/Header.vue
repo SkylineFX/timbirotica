@@ -569,7 +569,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
               class="h-12 w-full rounded-none px-4 text-base font-semibold"
               @click="closeAll"
             >
-              Toate produsele din {{ level.label }}
+              Toate produsele
             </UButton>
           </li>
           <li v-for="sub in level.children" :key="sub.id" class="border-b border-default">
