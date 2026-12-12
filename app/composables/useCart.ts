@@ -47,6 +47,10 @@ const ADD_MIN_BUSY_MS = 400
 // click must still find the spinning button.
 const REMOVE_MIN_BUSY_MS = 400
 
+// How long the "Produs adaugat in cos" toast stays: twice the shop's 2.5 s
+// (app.vue), because it has a "Vezi cosul" button to press.
+const ADDED_TOAST_MS = 5000
+
 /**
  * Saves the cart edits still waiting, and resolves when the server has
  * answered: false if a quantity change failed (the line is back at the quantity
@@ -68,6 +72,9 @@ export const useCart = () => {
   const cartLocked = useState<boolean>('cart-locked', () => false)
   // Lines can't be edited while an order is placed or the whole cart changes.
   const linesLocked = computed(() => cartLocked.value || editsPaused.value)
+  // The favorites panel's state (useFavorites): "Vezi cosul" closes it, since a
+  // product can be added from it.
+  const isFavoritesOpen = useState<boolean>('favorites-open', () => false)
   const toast = useToast()
 
   // ---- Whose cart is shown (called by plugins/account.client.ts)
@@ -214,7 +221,23 @@ export const useCart = () => {
         } else {
           changeGuestCart((lines) => addGuestProduct(lines, product, quantity))
         }
-        toast.add({ title: 'Produs adaugat in cos', color: 'success' })
+        // Longer than the usual 2.5 s, so there is time to press "Vezi cosul".
+        toast.add({
+          title: 'Produs adaugat in cos',
+          color: 'success',
+          duration: ADDED_TOAST_MS,
+          actions: [
+            {
+              label: 'Vezi cosul',
+              color: 'neutral',
+              variant: 'outline',
+              onClick: () => {
+                isFavoritesOpen.value = false
+                isCartOpen.value = true
+              }
+            }
+          ]
+        })
         return true
       } catch (e) {
         console.error('Failed to add to cart', e)

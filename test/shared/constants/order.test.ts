@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  amountToFreeShipping,
   getCourierShippingCost,
   getShippingCost,
   computeOrderTotals,
@@ -14,6 +15,22 @@ import {
   canChangeOrderStatus,
   nextOrderStatuses
 } from '~~/shared/constants/order'
+
+describe('amountToFreeShipping', () => {
+  it('gives what the subtotal lacks, to the ban', () => {
+    expect(amountToFreeShipping(0)).toBe(FREE_SHIPPING_THRESHOLD)
+    expect(amountToFreeShipping(135.62)).toBe(64.38)
+    expect(amountToFreeShipping(199.99)).toBe(0.01)
+    // 0.1 + 0.2 in lei is 0.30000000000000004; the amount is still exact.
+    expect(amountToFreeShipping(0.1 + 0.2)).toBe(199.7)
+  })
+
+  it('is 0 at or above the threshold, like getCourierShippingCost', () => {
+    expect(amountToFreeShipping(FREE_SHIPPING_THRESHOLD)).toBe(0)
+    expect(amountToFreeShipping(242.75)).toBe(0)
+    expect(getCourierShippingCost(FREE_SHIPPING_THRESHOLD)).toBe(0)
+  })
+})
 
 describe('getCourierShippingCost', () => {
   it('charges the flat courier cost below the free-shipping threshold', () => {

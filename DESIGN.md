@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set, header and product card built on 11 December 2026, listing on 12 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -207,6 +207,16 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Grid:** four columns on a computer, three on a tablet, two on a phone; numbered pages with "Pagina N din M".
 - **Phone:** the categories as a row of round pills, then a white Filtreaza | Sorteaza bar that stays under the header, then the count and the chips. The current category's pill has a logo-orange border and is scrolled into the middle of its row. The pills and the chips each stay on one line that scrolls sideways, with no scrollbar and a fade at the right end (`scroll-row` in `main.css`). Filtreaza opens a full-screen panel with the same groups (Categorii folded) and "Afiseaza N produse" in orange.
 - **Empty:** a search with no results gets tips, six categories and the phone; filters that match nothing get "Sterge filtrele"; no column when there is nothing to filter.
+
+### Cart and favorites panels
+
+`app/components/CartSlideover.vue` (lines in `cart/PanelLine.vue`, free shipping in `cart/Shipping.vue`) and `FavoritesSlideover.vue`: side panels from the right, opened from the header (and the cart from "Vezi cosul" in the toast after an add). The checkout page's product list is not rebuilt yet (Target).
+
+- **Title:** "Cosul tau" or "Favorite" with the count beside it in muted text ("(4 produse)", lines, like the header).
+- **Line:** a 72 px white photo box, the name (ink, two lines at most and always two lines' room, so every line has the same height), "Cod:" in Source Code Pro; the delete button alone at the top right (grey 44 px icon), away from the quantity. Cart: a 36 px neutral stepper (stops at 1) and the line total in bold ink on the right, with "1,21 lei / buc." under it when the quantity is over 1; an out-of-stock line says "Indisponibil: sterge-l ca sa poti comanda" in red. Favorites: the stock dot, the price in bold ink and the 44 px orange cart button of the product card, grey when unavailable.
+- **Cart footer:** "Mai adauga X lei pentru livrare gratuita prin curier." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
+- **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
+- **Toast after an add:** "Produs adaugat in cos" with an outlined "Vezi cosul", 5 s instead of 2.5.
 
 ## Do's and Don'ts
 

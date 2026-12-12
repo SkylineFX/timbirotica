@@ -93,6 +93,10 @@ export const COURIER_SHIPPING_COST = 30
 export const getCourierShippingCost = (subtotal: number): number =>
   subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : COURIER_SHIPPING_COST
 
+/** What the subtotal still lacks for free courier delivery, in lei; 0 once it is free. */
+export const amountToFreeShipping = (subtotal: number): number =>
+  fromBani(Math.max(0, toBani(FREE_SHIPPING_THRESHOLD) - toBani(subtotal)))
+
 // Courier delivery time in working days, as the checkout states it: delivered
 // in 2-3 working days, made of 1-2 days to dispatch (the terms page's 24-48
 // hours) and 1 day with the courier. The checkout and terms pages hardcode

@@ -5,7 +5,7 @@ import type { CategoryNode } from '~~/shared/utils/categoryTree'
 import { isSearchLongEnough } from '~~/shared/utils/search'
 
 const { loggedIn, clear, user } = useUserSession()
-const { cartItems, total, isCartOpen, isLoading } = useCart()
+const { cartItems, isCartOpen, isLoading } = useCart()
 const { isFavoritesOpen, favorites } = useFavorites()
 const { data: categoryTree } = useCategoryTree()
 const categories = computed<CategoryNode[]>(() => categoryTree.value ?? [])
@@ -587,48 +587,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
       </template>
     </USlideover>
 
-    <!-- Cart Slideover (Right) -->
-    <USlideover
-      v-model:open="isCartOpen"
-      side="right"
-      title="Cosul meu"
-      :ui="{ body: 'py-0 sm:py-0' }"
-    >
-      <template #body>
-        <div v-if="cartItems.length === 0" class="p-8 text-center text-muted">Cosul este gol.</div>
-        <div v-else class="w-full">
-          <CartItem v-for="item in cartItems" :key="item.id || item.productId" :item="item" />
-        </div>
-      </template>
-
-      <template #footer>
-        <div class="flex w-full flex-col gap-2">
-          <div class="flex w-full items-center justify-between">
-            <span class="text-lg font-semibold">Subtotal:</span>
-            <span class="text-lg font-semibold">{{ total.toFixed(2) }} RON</span>
-          </div>
-          <div class="flex w-full justify-end">
-            <p class="text-xs text-muted">Preturile includ TVA</p>
-          </div>
-          <UButton
-            color="primary"
-            variant="subtle"
-            :to="{ name: 'checkout' }"
-            trailing-icon="i-lucide-arrow-right"
-            block
-            class="justify-between rounded-sm p-3"
-            :disabled="cartItems.length === 0"
-            @click="
-              () => {
-                isCartOpen = false
-              }
-            "
-          >
-            Continua spre livrare
-          </UButton>
-        </div>
-      </template>
-    </USlideover>
+    <CartSlideover />
 
     <FavoritesSlideover />
   </header>
