@@ -207,6 +207,9 @@ useHead({
       <CategoryCarousel title="Produse similare" :category-id="product.categoryId" />
     </div>
 
+    <!-- Products this browser opened before (localStorage), after the page loads -->
+    <RecentlyViewed v-if="!isWrongCategory" :product-id="product.id" class="mt-12" />
+
     <!-- Phone buy bar: always there, so the price and the button stay in reach -->
     <div
       class="fixed inset-x-0 bottom-0 z-40 flex items-center gap-3 border-t border-default bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"

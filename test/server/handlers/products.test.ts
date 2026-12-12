@@ -180,6 +180,17 @@ describe('GET /api/products', () => {
     expect(execute.mock.calls.length).toBeLessThanOrEqual(3)
   })
 
+  it('looks products up by id for recently viewed, ignoring ids that are not valid', async () => {
+    expect((await names('ids=3,1,999&facets=0')).sort()).toEqual([
+      'Creion HB Faber',
+      'Pix albastru Schneider'
+    ])
+    expect(await names('ids=abc,-1')).toEqual([])
+    expect(await names('ids=')).toEqual([])
+    // Out of stock products still come back: the row shows them as unavailable.
+    expect(await names('ids=2')).toEqual(['Pix rosu Schneider'])
+  })
+
   it('stays within D1 limits with every filter at its maximum', async () => {
     const many = (prefix: string) =>
       Array.from({ length: 20 }, (_, i) => ({
@@ -196,8 +207,9 @@ describe('GET /api/products', () => {
       .map((c) => c.slug)
       .join(',')
     const search = encodeURIComponent('pix albastru rosu creion hartie a4 hb 2b faber schneider')
+    const ids = Array.from({ length: 50 }, (_, i) => i + 1).join(',')
     const answer = await list(
-      `category=instrumente-de-scris&sub=${sub}&b=${b}&q=${search}&minPrice=1&maxPrice=100&available=1&sort=price-asc`
+      `category=instrumente-de-scris&sub=${sub}&b=${b}&q=${search}&minPrice=1&maxPrice=100&available=1&sort=price-asc&ids=${ids}`
     )
     expect(answer.status, JSON.stringify(answer.body)).toBe(200)
     expect(shop.serverErrors).toEqual([])

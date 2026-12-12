@@ -12,7 +12,7 @@ useSeoMeta({
     <!-- Header -->
     <div class="mb-8 lg:mb-12">
       <h1 class="mb-2 text-2xl font-bold md:mb-4 lg:text-3xl">Politica de Confidentialitate</h1>
-      <p class="text-gray-600">Ultima actualizare: Aprilie 2026</p>
+      <p class="text-gray-600">Ultima actualizare: Decembrie 2026</p>
     </div>
 
     <!-- Content -->
@@ -79,6 +79,13 @@ useSeoMeta({
               informativ. Valabilitate 1 an.
             </li>
           </ul>
+          <p class="mt-4">
+            <strong>Produse vazute recent:</strong> browserul dumneavoastra pastreaza, in memoria
+            locala (localStorage), lista ultimelor 12 produse deschise pe site, pentru a vi le arata
+            pe pagina unui produs. Lista nu este salvata pe serverele noastre si nu este folosita
+            pentru publicitate. O puteti sterge oricand cu &bdquo;Sterge istoricul&quot; de pe
+            pagina unui produs sau din setarile browserului.
+          </p>
           <p class="mt-4 text-sm">
             Nu folosim cookie-uri de analiza, urmarire publicitara sau retele sociale. Puteti
             gestiona acceptul cookie-urilor din setarile oricarui browser standard, insa respingerea
