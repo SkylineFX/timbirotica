@@ -1,16 +1,15 @@
 <script setup lang="ts">
-// The product page's price, stock and buy row: quantity, "Adauga in cos" and
-// the favourites heart. The page owns the cart and favourites calls.
+// The product page's price, stock and buy row: quantity and "Adauga in cos".
+// The page owns the cart call; the favourites heart sits on the photo.
 defineProps<{
   price: string
   netPrice: string
   available: boolean
   adding: boolean
-  isFavorite: boolean
   max: number
 }>()
 const quantity = defineModel<number>('quantity', { required: true })
-const emit = defineEmits<{ add: []; favorite: [] }>()
+const emit = defineEmits<{ add: [] }>()
 </script>
 
 <template>
@@ -49,17 +48,6 @@ const emit = defineEmits<{ add: []; favorite: [] }>()
         @click="emit('add')"
         >Adauga in cos</UButton
       >
-      <UButton
-        size="xl"
-        icon="i-lucide-heart"
-        color="neutral"
-        variant="outline"
-        :aria-label="isFavorite ? 'Sterge de la favorite' : 'Adauga la favorite'"
-        :aria-pressed="isFavorite"
-        class="size-12 shrink-0 justify-center"
-        :class="isFavorite ? 'bg-primary-50 text-primary' : 'bg-white'"
-        @click="emit('favorite')"
-      />
     </div>
   </div>
 </template>

@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
 import { VAT_RATE } from '~~/shared/constants/company'
-import {
-  COURIER_DELIVERY_DAYS,
-  COURIER_SHIPPING_COST,
-  FREE_SHIPPING_THRESHOLD,
-  RETURN_WINDOW_DAYS
-} from '~~/shared/constants/order'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import { findCategoryPath } from '~~/shared/utils/categoryTree'
 import { formatAmount } from '~~/shared/utils/format'
@@ -146,13 +140,26 @@ useHead({
         :images="product.images ?? []"
         :name="product.name"
         class="order-2 mb-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mb-0"
-      />
+      >
+        <template #corner>
+          <UButton
+            icon="i-lucide-heart"
+            :color="isFavorite ? 'primary' : 'neutral'"
+            variant="ghost"
+            :aria-label="isFavorite ? 'Sterge de la favorite' : 'Adauga la favorite'"
+            :aria-pressed="isFavorite"
+            class="size-11 justify-center rounded-full"
+            :class="isFavorite ? 'bg-primary-50 text-primary' : 'bg-white/90 text-highlighted'"
+            @click="toggleFavorite"
+          />
+        </template>
+      </ProductGallery>
 
       <div class="order-1 mb-6 lg:col-start-2 lg:row-start-1 lg:mb-0">
         <NuxtLink
           v-if="product.brand"
           :to="{ name: 'brands-slug', params: { slug: product.brand.slug } }"
-          class="text-sm font-semibold text-highlighted underline-offset-2 hover:underline"
+          class="text-sm font-semibold text-highlighted underline decoration-1 underline-offset-3 hover:decoration-2"
           translate="no"
           >{{ product.brand.name }}</NuxtLink
         >
@@ -173,46 +180,26 @@ useHead({
           :net-price="lei(netPrice)"
           :available="available"
           :adding="adding"
-          :is-favorite="isFavorite"
           :max="CART_MAX_QUANTITY"
           class="border-t border-default pt-6 lg:mt-6"
           @add="add"
-          @favorite="toggleFavorite"
         />
         <ProductDelivery :price="price" class="mt-8" />
       </div>
     </div>
 
-    <!-- Description and terms: full width, under the top -->
-    <div
-      class="mt-12 grid gap-10 border-t border-default pt-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-16"
+    <!-- The description: under the top, at a readable line length. Delivery
+         and returns are in the box beside the price, not repeated here. -->
+    <section
+      v-if="product.description"
+      aria-labelledby="descriere"
+      class="mt-12 border-t border-default pt-10"
     >
-      <section v-if="product.description" aria-labelledby="descriere">
-        <h2 id="descriere" class="text-2xl font-semibold text-highlighted">Descriere</h2>
-        <p class="mt-4 max-w-[62ch] text-base leading-relaxed whitespace-pre-line text-default">
-          {{ product.description }}
-        </p>
-      </section>
-      <section aria-labelledby="livrare-retur" :class="product.description ? '' : 'lg:col-start-2'">
-        <h2 id="livrare-retur" class="text-2xl font-semibold text-highlighted">Livrare si retur</h2>
-        <div class="mt-4 space-y-3 text-base leading-relaxed text-default">
-          <p>
-            Livrarea prin curier se face in {{ COURIER_DELIVERY_DAYS }} zile lucratoare de la
-            confirmarea comenzii. Transportul costa {{ COURIER_SHIPPING_COST }} lei pentru comenzile
-            sub {{ FREE_SHIPPING_THRESHOLD }} lei.
-          </p>
-          <p>
-            Ai la dispozitie {{ RETURN_WINDOW_DAYS }} zile calendaristice pentru a returna produsul,
-            in aceeasi stare si in ambalajul original.
-          </p>
-          <ULink
-            :to="{ name: 'terms-and-conditions', hash: '#livrare' }"
-            class="inline-block text-primary underline underline-offset-2"
-            >Toate conditiile de livrare si retur</ULink
-          >
-        </div>
-      </section>
-    </div>
+      <h2 id="descriere" class="text-2xl font-semibold text-highlighted">Descriere</h2>
+      <p class="mt-4 max-w-[62ch] text-base leading-relaxed whitespace-pre-line text-default">
+        {{ product.description }}
+      </p>
+    </section>
 
     <!-- Not while redirecting: the server renders the page before it sends the
          301, and the carousel would query the database for nothing. -->

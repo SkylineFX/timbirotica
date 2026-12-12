@@ -2,6 +2,7 @@
 // The product page's photos: one large photo on white, with arrows on
 // computers and dots on phones (where it swipes), and thumbnails below it
 // from lg up. The first photo loads at once, as it is the page's largest image.
+// The corner slot puts a button over the photo's top right corner.
 const props = defineProps<{ images: string[]; name: string }>()
 
 const carousel = useTemplateRef('carousel')
@@ -18,7 +19,7 @@ const show = (index: number) => {
 
 <template>
   <div>
-    <div class="rounded-sm border border-default bg-white p-4 sm:p-6">
+    <div class="relative rounded-sm border border-default bg-white p-4 sm:p-6">
       <UCarousel
         v-if="images.length"
         ref="carousel"
@@ -53,6 +54,10 @@ const show = (index: number) => {
         class="mx-auto aspect-square w-full max-w-[34rem]"
         alt="Produsul nu are fotografii"
       />
+      <!-- A button over the photo's top right corner (the favourites heart) -->
+      <div class="absolute top-2 right-2 z-10">
+        <slot name="corner" />
+      </div>
     </div>
 
     <div v-if="many" class="mt-3 hidden flex-wrap gap-2 lg:flex">

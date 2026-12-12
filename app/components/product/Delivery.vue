@@ -6,7 +6,7 @@ import {
   RETURN_WINDOW_DAYS
 } from '~~/shared/constants/order'
 
-// The product page's "Cum il primesti": the two ways to get the product, with
+// The product page's "Livrare si retur": the two ways to get the product, with
 // what each costs for this product alone, the shop's promises and the phone.
 const props = defineProps<{ price: number }>()
 
@@ -35,8 +35,15 @@ const promises = [
 </script>
 
 <template>
-  <section aria-labelledby="cum-il-primesti">
-    <h2 id="cum-il-primesti" class="text-base font-semibold text-highlighted">Cum il primesti</h2>
+  <section aria-labelledby="livrare-retur">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+      <h2 id="livrare-retur" class="text-base font-semibold text-highlighted">Livrare si retur</h2>
+      <ULink
+        :to="{ name: 'terms-and-conditions', hash: '#livrare' }"
+        class="text-sm text-primary underline underline-offset-2 hover:decoration-2"
+        >Vezi toate conditiile</ULink
+      >
+    </div>
     <ul class="mt-2 divide-y divide-default rounded-sm border border-default bg-white">
       <li v-for="way in ways" :key="way.title" class="flex gap-3 px-4 py-3">
         <UIcon
