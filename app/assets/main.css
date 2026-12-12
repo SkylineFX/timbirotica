@@ -140,3 +140,17 @@ html {
     font-size: 16px !important;
   }
 }
+
+/* A row that scrolls sideways on a phone (filter chips, category pills): no
+   scrollbar, and the end fades out to show there is more. The end padding is
+   as wide as the fade, so the last item is clear of it once scrolled to. */
+@utility scroll-row {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-right: 2.5rem;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

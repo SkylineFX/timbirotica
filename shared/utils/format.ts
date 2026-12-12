@@ -48,3 +48,17 @@ export const formatAmount = (amount: number): string => amountFormat.format(amou
 
 /** Amount in lei, e.g. "1.199,40 RON". */
 export const formatRon = (amount: number): string => `${formatAmount(amount)} RON`
+
+/**
+ * A product count in Romanian: "1 produs", "5 produse", "194 de produse".
+ * Romanian puts "de" between a number and its noun from 20 up, unless the
+ * number ends in 01 to 19 ("101 produse", "120 de produse").
+ */
+export const formatProductCount = (count: number): string => {
+  const shown = count.toLocaleString('ro-RO')
+  if (count === 1) return `${shown} produs`
+  const lastTwo = count % 100
+  return count !== 0 && (lastTwo === 0 || lastTwo >= 20)
+    ? `${shown} de produse`
+    : `${shown} produse`
+}

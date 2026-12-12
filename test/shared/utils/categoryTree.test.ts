@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCategoryTree, findCategory } from '~~/shared/utils/categoryTree'
+import { buildCategoryTree, findCategory, findCategoryPath } from '~~/shared/utils/categoryTree'
 
 const rows = [
   {
@@ -56,5 +56,22 @@ describe('findCategory', () => {
   it('returns undefined when nothing matches', () => {
     expect(findCategory(tree, (node) => node.id === 42)).toBeUndefined()
     expect(findCategory([], () => true)).toBeUndefined()
+  })
+})
+
+describe('findCategoryPath', () => {
+  const tree = buildCategoryTree(rows)
+  const ids = (match: (node: { id: number }) => boolean) =>
+    findCategoryPath(tree, match).map((node) => node.id)
+
+  it('lists the categories from the top down to the match', () => {
+    expect(ids((node) => node.id === 3)).toEqual([1, 2, 3])
+    expect(ids((node) => node.id === 2)).toEqual([1, 2])
+    expect(ids((node) => node.id === 4)).toEqual([4])
+  })
+
+  it('is empty when nothing matches', () => {
+    expect(ids((node) => node.id === 42)).toEqual([])
+    expect(findCategoryPath([], () => true)).toEqual([])
   })
 })

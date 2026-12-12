@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set, header and product card built on 11 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set, header and product card built on 11 December 2026, listing on 12 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -196,6 +196,17 @@ White, thin ring, 4 px radius, label above, red asterisk on required fields, err
 On a phone: a one-line dark band without icons: "Livrare gratuita de la 200 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (Recomandate, Producatori, Comenzile mele, Contact), then the categories, one level at a time with a back arrow.
 
 A "Sari la continut" link is the first Tab stop on every page.
+
+### Listing
+
+`app/components/ProductList.vue` with `ProductFilters.vue`: category pages, search, brand pages and Recomandate. Everything sits on the paper page, without boxes around it.
+
+- **Top:** the breadcrumb (with the parent on a subcategory page), then the title (`text-4xl`, bold ink). On a computer the filters are a 16 rem column on the left and the title sits over the products.
+- **Filter column**, open on the page, groups split by thin lines: Categorii, Disponibilitate, Pret, Brand. Categorii on a category page links to the subcategory pages, carrying the filters, sort and page size; the current line has a logo-orange edge. Elsewhere (search, brand, Recomandate) the lines filter the page and show the 8 biggest first; the picked category becomes the breadcrumb's last step. A category is never a chip: it is where the shopper is, not a filter, so "Sterge tot" and the Filtreaza count leave it. Counts are muted on the right; a line with nothing left is muted, a brand with nothing left is disabled. Pret is two fields in lei plus the slider, and a price the shopper set stays on every category until they remove it, even where it narrows nothing (`cleanPriceQuery`); Brand has a search and the 6 biggest until "Arata toate (N)". Checkboxes, switch and slider use the action orange.
+- **Toolbar** over a thin line, in two rows: the count ("194 de produse", `formatProductCount`) with Sorteaza and the page size on the right, then the active filters as white round chips with a cross ("Sterge tot" from two up), wrapping onto more lines when needed.
+- **Grid:** four columns on a computer, three on a tablet, two on a phone; numbered pages with "Pagina N din M".
+- **Phone:** the categories as a row of round pills, then a white Filtreaza | Sorteaza bar that stays under the header, then the count and the chips. The current category's pill has a logo-orange border and is scrolled into the middle of its row. The pills and the chips each stay on one line that scrolls sideways, with no scrollbar and a fade at the right end (`scroll-row` in `main.css`). Filtreaza opens a full-screen panel with the same groups (Categorii folded) and "Afiseaza N produse" in orange.
+- **Empty:** a search with no results gets tips, six categories and the phone; filters that match nothing get "Sterge filtrele"; no column when there is nothing to filter.
 
 ## Do's and Don'ts
 

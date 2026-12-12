@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
 const route = useRoute()
-const title = 'Produse Recomandate'
+const title = 'Produse recomandate'
 const apiQuery = computed(() => ({ recommended: 'true' }))
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
   { label: 'Acasa', to: { name: 'index' } },
