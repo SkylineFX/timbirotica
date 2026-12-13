@@ -32,6 +32,7 @@ const progress = computed(() =>
         role="progressbar"
         aria-label="Pana la livrarea gratuita"
         :aria-valuenow="progress"
+        :aria-valuetext="`Mai adauga ${formatAmount(missing)} lei`"
         aria-valuemin="0"
         aria-valuemax="100"
       >

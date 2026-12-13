@@ -29,6 +29,13 @@ export default defineAppConfig({
             'hover:bg-primary-700 active:bg-primary-700 disabled:bg-accented aria-disabled:bg-accented disabled:text-muted aria-disabled:text-muted disabled:opacity-100 aria-disabled:opacity-100'
         }
       ]
+    },
+    // The panels' close button (cart, favorites, the phone menu): a 44 px
+    // target, like the shop's other buttons on phones.
+    slideover: {
+      slots: {
+        close: 'absolute top-2.5 end-2.5 size-11 justify-center'
+      }
     }
   }
 })
