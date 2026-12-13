@@ -17,7 +17,12 @@ export interface CompanyValue {
   street: string
 }
 
-const { saved = [], errors = {} } = defineProps<{
+const {
+  counties,
+  saved = [],
+  errors = {}
+} = defineProps<{
+  counties: string[]
   saved?: SavedBillingAddress[]
   errors?: Partial<Record<keyof CompanyValue, string>>
 }>()
@@ -25,7 +30,7 @@ const company = defineModel<CompanyValue>({ required: true })
 const choice = defineModel<number | 'new'>('choice', { required: true })
 const emit = defineEmits<{ pick: [] }>()
 
-const { countyNames, cities, loadingCities } = await useLocationLists(company)
+const { cities, loadingCities } = useCityList(company)
 
 const picked = computed(() => saved.find((c) => c.id === choice.value))
 const pickedLines = computed(() => {
@@ -69,6 +74,7 @@ const pickedLines = computed(() => {
         >
           <UInput
             v-model="company.companyName"
+            aria-required="true"
             size="xl"
             class="w-full"
             autocomplete="organization"
@@ -76,7 +82,13 @@ const pickedLines = computed(() => {
         </UFormField>
         <div>
           <UFormField label="CUI" name="firma-cui" :error="errors.cui" required>
-            <UInput v-model="company.cui" size="xl" class="w-full" inputmode="numeric" />
+            <UInput
+              v-model="company.cui"
+              aria-required="true"
+              size="xl"
+              class="w-full"
+              inputmode="numeric"
+            />
           </UFormField>
           <UCheckbox v-model="company.hasRo" label="Platitor de TVA (RO)" class="mt-2" />
         </div>
@@ -93,6 +105,7 @@ const pickedLines = computed(() => {
           <UInput
             v-model="company.phone"
             v-maska="'#### ### ###'"
+            aria-required="true"
             type="tel"
             size="xl"
             class="w-full"
@@ -103,7 +116,8 @@ const pickedLines = computed(() => {
         <UFormField label="Judet" name="firma-judet" :error="errors.county" required>
           <USelectMenu
             v-model="company.county"
-            :items="countyNames"
+            aria-required="true"
+            :items="counties"
             placeholder="Alege judetul"
             size="xl"
             class="w-full"
@@ -112,6 +126,7 @@ const pickedLines = computed(() => {
         <UFormField label="Localitate" name="firma-localitate" :error="errors.city" required>
           <USelectMenu
             v-model="company.city"
+            aria-required="true"
             :items="cities"
             placeholder="Alege localitatea"
             size="xl"
@@ -129,6 +144,7 @@ const pickedLines = computed(() => {
         >
           <UInput
             v-model="company.street"
+            aria-required="true"
             size="xl"
             class="w-full"
             placeholder="Strada, numar, bloc, etaj"

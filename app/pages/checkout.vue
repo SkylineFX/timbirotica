@@ -49,6 +49,9 @@ const { data: userCompanies, refresh: refreshCompanies } = await useFetch<SavedB
 )
 // The account's names and phone, to start a new address with.
 const { data: userProfile } = await useFetch('/api/user')
+// The counties for every address and company form on the page, loaded once.
+const { data: counties } = await useFetch('/api/locations/counties', { key: 'counties' })
+const countyNames = computed(() => counties.value?.map((c) => c.name) ?? [])
 const {
   data: verificationStatus,
   error: verificationError,
@@ -588,7 +591,7 @@ async function submitOrder() {
       >
     </div>
 
-    <div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div class="space-y-8">
         <CheckoutSection title="Livrare" :step="1">
           <fieldset class="grid gap-3 sm:grid-cols-2">
@@ -617,6 +620,8 @@ async function submitOrder() {
             id="livrare"
             v-model="deliveryAddress"
             v-model:choice="deliveryChoice"
+            change-label="Schimba adresa de livrare"
+            :counties="countyNames"
             :saved="userAddresses ?? []"
             :errors="deliveryErrors"
             @pick="picker = 'delivery'"
@@ -638,6 +643,7 @@ async function submitOrder() {
             v-if="invoice === 'company'"
             v-model="company"
             v-model:choice="companyChoice"
+            :counties="countyNames"
             class="mt-5"
             :saved="userCompanies ?? []"
             :errors="companyErrors"
@@ -666,6 +672,8 @@ async function submitOrder() {
               id="factura"
               v-model="billingAddress"
               v-model:choice="billingChoice"
+              change-label="Schimba adresa de facturare"
+              :counties="countyNames"
               class="mt-5"
               :saved="userAddresses ?? []"
               :errors="billingErrors"
@@ -680,6 +688,8 @@ async function submitOrder() {
               id="factura"
               v-model="billingAddress"
               v-model:choice="billingChoice"
+              change-label="Schimba adresa de facturare"
+              :counties="countyNames"
               :saved="userAddresses ?? []"
               :errors="billingErrors"
               @pick="picker = 'billing'"
@@ -736,9 +746,13 @@ async function submitOrder() {
           <CheckoutTotals v-bind="totals" />
         </div>
         <div id="plaseaza" class="mt-5">
+          <!-- The terms error is the message under the button: the checkbox points
+               to it, so moving to the checkbox says what's wrong. -->
           <UCheckbox
             v-model="termsAccepted"
             :color="problem?.kind === 'terms' ? 'error' : 'primary'"
+            :aria-invalid="problem?.kind === 'terms' || undefined"
+            :aria-describedby="problem?.kind === 'terms' ? 'problema-comanda' : undefined"
           >
             <template #label>
               <span class="text-sm font-normal text-default">
@@ -768,7 +782,7 @@ async function submitOrder() {
             >Plaseaza comanda</UButton
           >
           <div v-if="problem" class="mt-2 text-sm" role="alert">
-            <p class="font-semibold text-error">{{ problem.text }}</p>
+            <p id="problema-comanda" class="font-semibold text-error">{{ problem.text }}</p>
             <template v-if="problem.kind === 'email'">
               <p v-if="resendCooldown > 0" class="mt-1 text-default">
                 Ti-am trimis din nou linkul.

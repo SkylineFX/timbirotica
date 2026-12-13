@@ -20,11 +20,16 @@ export interface AddressValue {
 
 const {
   id: prefix,
+  changeLabel,
+  counties,
   saved = [],
   errors = {}
 } = defineProps<{
   // prefix of the fields' names, unique on the page
   id: string
+  // the "Schimba" button's name: which address it changes
+  changeLabel: string
+  counties: string[]
   saved?: SavedAddress[]
   errors?: Partial<Record<keyof AddressValue, string>>
 }>()
@@ -32,7 +37,7 @@ const address = defineModel<AddressValue>({ required: true })
 const choice = defineModel<number | 'new'>('choice', { required: true })
 const emit = defineEmits<{ pick: [] }>()
 
-const { countyNames, cities, loadingCities } = await useLocationLists(address)
+const { cities, loadingCities } = useCityList(address)
 
 const picked = computed(() => saved.find((a) => a.id === choice.value))
 const pickedLines = computed(() => {
@@ -46,7 +51,7 @@ const pickedLines = computed(() => {
     <CheckoutPicked
       v-if="picked"
       :lines="pickedLines"
-      label="Schimba adresa"
+      :label="changeLabel"
       @change="emit('pick')"
     />
     <template v-else>
@@ -62,10 +67,22 @@ const pickedLines = computed(() => {
       </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Prenume" :name="`${prefix}-prenume`" :error="errors.firstName" required>
-          <UInput v-model="address.firstName" size="xl" class="w-full" autocomplete="given-name" />
+          <UInput
+            v-model="address.firstName"
+            aria-required="true"
+            size="xl"
+            class="w-full"
+            autocomplete="given-name"
+          />
         </UFormField>
         <UFormField label="Nume" :name="`${prefix}-nume`" :error="errors.lastName" required>
-          <UInput v-model="address.lastName" size="xl" class="w-full" autocomplete="family-name" />
+          <UInput
+            v-model="address.lastName"
+            aria-required="true"
+            size="xl"
+            class="w-full"
+            autocomplete="family-name"
+          />
         </UFormField>
         <UFormField
           label="Telefon"
@@ -77,6 +94,7 @@ const pickedLines = computed(() => {
           <UInput
             v-model="address.phone"
             v-maska="'#### ### ###'"
+            aria-required="true"
             type="tel"
             size="xl"
             class="w-full"
@@ -87,7 +105,8 @@ const pickedLines = computed(() => {
         <UFormField label="Judet" :name="`${prefix}-judet`" :error="errors.county" required>
           <USelectMenu
             v-model="address.county"
-            :items="countyNames"
+            aria-required="true"
+            :items="counties"
             placeholder="Alege judetul"
             size="xl"
             class="w-full"
@@ -96,6 +115,7 @@ const pickedLines = computed(() => {
         <UFormField label="Localitate" :name="`${prefix}-localitate`" :error="errors.city" required>
           <USelectMenu
             v-model="address.city"
+            aria-required="true"
             :items="cities"
             placeholder="Alege localitatea"
             size="xl"
@@ -114,6 +134,7 @@ const pickedLines = computed(() => {
         >
           <UInput
             v-model="address.street"
+            aria-required="true"
             size="xl"
             class="w-full"
             autocomplete="street-address"

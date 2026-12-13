@@ -38,7 +38,7 @@ const payment = cash
       </p>
       <div class="mt-6 rounded-sm border border-default bg-white p-5 text-sm">
         <h2 class="font-semibold text-highlighted">Urmatorul pas</h2>
-        <p class="mt-1 text-default">
+        <p class="mt-1 text-pretty text-default">
           {{ payment }}
           {{ pickup ? PICKUP_NOTE : COURIER_NOTE }}
         </p>

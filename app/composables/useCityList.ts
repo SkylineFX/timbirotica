@@ -1,9 +1,8 @@
-// The counties, and the cities of the county a form shows, for the checkout's
-// address and company fields. A new county clears the city, which belongs to
-// the old one.
-export async function useLocationLists(place: Ref<{ county: string | undefined; city: string }>) {
-  const { data: counties } = await useFetch('/api/locations/counties', { key: 'counties' })
-  const countyNames = computed(() => counties.value?.map((c) => c.name) ?? [])
+// The cities of the county a checkout form shows. A new county clears the
+// city, which belongs to the old one. The page loads the counties once and
+// passes them down, so the fields render at once when they appear (an awaited
+// load here made them pop in after a switch, moving the cards below).
+export function useCityList(place: Ref<{ county: string | undefined; city: string }>) {
   const cities = ref<string[]>([])
   const loadingCities = ref(false)
 
@@ -27,5 +26,5 @@ export async function useLocationLists(place: Ref<{ county: string | undefined; 
     { immediate: true }
   )
 
-  return { countyNames, cities, loadingCities }
+  return { cities, loadingCities }
 }
