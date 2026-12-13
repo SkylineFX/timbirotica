@@ -62,7 +62,7 @@ onMounted(announceGoogleLogin)
 </script>
 
 <template>
-  <UApp :toaster="{ duration: 2500 }">
+  <UApp :toaster="{ duration: 2500 }" :locale="uiLocale">
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
