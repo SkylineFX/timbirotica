@@ -147,7 +147,6 @@ useHead({
             :color="isFavorite ? 'primary' : 'neutral'"
             variant="ghost"
             :aria-label="isFavorite ? 'Sterge de la favorite' : 'Adauga la favorite'"
-            :aria-pressed="isFavorite"
             class="size-11 justify-center rounded-full"
             :class="isFavorite ? 'bg-primary-50 text-primary' : 'bg-white/90 text-highlighted'"
             @click="toggleFavorite"
@@ -184,7 +183,7 @@ useHead({
           class="border-t border-default pt-6 lg:mt-6"
           @add="add"
         />
-        <ProductDelivery :price="price" class="mt-8" />
+        <ProductDelivery :price="price" :available="available" class="mt-8" />
       </div>
     </div>
 

@@ -8,7 +8,9 @@ import {
 
 // The product page's "Livrare si retur": the two ways to get the product, with
 // what each costs for this product alone, the shop's promises and the phone.
-const props = defineProps<{ price: number }>()
+// An unavailable product has no delivery time: the box keeps the costs, drops
+// the days and says what to do instead.
+const props = defineProps<{ price: number; available: boolean }>()
 
 const freeCourier = computed(() => props.price >= FREE_SHIPPING_THRESHOLD)
 const ways = computed(() => [
@@ -16,15 +18,18 @@ const ways = computed(() => [
     icon: 'i-lucide-truck',
     title: 'Livrare prin curier',
     cost: freeCourier.value ? 'Gratuit' : `${COURIER_SHIPPING_COST}\u00a0lei`,
-    note: freeCourier.value
-      ? `${COURIER_DELIVERY_DAYS} zile lucratoare`
-      : `${COURIER_DELIVERY_DAYS} zile lucratoare · gratuit de la ${FREE_SHIPPING_THRESHOLD}\u00a0lei`
+    note: [
+      props.available && `${COURIER_DELIVERY_DAYS} zile lucratoare`,
+      !freeCourier.value && `gratuit de la ${FREE_SHIPPING_THRESHOLD}\u00a0lei`
+    ]
+      .filter(Boolean)
+      .join(' · ')
   },
   {
     icon: 'i-lucide-store',
     title: 'Ridicare personala, Sector 6',
     cost: 'Gratuit',
-    note: 'Gata in cel mult 2 zile lucratoare'
+    note: props.available ? 'Gata in cel mult 2 zile lucratoare' : ''
   }
 ])
 const promises = [
@@ -46,6 +51,10 @@ const promises = [
         >Vezi toate conditiile</ULink
       >
     </div>
+    <p v-if="!available" class="mt-2 text-sm text-default">
+      Produsul nu este in stoc acum. Pentru o alternativa, suna-ne sau vezi produsele similare de
+      mai jos.
+    </p>
     <ul class="mt-2 divide-y divide-default rounded-sm border border-default bg-white">
       <li v-for="way in ways" :key="way.title" class="flex gap-3 px-4 py-3">
         <UIcon
@@ -58,7 +67,7 @@ const promises = [
             <span class="font-semibold text-highlighted">{{ way.title }}</span>
             <span class="font-semibold text-highlighted tabular-nums">{{ way.cost }}</span>
           </p>
-          <p class="text-sm text-muted">{{ way.note }}</p>
+          <p v-if="way.note" class="text-sm text-muted">{{ way.note }}</p>
         </div>
       </li>
     </ul>

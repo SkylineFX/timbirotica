@@ -41,7 +41,7 @@ function clear() {
       <UButton
         color="neutral"
         variant="link"
-        class="self-center py-0 text-xs text-muted underline underline-offset-2 hover:text-highlighted"
+        class="self-center py-0 text-xs text-muted underline underline-offset-2 hover:text-highlighted max-sm:min-h-11"
         @click="clear"
         >Sterge istoricul</UButton
       >

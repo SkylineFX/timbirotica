@@ -14,9 +14,10 @@ defineProps<{ title: string; products: ListedProduct[] }>()
   <div class="flex flex-col gap-4">
     <div
       v-if="title"
-      class="flex items-baseline justify-between border-b border-gray-200 pb-1 sm:justify-start"
+      class="flex items-baseline justify-between border-b border-default pb-1 sm:justify-start"
     >
-      <h3 class="text-xl font-bold lg:text-2xl">{{ title }}</h3>
+      <!-- h2: on the product page it follows "Descriere", on the home page the h1 -->
+      <h2 class="text-xl font-bold text-highlighted lg:text-2xl">{{ title }}</h2>
       <slot name="action" />
     </div>
     <UCarousel

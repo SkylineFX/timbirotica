@@ -75,7 +75,9 @@ const show = (index: number) => {
         :aria-current="active === index ? 'true' : undefined"
         @click="show(index)"
       >
-        <ProductImage :src="src" alt="" class="h-full w-full object-contain" />
+        <!-- Lazy: the thumbnails are hidden on phones, which would otherwise
+             download every photo at once. -->
+        <ProductImage :src="src" alt="" loading="lazy" class="h-full w-full object-contain" />
       </button>
     </div>
   </div>
