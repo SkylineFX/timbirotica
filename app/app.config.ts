@@ -30,9 +30,15 @@ export default defineAppConfig({
         }
       ]
     },
-    // The panels' close button (cart, favorites, the phone menu): a 44 px
+    // The close button of the panels (cart, favorites, the phone menu) and of
+    // the pop-ups (the checkout's saved addresses, the account's forms): a 44 px
     // target, like the shop's other buttons on phones.
     slideover: {
+      slots: {
+        close: 'absolute top-2.5 end-2.5 size-11 justify-center'
+      }
+    },
+    modal: {
       slots: {
         close: 'absolute top-2.5 end-2.5 size-11 justify-center'
       }

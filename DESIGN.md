@@ -163,7 +163,7 @@ One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and
 - **Quiet:** neutral ghost (no fill until hover).
 - **Link:** orange text.
 - **Focus:** every focus outline is ink (`main.css`), about 16:1, because Nuxt UI's own is its colour at 25%, and thinner than Nuxt UI's 3 px: buttons and links 2 px (buttons with a 2 px gap), fields (inputs, steppers, text areas, selects) 1 px, which with their 1 px ink ring makes a 2 px edge.
-- Touch targets are at least 44 px (Target).
+- Touch targets are at least 44 px (Target). The close button of every panel and pop-up is 44 px (`app/app.config.ts`).
 
 ### Product card (signature component)
 
@@ -210,7 +210,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 ### Cart and favorites panels
 
-`app/components/CartSlideover.vue` (lines in `cart/PanelLine.vue`, free shipping in `cart/Shipping.vue`) and `FavoritesSlideover.vue`: side panels from the right, opened from the header (and the cart from "Vezi cosul" in the toast after an add). The checkout page's product list is not rebuilt yet (Target).
+`app/components/CartSlideover.vue` (lines in `cart/PanelLine.vue`, free shipping in `cart/Shipping.vue`) and `FavoritesSlideover.vue`: side panels from the right, opened from the header (and the cart from "Vezi cosul" in the toast after an add). The checkout's summary lists the cart with the same line.
 
 - **Title:** "Cosul tau" or "Favorite" with the count beside it in muted text ("(4 produse)", lines, like the header).
 - **Line:** a 72 px white photo box, the name (ink, two lines at most and always two lines' room, so every line has the same height), "Cod:" in Source Code Pro; the delete button alone at the top right (grey 44 px icon), away from the quantity. Cart: a 36 px neutral stepper (stops at 1) and the line total in bold ink on the right, with "1,21 lei / buc." under it when the quantity is over 1; an out-of-stock line says "Indisponibil: sterge-l ca sa poti comanda" in red. Favorites: the stock dot, the price in bold ink and the 44 px orange cart button of the product card, grey when unavailable.
