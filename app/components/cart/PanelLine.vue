@@ -3,8 +3,7 @@
 // its own at the top right (away from the minus), then the quantity and the
 // line total, with the unit price under it when there is more than one.
 // The name always takes two lines' room, so every line has the same height.
-// The checkout page lists the cart with CartItem until section 7 of the
-// redesign rebuilds it.
+// The checkout's summary lists the cart with it too.
 import { useCart, type CartLine } from '~/composables/useCart'
 import { CART_MAX_QUANTITY } from '~~/shared/schemas/cart'
 import { formatAmount } from '~~/shared/utils/format'

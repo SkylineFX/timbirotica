@@ -1,106 +1,69 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+// After "Plaseaza comanda" (redesign section 7): the order's number, what
+// happens next and the phone number. The checkout opens it with the order's
+// number, payment and delivery in the query.
+import { COURIER_DELIVERY_DAYS } from '~~/shared/constants/order'
 
 definePageMeta({
   middleware: ['authenticated']
 })
 
 const route = useRoute()
-const orderNumber = route.query.order
-const paymentMethod = route.query.payment
-const shippingMethod = route.query.shipping
+const orderNumber = typeof route.query.order === 'string' ? route.query.order : ''
+const pickup = route.query.shipping === 'pickup'
+const cash = route.query.payment === 'cash'
 
 if (!orderNumber) {
-  navigateTo({ name: 'index' })
+  await navigateTo({ name: 'index' }, { replace: true })
 }
+
+// Today's texts (the delivery-time rule is the owner's open question).
+const COURIER_NOTE = `Livrarea se face in ${COURIER_DELIVERY_DAYS} zile lucratoare de la primirea facturii proforme pe mail, dupa ce comanda a fost confirmata.`
+const PICKUP_NOTE =
+  'Comanda va fi pregatita in maximum 2 zile lucratoare de la confirmare. Te vom anunta cand aceasta este gata de ridicare.'
+// Cash on delivery is turned off, but an order placed with it still lands here.
+const payment = cash
+  ? pickup
+    ? 'Platesti in numerar la ridicarea comenzii.'
+    : 'Platesti in numerar la primirea coletului.'
+  : 'Platesti prin transfer bancar suma din factura proforma.'
 </script>
 
 <template>
-  <div class="flex min-h-[60vh] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-    <div
-      class="w-full max-w-md space-y-8 rounded-md border border-gray-200 bg-white p-6 text-center md:p-8 lg:p-10"
-    >
-      <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100">
-        <UIcon name="i-lucide-check" class="h-10 w-10 text-green-600" />
-      </div>
-
-      <h2 class="mt-6 text-3xl font-extrabold tracking-tight text-gray-900">Comanda plasata!</h2>
-
-      <p class="mt-2 text-sm text-gray-600 lg:text-base">
-        Iti multumim pentru comanda. Numarul comenzii tale este:
+  <UContainer class="max-w-7xl py-10 sm:py-14">
+    <div class="mx-auto max-w-xl">
+      <h1 class="text-4xl font-bold text-highlighted">Comanda #{{ orderNumber }} a fost plasata</h1>
+      <p class="mt-2 text-default">
+        Iti multumim! Am trimis pe email confirmarea comenzii si factura proforma.
       </p>
-
-      <div class="mt-4 inline-block w-full rounded-sm border border-gray-200 bg-gray-50 p-4">
-        <span class="font-mono text-xl font-bold tracking-wider text-gray-900"
-          >#{{ orderNumber }}</span
+      <div class="mt-6 rounded-sm border border-default bg-white p-5 text-sm">
+        <h2 class="font-semibold text-highlighted">Urmatorul pas</h2>
+        <p class="mt-1 text-default">
+          {{ payment }}
+          {{ pickup ? PICKUP_NOTE : COURIER_NOTE }}
+        </p>
+      </div>
+      <div class="mt-6 flex flex-col gap-2 sm:flex-row">
+        <UButton :to="{ name: 'user-orders' }" size="lg" class="h-11 justify-center"
+          >Vezi comanda</UButton
+        >
+        <UButton
+          :to="{ name: 'index' }"
+          size="lg"
+          color="neutral"
+          variant="outline"
+          class="h-11 justify-center"
+          >Inapoi la magazin</UButton
         >
       </div>
-
-      <div
-        class="mt-4 space-y-4 rounded-sm border border-blue-100/50 bg-gray-50/50 p-5 text-left text-sm text-gray-600"
-      >
-        <template v-if="paymentMethod === 'transfer'">
-          <div class="flex items-start gap-3">
-            <UIcon name="i-lucide-info" class="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
-            <div class="flex flex-col gap-1">
-              <p>
-                <strong>Urmatorul pas:</strong> Vei primi pe email factura proforma cu detaliile
-                contului bancar pentru a efectua plata prin transfer.
-              </p>
-              <!-- <p class="text-sm">Te rugam sa specifici numarul comenzii la detaliile platii.</p> -->
-            </div>
-          </div>
-        </template>
-        <template v-else-if="paymentMethod === 'cash'">
-          <div class="flex items-start gap-3">
-            <UIcon name="i-lucide-info" class="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
-            <div class="flex flex-col gap-1">
-              <p v-if="shippingMethod === 'pickup'">
-                <strong>Urmatorul pas:</strong> Plata se va efectua in numerar la ridicare. Te vom
-                contacta pe email cand comanda este gata.
-              </p>
-              <p v-else>
-                <strong>Urmatorul pas:</strong> Plata se va efectua in numerar la livrare. Te vom
-                contacta in curand telefonic pentru confirmare si detaliile de expediere.
-              </p>
-            </div>
-          </div>
-        </template>
-        <template v-else>
-          <div class="flex items-start gap-3">
-            <UIcon name="i-lucide-info" class="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
-            <div class="flex flex-col gap-1">
-              <p>Te vom contacta in curand pentru confirmare si detalii.</p>
-            </div>
-          </div>
-        </template>
-      </div>
-
-      <div class="mt-8 flex flex-col gap-2">
-        <NuxtLink :to="{ name: 'user-orders' }">
-          <UButton
-            block
-            size="lg"
-            color="primary"
-            variant="subtle"
-            class="w-full justify-center rounded-md text-sm font-semibold"
-          >
-            Vezi istoricul comenzilor
-          </UButton>
-        </NuxtLink>
-
-        <NuxtLink :to="{ name: 'index' }">
-          <UButton
-            block
-            size="xl"
-            color="primary"
-            variant="solid"
-            class="w-full justify-center rounded-md text-lg font-semibold"
-          >
-            Intoarce-te la magazin
-          </UButton>
-        </NuxtLink>
-      </div>
+      <p class="mt-6 text-sm text-default">
+        Intrebari despre comanda? Suna la
+        <a
+          href="tel:+40751022882"
+          class="font-semibold whitespace-nowrap text-highlighted underline"
+          >0751 022 882</a
+        >.
+      </p>
     </div>
-  </div>
+  </UContainer>
 </template>
