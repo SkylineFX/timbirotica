@@ -162,7 +162,7 @@ One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and
 - **Secondary:** neutral outline (thin border, ink text).
 - **Quiet:** neutral ghost (no fill until hover).
 - **Link:** orange text.
-- **Focus:** every button has a 2 px outline with a 2 px gap, and every focus outline is ink (`main.css`), about 16:1, because Nuxt UI's own is its colour at 25%.
+- **Focus:** every focus outline is ink (`main.css`), about 16:1, because Nuxt UI's own is its colour at 25%, and thinner than Nuxt UI's 3 px: buttons and links 2 px (buttons with a 2 px gap), fields (inputs, steppers, text areas, selects) 1 px, which with their 1 px ink ring makes a 2 px edge.
 - Touch targets are at least 44 px (Target).
 
 ### Product card (signature component)
@@ -181,7 +181,7 @@ A dot and a word: green dot "Disponibil", red dot "Indisponibil". No filled badg
 
 ### Inputs / Fields
 
-White, thin ring, 4 px radius, label above, red asterisk on required fields, error text below in the error colour. Focus adds an orange ring.
+White, thin ring, 4 px radius, label above, red asterisk on required fields, error text below in the error colour. Focus turns the edge ink, 2 px in all (see Buttons, Focus).
 
 ### Header
 
