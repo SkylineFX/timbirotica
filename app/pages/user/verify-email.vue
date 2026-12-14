@@ -131,100 +131,76 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 p-4">
-    <UPageCard class="w-full max-w-md">
-      <div
-        v-if="status === 'pending'"
-        class="flex flex-col items-center gap-4 px-2 py-6 text-center"
-      >
-        <UIcon name="i-lucide-loader-2" class="h-12 w-12 animate-spin text-primary" />
-        <h2 class="text-xl font-bold text-gray-900">Confirmam adresa de email...</h2>
-      </div>
+  <UContainer class="flex max-w-md flex-col py-12 lg:py-20">
+    <div v-if="status === 'pending'" class="flex flex-col items-start gap-4">
+      <UIcon
+        name="i-lucide-loader-2"
+        class="size-10 animate-spin text-primary"
+        aria-hidden="true"
+      />
+      <h1 class="text-2xl font-bold text-highlighted">Confirmam adresa de email...</h1>
+    </div>
 
-      <div
-        v-else-if="status === 'success'"
-        class="flex flex-col items-center gap-4 px-2 py-6 text-center"
-      >
-        <UIcon name="i-lucide-mail-check" class="h-12 w-12 text-primary" />
-        <h2 class="text-xl font-bold text-gray-900">Adresa de email confirmata</h2>
-        <p v-if="!destinationKnown" class="text-sm text-gray-500">
-          Iti multumim. Se incarca cosul tau...
-        </p>
-        <p v-else-if="loggedIn" class="text-sm text-gray-500">
-          Iti multumim. Vei fi redirectionat {{ redirectDestination }} in {{ redirectIn }}
-          {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
-        </p>
-        <p v-else class="text-sm text-gray-500">
-          Iti multumim. Poti inchide aceasta fereastra, sau poti continua aici dupa autentificare.
-          Vei fi redirectionat in {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
-        </p>
-        <UButton
-          :to="redirectTarget"
-          :loading="!destinationKnown"
-          color="primary"
-          variant="solid"
-          class="mt-2 rounded-sm"
-        >
-          {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
-        </UButton>
-      </div>
+    <div v-else-if="status === 'success'" class="flex flex-col items-start gap-4">
+      <UIcon name="i-lucide-mail-check" class="size-10 text-primary" aria-hidden="true" />
+      <h1 class="text-2xl font-bold text-highlighted">Adresa de email confirmata</h1>
+      <p v-if="!destinationKnown" class="text-sm text-default">
+        Iti multumim. Se incarca cosul tau...
+      </p>
+      <p v-else-if="loggedIn" class="text-sm text-default">
+        Iti multumim. Vei fi redirectionat {{ redirectDestination }} in {{ redirectIn }}
+        {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
+      </p>
+      <p v-else class="text-sm text-default">
+        Iti multumim. Poti inchide aceasta fereastra, sau poti continua aici dupa autentificare. Vei
+        fi redirectionat in {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
+      </p>
+      <UButton :to="redirectTarget" :loading="!destinationKnown" class="mt-2 min-h-11">
+        {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
+      </UButton>
+    </div>
 
-      <div
-        v-else-if="status === 'already-verified'"
-        class="flex flex-col items-center gap-4 px-2 py-6 text-center"
-      >
-        <UIcon name="i-lucide-mail-check" class="h-12 w-12 text-primary" />
-        <h2 class="text-xl font-bold text-gray-900">Contul este deja confirmat</h2>
-        <p v-if="!destinationKnown" class="text-sm text-gray-500">
-          Adresa de email a fost deja confirmata. Se incarca cosul tau...
-        </p>
-        <p v-else-if="loggedIn" class="text-sm text-gray-500">
-          Adresa de email a fost deja confirmata. Vei fi redirectionat {{ redirectDestination }} in
-          {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
-        </p>
-        <p v-else class="text-sm text-gray-500">
-          Adresa de email a fost deja confirmata. Poti inchide aceasta fereastra, sau poti continua
-          aici dupa autentificare. Vei fi redirectionat in {{ redirectIn }}
-          {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
-        </p>
-        <UButton
-          :to="redirectTarget"
-          :loading="!destinationKnown"
-          color="primary"
-          variant="solid"
-          class="mt-2 rounded-sm"
-        >
-          {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
-        </UButton>
-      </div>
+    <div v-else-if="status === 'already-verified'" class="flex flex-col items-start gap-4">
+      <UIcon name="i-lucide-mail-check" class="size-10 text-primary" aria-hidden="true" />
+      <h1 class="text-2xl font-bold text-highlighted">Contul este deja confirmat</h1>
+      <p v-if="!destinationKnown" class="text-sm text-default">
+        Adresa de email a fost deja confirmata. Se incarca cosul tau...
+      </p>
+      <p v-else-if="loggedIn" class="text-sm text-default">
+        Adresa de email a fost deja confirmata. Vei fi redirectionat {{ redirectDestination }} in
+        {{ redirectIn }} {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
+      </p>
+      <p v-else class="text-sm text-default">
+        Adresa de email a fost deja confirmata. Poti inchide aceasta fereastra, sau poti continua
+        aici dupa autentificare. Vei fi redirectionat in {{ redirectIn }}
+        {{ redirectIn === 1 ? 'secunda' : 'secunde' }}.
+      </p>
+      <UButton :to="redirectTarget" :loading="!destinationKnown" class="mt-2 min-h-11">
+        {{ loggedIn ? 'Continua acum' : 'Autentifica-te' }}
+      </UButton>
+    </div>
 
-      <div
-        v-else-if="status === 'invalid'"
-        class="flex flex-col items-center gap-4 px-2 py-6 text-center"
+    <div v-else-if="status === 'invalid'" class="flex flex-col items-start gap-4">
+      <UIcon name="i-lucide-link-2-off" class="size-10 text-error" aria-hidden="true" />
+      <h1 class="text-2xl font-bold text-highlighted">Link invalid sau expirat</h1>
+      <p class="text-sm text-default">
+        Acest link de confirmare nu mai este valabil. Apasa butonul de mai jos pentru a primi un
+        email nou.
+      </p>
+      <UButton
+        :loading="isResending"
+        :disabled="resendCooldown > 0"
+        class="mt-2 min-h-11"
+        @click="resendVerification"
       >
-        <UIcon name="i-lucide-link-2-off" class="h-12 w-12 text-red-500" />
-        <h2 class="text-xl font-bold text-gray-900">Link invalid sau expirat</h2>
-        <p class="text-sm text-gray-500">
-          Acest link de confirmare nu mai este valabil. Apasa butonul de mai jos pentru a primi un
-          email nou.
-        </p>
-        <UButton
-          color="primary"
-          variant="solid"
-          :loading="isResending"
-          :disabled="resendCooldown > 0"
-          class="mt-2 rounded-sm"
-          @click="resendVerification"
-        >
-          {{ resendCooldown > 0 ? `Trimite din nou (${resendCooldown}s)` : 'Trimite un email nou' }}
-        </UButton>
-      </div>
+        {{ resendCooldown > 0 ? `Trimite din nou (${resendCooldown}s)` : 'Trimite un email nou' }}
+      </UButton>
+    </div>
 
-      <div v-else class="flex flex-col items-center gap-4 px-2 py-6 text-center">
-        <UIcon name="i-lucide-circle-alert" class="h-12 w-12 text-red-500" />
-        <h2 class="text-xl font-bold text-gray-900">A aparut o eroare</h2>
-        <p class="text-sm text-gray-500">Te rugam sa incerci din nou in cateva minute.</p>
-      </div>
-    </UPageCard>
-  </div>
+    <div v-else class="flex flex-col items-start gap-4">
+      <UIcon name="i-lucide-circle-alert" class="size-10 text-error" aria-hidden="true" />
+      <h1 class="text-2xl font-bold text-highlighted">A aparut o eroare</h1>
+      <p class="text-sm text-default">Incearca din nou in cateva minute.</p>
+    </div>
+  </UContainer>
 </template>

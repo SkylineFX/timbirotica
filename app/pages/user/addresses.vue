@@ -45,7 +45,7 @@ const currentAddress = computed(() => {
 })
 
 async function removeAddress(id: number) {
-  if (!confirm('Sigur doresti sa stergi aceasta adresa?')) return
+  if (!confirm('Sigur vrei sa stergi aceasta adresa?')) return
   try {
     await $fetch(`/api/user/addresses/${id}`, { method: 'DELETE' })
     toast.add({ title: 'Adresa stearsa', color: 'success' })
@@ -66,80 +66,64 @@ async function handleAddressSaved() {
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col">
-    <UCard
-      class="flex flex-1 flex-col overflow-hidden"
-      :ui="{ root: 'rounded-md flex-1 flex flex-col', body: 'p-6 sm:p-8 flex-1 flex flex-col' }"
+  <div class="flex flex-1 flex-col space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-xl font-semibold text-highlighted">Adresele tale</h2>
+      <UButton icon="i-lucide-plus" class="min-h-11" @click="openAddAddress">
+        Adauga adresa
+      </UButton>
+    </div>
+
+    <div
+      v-if="!userAddresses || userAddresses.length === 0"
+      class="border-y border-default py-12 text-center text-sm text-muted"
     >
-      <div class="mb-6 flex items-center justify-between">
-        <h3 class="text-lg font-bold text-gray-900 sm:text-xl">Adresele mele</h3>
-        <UButton
-          color="primary"
-          variant="subtle"
-          icon="i-lucide-plus"
-          class="rounded-sm px-2"
-          @click="openAddAddress"
-          >Adauga</UButton
-        >
-      </div>
+      Nu ai nicio adresa salvata in cont.
+    </div>
 
-      <div
-        v-if="userAddresses?.length === 0"
-        class="flex flex-1 flex-col items-center justify-center rounded-sm border border-dashed border-gray-200 bg-gray-50 py-12 text-center text-gray-500"
+    <ul v-else class="divide-y divide-default border-y border-default">
+      <li
+        v-for="addr in userAddresses"
+        :key="addr.id"
+        class="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between"
       >
-        Nici o adresa salvata in cont.
-      </div>
-
-      <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div
-          v-for="addr in userAddresses"
-          :key="addr.id"
-          class="relative rounded-sm border border-gray-200 bg-white p-5 transition-all hover:border-gray-300"
-        >
-          <div class="mb-4">
-            <span class="inline font-bold text-gray-900">{{
-              addr.firstName + ' ' + addr.lastName
-            }}</span>
-            <span v-if="addr.phone" class="ml-1 inline text-sm text-gray-500"
-              >· {{ addr.phone }}</span
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-semibold text-highlighted">{{ addr.firstName }} {{ addr.lastName }}</p>
+            <span
+              v-if="addr.isDefaultShipping"
+              class="rounded-full border border-default bg-elevated px-2.5 py-0.5 text-xs font-medium text-highlighted"
             >
-            <p class="mt-1 line-clamp-2 text-sm text-gray-600">{{ addr.street }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-gray-600">
-              {{ addr.city }}, {{ addr.county }}
-              <span v-if="addr.postalCode">({{ addr.postalCode }})</span>
-            </p>
+              Implicita
+            </span>
           </div>
-
-          <div class="mt- flex items-center justify-between border-t border-gray-200 pt-4">
-            <div class="flex items-center gap-2">
-              <UBadge v-if="addr.isDefaultShipping" color="neutral" variant="subtle" size="sm"
-                >Adresa implicita</UBadge
-              >
-            </div>
-            <div class="flex gap-1">
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                icon="i-lucide-pencil"
-                aria-label="Editeaza adresa"
-                class="font-medium"
-                @click="openEditAddress(addr)"
-              />
-              <UButton
-                color="error"
-                variant="ghost"
-                size="sm"
-                icon="i-lucide-trash-2"
-                aria-label="Sterge adresa"
-                class="font-medium"
-                @click="removeAddress(addr.id)"
-              />
-            </div>
-          </div>
+          <p class="mt-1 text-sm text-default">
+            {{ addr.street }} · {{ addr.city }}, {{ addr.county
+            }}<template v-if="addr.postalCode"> ({{ addr.postalCode }})</template>
+          </p>
+          <p v-if="addr.phone" class="mt-0.5 text-xs text-muted">{{ addr.phone }}</p>
         </div>
-      </div>
-    </UCard>
+
+        <div class="flex shrink-0 items-center gap-1">
+          <UButton
+            color="neutral"
+            variant="outline"
+            class="min-h-11 bg-white"
+            @click="openEditAddress(addr)"
+          >
+            Editeaza
+          </UButton>
+          <UButton
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            :aria-label="`Sterge adresa ${addr.street}`"
+            class="size-11 justify-center"
+            @click="removeAddress(addr.id)"
+          />
+        </div>
+      </li>
+    </ul>
 
     <UModal
       v-model:open="isAddressModalOpen"
@@ -148,6 +132,7 @@ async function handleAddressSaved() {
     >
       <template #body>
         <AddressForm
+          :key="modalMode === 'edit' ? `edit-${currentAddressId}` : 'add'"
           :address="modalMode === 'edit' ? currentAddress : null"
           @saved="handleAddressSaved"
         />

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { z } from 'zod'
 import { resetPasswordFormSchema } from '~~/shared/schemas/auth'
-import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
+import type { FormSubmitEvent } from '@nuxt/ui'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
 // Open to signed-in users too. The link can be opened by someone who is
-// signed in, such as a Google-only account that asked for a password from /user.
+// signed in, such as a Google-only account that asked for a password from /cont.
 const route = useRoute()
 const toast = useToast()
 const { loggedIn, fetch: refreshSession } = useUserSession()
@@ -19,26 +19,18 @@ if (!token.value) {
   await navigateTo({ name: 'user-forgot-password' })
 }
 
-const fields: AuthFormField[] = [
-  {
-    name: 'password',
-    type: 'password',
-    label: 'Parola noua',
-    required: true
-  },
-  {
-    name: 'confirmPassword',
-    type: 'password',
-    label: 'Confirma parola',
-    required: true
-  }
-]
+const state = reactive({
+  password: '',
+  confirmPassword: ''
+})
 
 type Schema = z.output<typeof resetPasswordFormSchema>
 
 const tokenInvalid = ref(false)
+const isSubmitting = ref(false)
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
+  isSubmitting.value = true
   try {
     await $fetch('/api/auth/reset-password', {
       method: 'POST',
@@ -65,56 +57,75 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     } else {
       toast.add({
         title: 'Eroare',
-        description: 'A aparut o eroare. Te rugam sa incerci din nou.',
+        description: 'A aparut o eroare. Incearca din nou.',
         color: 'error'
       })
     }
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 p-4">
-    <UPageCard class="w-full max-w-md">
-      <template v-if="tokenInvalid">
-        <div class="flex flex-col items-center gap-4 px-2 py-6 text-center">
-          <UIcon name="i-lucide-link-2-off" class="h-12 w-12 text-red-500" />
-          <h2 class="text-xl font-bold text-gray-900">Link invalid sau expirat</h2>
-          <p class="text-sm text-gray-500">
-            Acest link de resetare nu mai este valabil. Linkurile expira dupa 1 ora si pot fi
-            folosite o singura data.
-          </p>
-          <UButton
-            :to="{ name: 'user-forgot-password' }"
-            color="primary"
-            variant="subtle"
-            class="mt-2"
-          >
-            Solicita un nou link
-          </UButton>
-        </div>
-      </template>
+  <UContainer class="flex max-w-md flex-col py-10 lg:py-16">
+    <template v-if="tokenInvalid">
+      <div class="flex flex-col items-start gap-4 border-t border-default pt-6">
+        <UIcon name="i-lucide-link-2-off" class="size-10 text-error" aria-hidden="true" />
+        <h1 class="text-3xl font-bold text-highlighted">Link invalid sau expirat</h1>
+        <p class="text-sm text-default">
+          Acest link de resetare nu mai este valabil. Linkurile expira dupa 1 ora si pot fi folosite
+          o singura data.
+        </p>
+        <UButton :to="{ name: 'user-forgot-password' }" class="mt-2 min-h-11">
+          Solicita un nou link
+        </UButton>
+      </div>
+    </template>
 
-      <template v-else>
-        <UAuthForm
-          :schema="resetPasswordFormSchema"
-          title="Parola noua"
-          icon="i-lucide-lock-keyhole"
-          :fields="fields"
-          :submit="{ label: 'Seteaza parola noua' }"
-          @submit="onSubmit"
+    <template v-else>
+      <div class="mb-6">
+        <h1 class="text-3xl font-bold text-highlighted">Parola noua</h1>
+        <p class="mt-1 text-sm text-muted">Introdu noua parola pentru contul tau.</p>
+      </div>
+
+      <UForm
+        :schema="resetPasswordFormSchema"
+        :state="state"
+        class="space-y-4 border-t border-default pt-6"
+        @submit="onSubmit"
+      >
+        <UFormField
+          label="Parola noua"
+          name="password"
+          description="Minim 8 caractere, o litera mare si o cifra."
+          required
         >
-          <template #description> Introdu noua parola pentru contul tau. </template>
+          <PasswordInput
+            v-model="state.password"
+            autocomplete="new-password"
+            placeholder="Alege o parola noua"
+          />
+        </UFormField>
 
-          <template #password-field="{ state }">
-            <PasswordInput v-model="state.password" placeholder="Introduceti parola noua" />
-          </template>
+        <UFormField label="Confirma parola" name="confirmPassword" required>
+          <PasswordInput
+            v-model="state.confirmPassword"
+            autocomplete="new-password"
+            placeholder="Repeta parola noua"
+          />
+        </UFormField>
 
-          <template #confirmPassword-field="{ state }">
-            <PasswordInput v-model="state.confirmPassword" placeholder="Repetati parola noua" />
-          </template>
-        </UAuthForm>
-      </template>
-    </UPageCard>
-  </div>
+        <UButton
+          type="submit"
+          size="lg"
+          block
+          :loading="isSubmitting"
+          class="min-h-11 justify-center"
+        >
+          Seteaza parola noua
+        </UButton>
+      </UForm>
+    </template>
+  </UContainer>
 </template>

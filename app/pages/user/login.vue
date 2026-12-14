@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { z } from 'zod'
 import { loginFormSchema } from '~~/shared/schemas/auth'
-import type { FormSubmitEvent, AuthFormField } from '@nuxt/ui'
+import type { FormSubmitEvent } from '@nuxt/ui'
 import { safeRedirectPath } from '~~/shared/utils/redirect'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 
@@ -15,11 +15,15 @@ const route = useRoute()
 const router = useRouter()
 const turnstileToken = ref('')
 const turnstile = useTemplateRef('turnstile')
+const isSubmitting = ref(false)
 
 // The page that sent the visitor here (?redirect=, set by the route
 // middleware), e.g. /comanda. Every way of signing in returns to it.
 const redirectTo = safeRedirectPath(route.query.redirect)
 const redirectQuery = redirectTo ? { redirect: redirectTo } : {}
+const googleAuthUrl = redirectTo
+  ? `/auth/google?redirect=${encodeURIComponent(redirectTo)}`
+  : '/auth/google'
 
 // A failed Google sign-in redirects here with ?error=oauth_failed, or with
 // ?error=oauth_unverified when Google itself reports that it hasn't confirmed
@@ -47,41 +51,16 @@ onMounted(() => {
   router.replace({ query })
 })
 
-const fields: AuthFormField[] = [
-  {
-    name: 'email',
-    type: 'email',
-    label: 'Email',
-    placeholder: 'Introduceti adresa de email',
-    required: true
-  },
-  {
-    name: 'password',
-    label: 'Parola',
-    type: 'password',
-    placeholder: 'Introduceti parola',
-    required: true
-  },
-  {
-    name: 'remember',
-    label: 'Tine-ma minte',
-    type: 'checkbox'
-  }
-]
-
-const providers = [
-  {
-    label: 'Google',
-    icon: 'i-simple-icons-google',
-    to: redirectTo ? `/auth/google?redirect=${encodeURIComponent(redirectTo)}` : '/auth/google',
-    exact: true,
-    external: true
-  }
-]
+const state = reactive({
+  email: '',
+  password: '',
+  remember: false
+})
 
 type Schema = z.output<typeof loginFormSchema>
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
+  isSubmitting.value = true
   try {
     await $fetch('/api/login', {
       method: 'POST',
@@ -98,43 +77,93 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       description: fetchFailure(err).message || 'Datele introduse nu sunt valide',
       color: 'error'
     })
+  } finally {
+    isSubmitting.value = false
   }
 }
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 p-4">
-    <UPageCard class="w-full max-w-md">
-      <UAuthForm
-        :schema="loginFormSchema"
-        title="Autentificare"
-        icon="i-lucide-user"
-        :fields="fields"
-        :providers="providers"
-        separator="sau"
-        :submit="{ label: 'Autentificare' }"
-        @submit="onSubmit"
-      >
-        <template #description>
-          Nu ai cont?
-          <ULink
-            :to="{ name: 'user-register', query: redirectQuery }"
-            class="font-medium text-primary"
-            >Inregistrare</ULink
-          >.
-        </template>
-        <template #password-hint>
+  <UContainer class="flex max-w-md flex-col py-10 lg:py-16">
+    <div class="mb-6">
+      <h1 class="text-3xl font-bold text-highlighted">Intra in cont</h1>
+      <p class="mt-1 text-sm text-muted">
+        <span>Nu ai cont? </span>
+        <ULink
+          :to="{ name: 'user-register', query: redirectQuery }"
+          class="font-semibold text-primary hover:underline"
+        >
+          Creeaza un cont
+        </ULink>
+      </p>
+    </div>
+
+    <UForm
+      :schema="loginFormSchema"
+      :state="state"
+      class="space-y-4 border-t border-default pt-6"
+      @submit="onSubmit"
+    >
+      <UFormField label="Email" name="email" required>
+        <UInput
+          v-model="state.email"
+          type="email"
+          autocomplete="email"
+          placeholder="nume@exemplu.ro"
+          class="w-full"
+        />
+      </UFormField>
+
+      <UFormField label="Parola" name="password" required>
+        <template #hint>
           <ULink
             :to="{ name: 'user-forgot-password' }"
-            class="font-medium text-primary"
-            tabindex="-1"
-            >Am uitat parola</ULink
+            class="text-xs font-semibold text-primary hover:underline"
           >
+            Ai uitat parola?
+          </ULink>
         </template>
-      </UAuthForm>
-    </UPageCard>
-    <div class="mt-2 flex justify-center">
-      <NuxtTurnstile ref="turnstile" v-model="turnstileToken" />
+        <PasswordInput
+          v-model="state.password"
+          autocomplete="current-password"
+          placeholder="Parola ta"
+        />
+      </UFormField>
+
+      <UCheckbox v-model="state.remember" name="remember" label="Tine-ma autentificat" />
+
+      <div class="flex justify-center pt-1">
+        <NuxtTurnstile ref="turnstile" v-model="turnstileToken" />
+      </div>
+
+      <UButton
+        type="submit"
+        size="lg"
+        block
+        :loading="isSubmitting"
+        class="min-h-11 justify-center"
+      >
+        Autentificare
+      </UButton>
+    </UForm>
+
+    <div class="my-6 flex items-center gap-3 text-xs text-muted">
+      <span class="h-px flex-1 bg-border" aria-hidden="true" />
+      <span>sau</span>
+      <span class="h-px flex-1 bg-border" aria-hidden="true" />
     </div>
-  </div>
+
+    <UButton
+      :to="googleAuthUrl"
+      external
+      color="neutral"
+      variant="outline"
+      icon="i-simple-icons-google"
+      size="lg"
+      block
+      class="min-h-11 justify-center bg-white"
+    >
+      Continua cu Google
+    </UButton>
+  </UContainer>
 </template>
