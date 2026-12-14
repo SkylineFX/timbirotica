@@ -320,21 +320,15 @@ onUnmounted(stopPreview)
           </li>
         </ul>
 
-        <div
+        <button
           v-if="!isLoading && products.length > 0"
-          class="shrink-0 border-t border-default bg-white p-2"
+          type="button"
+          class="flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-between border-t border-default bg-white px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-elevated hover:text-brand-700 focus-visible:-outline-offset-2"
+          @click="performSearch"
         >
-          <UButton
-            variant="ghost"
-            color="primary"
-            block
-            class="min-h-11 rounded-sm sm:min-h-9"
-            trailing-icon="i-lucide-arrow-right"
-            @click="performSearch"
-          >
-            Vezi toate rezultatele
-          </UButton>
-        </div>
+          <span>Vezi toate rezultatele</span>
+          <UIcon name="i-lucide-arrow-right" class="size-4 shrink-0" aria-hidden="true" />
+        </button>
 
         <div
           v-else-if="!isLoading && products.length === 0"
