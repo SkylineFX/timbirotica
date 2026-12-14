@@ -86,7 +86,13 @@ const toggleFavorite = async () => {
     </div>
 
     <div class="flex flex-1 flex-col gap-1.5 p-3">
-      <p v-if="product.brand" class="text-xs text-muted" translate="no">{{ product.brand.name }}</p>
+      <p
+        class="min-h-[1.35em] truncate text-xs text-muted"
+        :aria-hidden="!product.brand || undefined"
+        translate="no"
+      >
+        {{ product.brand?.name }}
+      </p>
       <NuxtLink
         :to="to"
         class="line-clamp-3 min-h-[4.125em] text-sm leading-snug text-highlighted group-hover:underline after:absolute after:inset-0"
