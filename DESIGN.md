@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026, checkout on 13 December 2026, home page, soft-warm page tone, footer and account on 14 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: all 11 shop sections rebuilt (foundations, header and product card on 11 December 2026; listing, product page and cart panels on 12 December 2026; checkout on 13 December 2026; home page, soft-warm page tone, footer, account and information pages on 14 December 2026).** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`.
 
 ## Overview
 
@@ -244,6 +244,15 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Adrese and Companii (`addresses.vue`, `companies.vue`):** full-width section heading with an orange `+ Adauga` button, followed by open full-width rows separated by 1 px lines (`border-y divide-y`, no card wrapper). Default entries carry a neutral `Implicita` pill; company CUI and Reg. Com. render in `font-mono` (`translate="no"`); each row has an outlined `Editeaza` button and a 44 px delete icon.
 - **Comenzi (`orders.vue`):** white bordered cards with a raised (`bg-elevated`) metadata bar (`#orderNumber` in `font-mono`, `Plasata pe`, `Total` in tabular `lei`, and a neutral status pill — red outline only for `cancelled`). Up to four order lines show inline with thumbnails, quantities and totals, followed by a footer bar with `Descarca proforma`, `Comanda din nou`, and `Detalii comanda`.
 - **Auth pages (`login`, `register`, `forgot-password`, `reset-password`, `verify-email`):** open single-column layout (`max-w-md`) straight on the paper page with a real `<h1>`, friendly `"tu"` copy, keyboard-reachable `"Ai uitat parola?"`, Cloudflare Turnstile inside the form above the solid orange submit button, and a white outline `"Continua cu Google"` button below the `"sau"` divider.
+
+### Information pages
+
+`app/pages/contact.vue`, `app/pages/about.vue`, `app/pages/brands/index.vue`, `app/pages/terms-and-conditions.vue`, and `app/pages/privacy-policy.vue`. All sit open on `#FAFAF8` separated by 1 px rules (no card wrappers around prose or forms).
+
+- **Contact (`contact.vue`):** two-column open layout (`max-w-5xl`): contact form with Turnstile inside and solid orange submit on the left, `Suport clienti` (phone, hours, email) and `Date companie` (CUI, Reg. Com., CAEN in `font-mono`, address) over a thin divider on the right.
+- **Despre noi (`about.vue`):** two-column editorial rows (`Cine suntem` with monospace CUI/Reg. Com./CAEN; `Ridicare personala` `#locatie` with the formatted multi-line address in the left column beside the titled Google Map iframe; contact row with outlined `Formular de contact` button).
+- **Producatori (`brands/index.vue`):** breadcrumb, brand count and live search input above one bordered white hairline grid (`gap-px bg-border`, matching `HomeBrands`) with calm `bg-elevated` hover.
+- **Legal pages (`terms-and-conditions.vue`, `privacy-policy.vue`):** sticky left `Cuprins` table of contents linking to every section (`scroll-mt-36`) beside a `65ch` Source Sans 3 reading column (keeping formal `"dumneavoastra"` legal wording and existing `#plata`, `#livrare`, `#retur`, `#cookies` anchors).
 
 ## Do's and Don'ts
 

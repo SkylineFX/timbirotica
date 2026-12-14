@@ -20,6 +20,18 @@ const state = reactive({
   message: ''
 })
 
+const companyFacts = [
+  { label: 'Denumire legala', value: 'Eurotimalex SRL', mono: false },
+  { label: 'CUI', value: 'RO18034200', mono: true },
+  { label: 'Nr. Reg. Com.', value: 'J2005017160400', mono: true },
+  { label: 'Cod CAEN', value: '4791', mono: true },
+  {
+    label: 'Sediu si ridicare',
+    value: 'Strada Drumul Taberei Nr. 92, Bloc C7, Sc. F, Et. 4, Ap. 216, Sector 6, Bucuresti',
+    mono: false
+  }
+]
+
 const toast = useToast()
 const isLoading = ref(false)
 const turnstileToken = ref('')
@@ -34,9 +46,8 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
       body: { ...event.data, turnstileToken: turnstileToken.value }
     })
     toast.add({
-      title: 'Mesaj trimis cu succes!',
-      description: 'Iti vom raspunde in cel mai scurt timp posibil.',
-      // icon: 'i-lucide-check-circle',
+      title: 'Mesaj trimis cu succes',
+      description: 'Iti raspundem in cel mai scurt timp posibil.',
       color: 'success'
     })
     state.name = ''
@@ -46,8 +57,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
   } catch (err) {
     toast.add({
       title: 'A aparut o eroare',
-      description: fetchFailure(err).message || 'Te rugam sa incerci din nou mai tarziu.',
-      icon: 'i-lucide-alert-circle',
+      description: fetchFailure(err).message || 'Incearca din nou mai tarziu.',
       color: 'error'
     })
   } finally {
@@ -59,160 +69,127 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 </script>
 
 <template>
-  <UContainer class="py-8 lg:py-12">
-    <!-- Header -->
-    <div class="mb-8 lg:mb-12">
-      <h1 class="mb-2 text-3xl font-bold md:mb-4 lg:text-3xl">Contacteaza-ne</h1>
-      <p class="text-md max-w-2xl text-gray-600 lg:text-lg">
-        Ai o intrebare sau ai nevoie de asistenta? <br />
-        Completeaza formularul sau foloseste detaliile de contact de mai jos.
+  <UContainer class="max-w-5xl py-8 lg:py-12">
+    <header class="mb-8 border-b border-default pb-6">
+      <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Contact</h1>
+      <p class="mt-2 max-w-[60ch] text-base text-pretty text-muted">
+        Ai o intrebare despre o comanda sau un produs? Scrie-ne mai jos sau suna-ne direct.
       </p>
-    </div>
+    </header>
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-3 lg:gap-12">
-      <!-- Stanga: Formular de contact -->
-      <div class="flex h-full flex-col lg:col-span-2">
-        <UCard
-          class="flex flex-1 flex-col"
-          :ui="{ root: 'rounded-md', body: 'p-6 sm:p-8 flex-1 flex flex-col' }"
-        >
-          <template #header>
-            <h2 class="flex items-center gap-2 text-xl font-bold">
-              <UIcon name="i-lucide-mail" class="h-6 w-6 text-primary" />
-              Trimite-ne un mesaj
-            </h2>
-            <p class="mt-1 text-sm text-gray-500">Timp estimat de raspuns: 24h.</p>
-          </template>
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-14">
+      <section aria-labelledby="contact-form-title">
+        <h2 id="contact-form-title" class="text-xl font-semibold text-highlighted">
+          Trimite un mesaj
+        </h2>
+        <p class="mt-1 text-sm text-muted">Raspundem in 1-2 zile lucratoare.</p>
 
-          <UForm
-            :schema="contactFormSchema"
-            :state="state"
-            class="flex flex-1 flex-col space-y-6"
-            @submit="onSubmit"
-          >
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <UFormField label="Nume complet" name="name" required>
-                <UInput v-model="state.name" placeholder="Popescu Ion" class="w-full" />
-              </UFormField>
-              <UFormField label="Adresa de email" name="email" required>
-                <UInput
-                  v-model="state.email"
-                  type="email"
-                  placeholder="email@exemplu.ro"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-            <UFormField label="Subiect" name="subject" required>
+        <UForm :schema="contactFormSchema" :state="state" class="mt-6 space-y-4" @submit="onSubmit">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Nume complet" name="name" required>
               <UInput
-                v-model="state.subject"
-                placeholder="Ex: Informatii comanda #1234"
+                v-model="state.name"
+                autocomplete="name"
+                placeholder="Ion Popescu"
                 class="w-full"
               />
             </UFormField>
-
-            <div class="flex flex-1 flex-col">
-              <UFormField
-                label="Mesajul tau"
-                name="message"
-                required
-                class="flex flex-1 flex-col"
-                :ui="{ container: 'flex-1 mt-1 flex flex-col' }"
-              >
-                <UTextarea
-                  v-model="state.message"
-                  :rows="6"
-                  placeholder="Cu ce te putem ajuta?"
-                  class="flex w-full flex-1 flex-col"
-                  :ui="{ base: 'flex-1 resize-none' }"
-                />
-              </UFormField>
-            </div>
-
-            <div class="m-0 flex justify-center pt-2">
-              <NuxtTurnstile ref="turnstile" v-model="turnstileToken" />
-            </div>
-
-            <div class="pt-2">
-              <UButton type="submit" color="primary" size="lg" :loading="isLoading" block>
-                Trimite mesajul
-              </UButton>
-            </div>
-          </UForm>
-        </UCard>
-      </div>
-
-      <!-- Dreapta: Informatii -->
-      <div class="space-y-6">
-        <!-- Suport Clienti -->
-        <UCard :ui="{ root: 'rounded-md' }">
-          <template #header>
-            <h3 class="flex items-center gap-2 text-lg font-bold">
-              <UIcon name="i-lucide-headset" class="h-5 w-5 text-primary" />
-              Suport Clienti
-            </h3>
-          </template>
-          <div class="space-y-4">
-            <div class="flex items-start gap-3">
-              <UIcon name="i-lucide-phone" class="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
-              <div>
-                <p class="font-medium transition-colors hover:text-primary">
-                  <a href="tel:0751022882">0751 022 882</a>
-                </p>
-                <p class="text-sm text-gray-500">Luni - Vineri: 09:00 - 18:00</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <UIcon name="i-lucide-at-sign" class="mt-0.5 h-5 w-5 shrink-0 text-gray-500" />
-              <div>
-                <p class="font-medium transition-colors hover:text-primary">
-                  <a href="mailto:eurotimalex@yahoo.com">eurotimalex@yahoo.com</a>
-                </p>
-                <p class="text-sm text-gray-500">Raspuns in 24-48 ore lucratoare</p>
-              </div>
-            </div>
+            <UFormField label="Email" name="email" required>
+              <UInput
+                v-model="state.email"
+                type="email"
+                autocomplete="email"
+                placeholder="nume@exemplu.ro"
+                class="w-full"
+              />
+            </UFormField>
           </div>
-        </UCard>
 
-        <!-- Date Companie -->
-        <UCard :ui="{ root: 'rounded-md' }">
-          <template #header>
-            <h3 class="flex items-center gap-2 text-lg font-bold">
-              <UIcon name="i-lucide-building-2" class="h-5 w-5 text-primary" />
-              Datele Companiei
-            </h3>
-          </template>
-          <div class="space-y-3 text-sm">
-            <div class="flex justify-between border-b border-gray-200 pb-2">
-              <span class="text-gray-500">Nume Brand</span>
-              <span class="font-medium">Timbirotica</span>
-            </div>
-            <div class="flex justify-between border-b border-gray-200 pb-2">
-              <span class="text-gray-500">Denumire Legala</span>
-              <span class="text-right font-medium">EUROTIMALEX S.R.L.</span>
-            </div>
-            <div class="flex justify-between border-b border-gray-200 pb-2">
-              <span class="text-gray-500">CUI</span>
-              <span class="font-medium">RO18034200</span>
-            </div>
-            <div class="flex justify-between border-b border-gray-200 pb-2">
-              <span class="text-gray-500">Registrul Comertului</span>
-              <span class="font-medium">J2005017160400</span>
-            </div>
-            <div class="flex flex-col gap-1 border-b border-gray-200 pb-2">
-              <span class="text-gray-500">Adresa Sediu Social</span>
-              <span class="font-medium"
-                >Strada Drumul Taberei Nr. 92, Bloc C7, Sc. F, Et. 4, Ap. 216, Sector 6,
-                Bucuresti</span
-              >
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">Tara Inregistrare</span>
-              <span class="font-medium">Romania</span>
-            </div>
+          <UFormField label="Subiect" name="subject" required>
+            <UInput
+              v-model="state.subject"
+              placeholder="Ex: Intrebare despre comanda #233B6E79"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="Mesaj" name="message" required>
+            <UTextarea
+              v-model="state.message"
+              :rows="5"
+              placeholder="Cu ce te putem ajuta?"
+              class="w-full"
+            />
+          </UFormField>
+
+          <div class="flex justify-center pt-1 sm:justify-start">
+            <NuxtTurnstile ref="turnstile" v-model="turnstileToken" />
           </div>
-        </UCard>
-      </div>
+
+          <div class="pt-1">
+            <UButton
+              type="submit"
+              size="lg"
+              :loading="isLoading"
+              class="min-h-11 w-full justify-center px-6 sm:w-auto"
+            >
+              Trimite mesajul
+            </UButton>
+          </div>
+        </UForm>
+      </section>
+
+      <aside
+        class="space-y-8 border-t border-default pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10"
+      >
+        <section aria-labelledby="contact-support-title">
+          <h2 id="contact-support-title" class="text-base font-semibold text-highlighted">
+            Suport clienti
+          </h2>
+          <dl class="mt-3 space-y-3 text-sm">
+            <div>
+              <dt class="text-xs text-muted">Telefon</dt>
+              <dd class="mt-0.5">
+                <a
+                  href="tel:0751022882"
+                  class="inline-flex min-h-11 items-center font-semibold text-highlighted transition-colors hover:text-primary sm:min-h-0"
+                >
+                  0751 022 882
+                </a>
+                <span class="block text-xs text-muted">Luni - Vineri, 09:00 - 18:00</span>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs text-muted">Email</dt>
+              <dd class="mt-0.5">
+                <a
+                  href="mailto:eurotimalex@yahoo.com"
+                  class="inline-flex min-h-11 items-center font-semibold text-highlighted transition-colors hover:text-primary sm:min-h-0"
+                >
+                  eurotimalex@yahoo.com
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="contact-company-title" class="border-t border-default pt-6">
+          <h2 id="contact-company-title" class="text-base font-semibold text-highlighted">
+            Date companie
+          </h2>
+          <dl class="mt-3 space-y-2.5 text-sm">
+            <div v-for="fact in companyFacts" :key="fact.label">
+              <dt class="text-xs text-muted">{{ fact.label }}</dt>
+              <dd
+                class="mt-0.5 text-highlighted"
+                :class="fact.mono ? 'font-mono font-medium' : 'font-medium'"
+              >
+                {{ fact.value }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </aside>
     </div>
   </UContainer>
 </template>
