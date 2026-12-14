@@ -18,9 +18,9 @@ export function useCityList(place: Ref<{ county: string | undefined; city: strin
         // A newer county was picked meanwhile.
         if (place.value.county === county) cities.value = list.map((c) => c.name)
       } catch {
-        // The field stays empty; picking the county again retries.
+        // The field stays empty; switching counties retries.
       } finally {
-        loadingCities.value = false
+        if (place.value.county === county) loadingCities.value = false
       }
     },
     { immediate: true }

@@ -364,23 +364,32 @@ async function saveAddress(value: AddressValue): Promise<number> {
 }
 async function saveTypedPlaces() {
   const need = needed.value
-  if (need.delivery && deliveryChoice.value === 'new') {
-    deliveryChoice.value = await saveAddress(deliveryAddress.value)
-    // Unused invoice fields start from it, should the customer switch to
-    // pickup after a failed order.
-    if (!need.billing && billingChoice.value === 'new') billingChoice.value = deliveryChoice.value
+  let savedAny = false
+  try {
+    if (need.delivery && deliveryChoice.value === 'new') {
+      deliveryChoice.value = await saveAddress(deliveryAddress.value)
+      savedAny = true
+      // Unused invoice fields start from it, should the customer switch to
+      // pickup after a failed order.
+      if (!need.billing && billingChoice.value === 'new') billingChoice.value = deliveryChoice.value
+    }
+    if (need.billing && billingChoice.value === 'new') {
+      billingChoice.value = await saveAddress(billingAddress.value)
+      savedAny = true
+    }
+    if (need.company && companyChoice.value === 'new') {
+      const created = await $fetch('/api/user/billing-addresses', {
+        method: 'POST',
+        body: billingAddressSchema.parse(company.value)
+      })
+      companyChoice.value = savedId(created)
+      savedAny = true
+    }
+  } finally {
+    // Refresh even on a partial save so any already-saved place switches to
+    // its read-only CheckoutPicked view instead of staying editable.
+    if (savedAny) await Promise.all([refreshAddresses(), refreshCompanies()])
   }
-  if (need.billing && billingChoice.value === 'new') {
-    billingChoice.value = await saveAddress(billingAddress.value)
-  }
-  if (need.company && companyChoice.value === 'new') {
-    const created = await $fetch('/api/user/billing-addresses', {
-      method: 'POST',
-      body: billingAddressSchema.parse(company.value)
-    })
-    companyChoice.value = savedId(created)
-  }
-  await Promise.all([refreshAddresses(), refreshCompanies()])
 }
 
 function scrollToFirstError() {
