@@ -110,12 +110,24 @@
 
   /* Nuxt UI's dimmed text (placeholders, hints) is grey 400, 2.6:1; use 500. */
   --ui-text-dimmed: var(--ui-color-neutral-500);
+
+  /* Sticky chrome heights. Header.vue and ProductList.vue update these with
+     their live rendered heights on the client; these defaults match SSR so
+     nothing jumps before hydration. */
+  --header-h: 7.8125rem;
+  --sticky-bar-h: 0px;
 }
 
-/* The sticky header (about 116 px on a computer, 120 px on a phone) must not
-   cover what the keyboard moves the focus to, or an anchor scrolled to. */
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 7.25rem;
+  }
+}
+
+/* The sticky header (and the phone filter bar on listings) must not cover
+   what the keyboard moves the focus to, or an anchor scrolled to. */
 html {
-  scroll-padding-top: 8rem;
+  scroll-padding-top: calc(var(--header-h) + var(--sticky-bar-h) + 0.75rem);
 }
 
 /* Focus: Nuxt UI draws its outlines in the element's colour at 25%, about

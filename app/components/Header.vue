@@ -37,6 +37,27 @@ function onHeaderFocusOut(event: FocusEvent) {
   if (next instanceof Node && !headerEl.value?.contains(next)) isMegaOpen.value = false
 }
 
+// Publish the sticky header's real height so the phone filter bar and
+// scroll-padding-top stay aligned even if the header grows or wraps.
+let headerObserver: ResizeObserver | null = null
+onMounted(() => {
+  const el = headerEl.value
+  if (!el) return
+  const sync = () => {
+    const height = Math.round(el.getBoundingClientRect().height)
+    if (height > 0) document.documentElement.style.setProperty('--header-h', `${height}px`)
+  }
+  sync()
+  if (typeof ResizeObserver !== 'undefined') {
+    headerObserver = new ResizeObserver(sync)
+    headerObserver.observe(el)
+  }
+})
+onUnmounted(() => {
+  headerObserver?.disconnect()
+  headerObserver = null
+})
+
 function closeMega() {
   if (!isMegaOpen.value) return
   isMegaOpen.value = false

@@ -244,7 +244,28 @@ const showCurrentPill = () => {
   if (!row || !pill) return
   row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2
 }
+// Publish the phone filter bar's height so scroll-padding-top keeps focused
+// cards clear of both the sticky header and the filter bar on phones.
+const phoneBar = useTemplateRef<HTMLElement>('phoneBar')
 onMounted(showCurrentPill)
+watch(phoneBar, (el, _, onCleanup) => {
+  if (!el) {
+    document.documentElement.style.setProperty('--sticky-bar-h', '0px')
+    return
+  }
+  const sync = () => {
+    const height = Math.round(el.getBoundingClientRect().height)
+    document.documentElement.style.setProperty('--sticky-bar-h', `${height}px`)
+  }
+  sync()
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(sync)
+  observer.observe(el)
+  onCleanup(() => observer.disconnect())
+})
+onUnmounted(() => {
+  document.documentElement.style.setProperty('--sticky-bar-h', '0px')
+})
 watch(
   () => categoryPills.value.find((pill) => pill.current)?.key,
   () => nextTick(showCurrentPill)
@@ -370,10 +391,11 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
           </ULink>
         </nav>
 
-        <!-- Phone bar: Filtreaza | Sorteaza, under the sticky header (125 px on
-             a phone, Header.vue) while the page scrolls -->
+        <!-- Phone bar: Filtreaza | Sorteaza, sitting flush under the sticky
+             header via --header-h while the page scrolls -->
         <div
-          class="sticky top-[7.8125rem] z-30 -mx-4 mt-3 grid grid-cols-2 border-y border-default bg-default sm:-mx-6 lg:hidden"
+          ref="phoneBar"
+          class="sticky top-[var(--header-h)] z-30 -mx-4 mt-3 grid grid-cols-2 border-y border-default bg-default sm:-mx-6 lg:hidden"
         >
           <button
             type="button"
@@ -406,8 +428,13 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
              under it (wrapping on a computer, one scrolling line on a phone) -->
         <div class="mt-3 lg:mt-5 lg:border-b lg:border-default lg:pb-4">
           <div class="flex items-center gap-2">
-            <p v-if="!error" class="font-semibold text-highlighted tabular-nums" aria-live="polite">
-              {{ status === 'pending' ? 'Se incarca...' : formatProductCount(total) }}
+            <p
+              v-if="!error"
+              class="font-semibold text-highlighted tabular-nums transition-opacity"
+              :class="status === 'pending' && data ? 'opacity-60' : ''"
+              aria-live="polite"
+            >
+              {{ status === 'pending' && !data ? 'Se incarca...' : formatProductCount(total) }}
             </p>
             <div class="ml-auto hidden items-center gap-2 lg:flex">
               <span class="text-sm text-muted">Sorteaza</span>
