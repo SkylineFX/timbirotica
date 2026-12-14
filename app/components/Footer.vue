@@ -23,7 +23,7 @@ const infoLinks = [
 ]
 
 const linkClass =
-  'inline-flex items-center text-muted transition-colors hover:text-primary max-sm:min-h-11'
+  'inline-flex items-center text-muted transition-colors hover:text-primary max-sm:py-1'
 </script>
 
 <template>
@@ -46,7 +46,7 @@ const linkClass =
 
         <div>
           <h2 class="text-sm font-semibold text-highlighted">Magazin</h2>
-          <ul class="mt-2 space-y-0 text-sm sm:mt-3 sm:space-y-2">
+          <ul class="mt-1.5 space-y-0 text-sm sm:mt-3 sm:space-y-2">
             <li v-for="link in shopLinks" :key="link.label">
               <NuxtLink :to="link.to" :class="linkClass">{{ link.label }}</NuxtLink>
             </li>
@@ -55,7 +55,7 @@ const linkClass =
 
         <div>
           <h2 class="text-sm font-semibold text-highlighted">Informatii utile</h2>
-          <ul class="mt-2 space-y-0 text-sm sm:mt-3 sm:space-y-2">
+          <ul class="mt-1.5 space-y-0 text-sm sm:mt-3 sm:space-y-2">
             <li v-for="link in infoLinks" :key="link.label">
               <NuxtLink :to="link.to" :class="linkClass">{{ link.label }}</NuxtLink>
             </li>
@@ -76,18 +76,18 @@ const linkClass =
           <h2 class="text-sm font-semibold text-highlighted">
             <NuxtLink
               :to="{ name: 'contact' }"
-              class="inline-flex items-center gap-1 transition-colors hover:text-primary max-sm:min-h-11"
+              class="inline-flex items-center gap-1 transition-colors hover:text-primary max-sm:py-1"
             >
               Contact
               <UIcon name="i-lucide-arrow-right" class="size-4 text-primary" aria-hidden="true" />
             </NuxtLink>
           </h2>
-          <ul class="mt-2 space-y-0 text-sm text-muted sm:mt-3 sm:space-y-2">
+          <ul class="mt-1.5 space-y-0 text-sm text-muted sm:mt-3 sm:space-y-2">
             <li>
               <span>Telefon: </span>
               <a
                 href="tel:+40751022882"
-                class="inline-flex items-center whitespace-nowrap transition-colors hover:text-primary max-sm:min-h-11"
+                class="inline-flex items-center whitespace-nowrap transition-colors hover:text-primary max-sm:py-1"
                 >0751 022 882</a
               >
             </li>
@@ -95,11 +95,11 @@ const linkClass =
               <span>Email: </span>
               <a
                 href="mailto:eurotimalex@yahoo.com"
-                class="inline-flex items-center transition-colors hover:text-primary max-sm:min-h-11"
+                class="inline-flex items-center transition-colors hover:text-primary max-sm:py-1"
                 >eurotimalex@yahoo.com</a
               >
             </li>
-            <li class="max-sm:py-2">Program: Luni - Vineri, 9-18</li>
+            <li class="max-sm:py-1">Program: Luni - Vineri, 9-18</li>
           </ul>
         </div>
       </div>
