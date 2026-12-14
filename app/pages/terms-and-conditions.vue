@@ -191,8 +191,8 @@ const sections = [
             </span>
             <NuxtLink :to="{ name: 'user-orders' }" class="text-primary hover:underline"
               >Comenzi</NuxtLink
-            ><span>
-              . In cazul in care comanda a fost confirmata, Cumparatorul poate solicita anularea
+            ><span
+              >. In cazul in care comanda a fost confirmata, Cumparatorul poate solicita anularea
               comenzii prin formularul de
             </span>
             <NuxtLink :to="{ name: 'contact' }" class="text-primary hover:underline"

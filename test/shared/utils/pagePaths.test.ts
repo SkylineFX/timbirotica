@@ -83,10 +83,8 @@ function pagePath(file: string): string {
 describe('page files', () => {
   it('are the pages in the list, each at its address', () => {
     const files = readdirSync(join(root, 'app/pages'), { recursive: true, encoding: 'utf8' })
-    // Redesign mockups (app/pages/mockups/) are uncommitted scratch pages on
-    // feat/redesign (.agents/skills/redesign/SECTION.md): never a shop address.
     const pages = files
-      .filter((file) => file.endsWith('.vue') && !file.startsWith('mockups/'))
+      .filter((file) => file.endsWith('.vue'))
       .map((file) => [pagePath(file), localizePath(pagePath(file))])
     expect(pages.sort()).toEqual([...ADDRESSES].sort())
   })

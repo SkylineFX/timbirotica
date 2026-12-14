@@ -130,7 +130,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
         />
       </UFormField>
 
-      <UCheckbox v-model="state.remember" name="remember" label="Tine-ma autentificat" />
+      <UCheckbox v-model="state.remember" name="remember" label="Tine-ma minte" />
 
       <div class="flex justify-center pt-1">
         <NuxtTurnstile ref="turnstile" v-model="turnstileToken" />
