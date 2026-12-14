@@ -230,7 +230,7 @@ onUnmounted(stopPreview)
       role="combobox"
       aria-autocomplete="list"
       :aria-expanded="showsPanel"
-      :aria-controls="showsPanel ? LISTBOX_ID : undefined"
+      :aria-controls="showsPanel && !isLoading && products.length > 0 ? LISTBOX_ID : undefined"
       :aria-activedescendant="activeOptionId"
       :ui="{ base: 'h-11 text-sm' }"
       @update:model-value="onType"
@@ -280,16 +280,14 @@ onUnmounted(stopPreview)
           role="listbox"
           aria-label="Sugestii produse"
           class="flex min-h-0 flex-1 flex-col divide-y divide-default overflow-y-auto"
+          @mouseleave="activeIndex = -1"
         >
-          <li
-            v-for="(product, index) in products"
-            :id="optionId(index)"
-            :key="product.id"
-            role="option"
-            :aria-selected="activeIndex === index"
-          >
+          <li v-for="(product, index) in products" :key="product.id" role="none">
             <NuxtLink
+              :id="optionId(index)"
               :to="productPage(product)"
+              role="option"
+              :aria-selected="activeIndex === index"
               class="flex items-center gap-3 p-3 transition-colors"
               :class="activeIndex === index ? 'bg-elevated' : 'hover:bg-elevated'"
               @mouseenter="activeIndex = index"
