@@ -1,0 +1,42 @@
+<script setup lang="ts">
+// A still grid of 18 brand logos in one white panel, instead of the endless
+// marquee (section 8 mockup D).
+const { data: brands } = useBrandList()
+const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0, 18))
+</script>
+
+<template>
+  <section class="flex flex-col gap-4">
+    <div class="flex items-baseline justify-between border-b border-default pb-1 sm:justify-start">
+      <h2 class="text-xl font-bold text-highlighted lg:text-2xl">Producatori</h2>
+      <UButton
+        class="self-center py-0 text-xs max-sm:min-h-11 sm:ms-2"
+        :to="{ name: 'brands' }"
+        :aria-label="`Toti cei ${brands?.length ?? 0} producatori`"
+        variant="link"
+      >
+        <span class="block sm:hidden">Vezi tot</span>
+        <template #trailing>
+          <UIcon name="i-lucide-arrow-right" class="h-4 w-4 sm:h-5 sm:w-5" />
+        </template>
+      </UButton>
+    </div>
+    <ul
+      class="grid grid-cols-3 overflow-hidden rounded-sm border border-default bg-default sm:grid-cols-4 lg:grid-cols-6 [&>li]:-me-px [&>li]:-mb-px [&>li]:border-e [&>li]:border-b [&>li]:border-default"
+    >
+      <li v-for="brand in shown" :key="brand.to">
+        <NuxtLink
+          :to="brand.to"
+          class="flex h-20 items-center justify-center p-4 hover:bg-elevated"
+        >
+          <img
+            :src="brand.image!"
+            :alt="brand.label"
+            loading="lazy"
+            class="max-h-full max-w-full object-contain"
+          />
+        </NuxtLink>
+      </li>
+    </ul>
+  </section>
+</template>
