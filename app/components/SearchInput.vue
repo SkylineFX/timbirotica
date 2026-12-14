@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { InternalApi } from 'nitropack/types'
 import { productPage } from '~/utils/productPage'
+import { formatAmount } from '~~/shared/utils/format'
 import { isSearchLongEnough } from '~~/shared/utils/search'
 
 // The header's search box, one for every screen width, with a list of matching
@@ -24,6 +25,8 @@ const trimmed = computed(() => query.value.trim())
 
 // There is one search box on the page; text typed before the page loaded is read by this id.
 const INPUT_ID = 'search-input'
+const LISTBOX_ID = 'search-suggestions'
+const optionId = (index: number) => `${LISTBOX_ID}-option-${index}`
 
 // The list is open while the box or its list has the focus, the text is long
 // enough, and the customer hasn't closed it (Escape, a search or a product)
@@ -43,6 +46,34 @@ const isLoading = ref(false)
 const showsPanel = computed(
   () => isOpen.value && (isLoading.value || shownQuery.value === trimmed.value)
 )
+
+// Keyboard highlight inside the suggestions list (-1 means the input itself).
+const activeIndex = ref(-1)
+const activeOptionId = computed(() =>
+  showsPanel.value &&
+  !isLoading.value &&
+  activeIndex.value >= 0 &&
+  products.value[activeIndex.value]
+    ? optionId(activeIndex.value)
+    : undefined
+)
+
+watch([products, showsPanel], () => {
+  activeIndex.value = -1
+})
+
+function moveActive(step: number) {
+  if (!showsPanel.value || isLoading.value || !products.value.length) return
+  const count = products.value.length
+  if (activeIndex.value === -1) {
+    activeIndex.value = step > 0 ? 0 : count - 1
+  } else {
+    activeIndex.value = (activeIndex.value + step + count) % count
+  }
+  nextTick(() => {
+    document.getElementById(optionId(activeIndex.value))?.scrollIntoView({ block: 'nearest' })
+  })
+}
 
 // The last 50 previews.
 const cache = new Map<string, PreviewProduct[]>()
@@ -105,18 +136,34 @@ function onFocusOut(event: FocusEvent) {
 
 function onType() {
   dismissed.value = false
+  activeIndex.value = -1
 }
 
 // A product opens its page: the list closes, and the box lets go of the focus
 // it kept for the click, so a phone's keyboard closes too.
 function onProductClick() {
   dismissed.value = true
+  activeIndex.value = -1
   document.getElementById(INPUT_ID)?.blur()
 }
 
 const performSearch = () => {
   dismissed.value = true
+  activeIndex.value = -1
   emit('search')
+}
+
+async function onEnter() {
+  const chosen =
+    showsPanel.value && !isLoading.value && activeIndex.value >= 0
+      ? products.value[activeIndex.value]
+      : undefined
+  if (chosen) {
+    onProductClick()
+    await navigateTo(productPage(chosen))
+    return
+  }
+  performSearch()
 }
 
 // Text typed before the page finished loading: the box was already on the
@@ -180,9 +227,16 @@ onUnmounted(stopPreview)
       placeholder="Cauta produse..."
       class="w-full"
       color="primary"
+      role="combobox"
+      aria-autocomplete="list"
+      :aria-expanded="showsPanel"
+      :aria-controls="showsPanel ? LISTBOX_ID : undefined"
+      :aria-activedescendant="activeOptionId"
       :ui="{ base: 'h-11 text-sm' }"
       @update:model-value="onType"
-      @keyup.enter="performSearch"
+      @keydown.down.prevent="moveActive(1)"
+      @keydown.up.prevent="moveActive(-1)"
+      @keydown.enter.prevent="onEnter"
     >
       <template #trailing>
         <UButton
@@ -209,55 +263,74 @@ onUnmounted(stopPreview)
            the list doesn't close before the click lands (Safari doesn't focus links). -->
       <div
         v-if="showsPanel"
-        class="absolute top-full right-0 left-0 mt-3 flex max-h-[calc(100dvh-8rem)] flex-col overflow-hidden rounded-md rounded-t-none border border-gray-200 bg-white shadow-sm sm:mt-4 dark:border-gray-800 dark:bg-gray-900"
+        class="absolute top-full right-0 left-0 mt-[13px] flex max-h-[calc(100dvh-8rem)] flex-col overflow-hidden rounded-t-none rounded-b-sm border border-t-0 border-default bg-white shadow-sm lg:mt-[14px]"
         @mousedown.prevent
       >
         <div v-if="isLoading" class="flex items-center justify-center p-8">
-          <UIcon name="i-lucide-loader-2" class="h-6 w-6 animate-spin text-primary" />
+          <UIcon
+            name="i-lucide-loader-2"
+            class="size-6 animate-spin text-primary"
+            aria-hidden="true"
+          />
         </div>
 
-        <div v-else-if="products.length > 0" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <NuxtLink
-            v-for="product in products"
+        <ul
+          v-else-if="products.length > 0"
+          :id="LISTBOX_ID"
+          role="listbox"
+          aria-label="Sugestii produse"
+          class="flex min-h-0 flex-1 flex-col divide-y divide-default overflow-y-auto"
+        >
+          <li
+            v-for="(product, index) in products"
+            :id="optionId(index)"
             :key="product.id"
-            :to="productPage(product)"
-            class="flex items-center gap-3 border-b border-gray-100 p-3 transition-colors last:border-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
-            @click="onProductClick"
+            role="option"
+            :aria-selected="activeIndex === index"
           >
-            <div
-              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-gray-100 dark:bg-gray-800"
+            <NuxtLink
+              :to="productPage(product)"
+              class="flex items-center gap-3 p-3 transition-colors"
+              :class="activeIndex === index ? 'bg-elevated' : 'hover:bg-elevated'"
+              @mouseenter="activeIndex = index"
+              @click="onProductClick"
             >
-              <ProductImage
-                :src="product.images?.[0]"
-                alt=""
-                loading="lazy"
-                icon-class="h-6 w-6 text-gray-400"
-                class="h-full w-full object-cover"
-              />
-            </div>
-
-            <div class="min-w-0 flex-1">
-              <p
-                class="line-clamp-2 text-sm leading-tight font-medium wrap-break-word text-gray-900 dark:text-white"
+              <div
+                class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-default bg-white p-1"
               >
-                {{ product.name }}
+                <ProductImage
+                  :src="product.images?.[0]"
+                  alt=""
+                  loading="lazy"
+                  icon-class="size-5 text-muted"
+                  class="max-h-full max-w-full object-contain"
+                />
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p
+                  class="line-clamp-2 text-sm leading-tight font-medium wrap-break-word text-highlighted"
+                >
+                  {{ product.name }}
+                </p>
+              </div>
+
+              <p class="shrink-0 text-sm font-bold text-highlighted tabular-nums">
+                {{ formatAmount(product.price) }}&nbsp;lei
               </p>
-              <p class="mt-1 text-xs font-semibold text-primary">
-                {{ product.price.toFixed(2) }} RON
-              </p>
-            </div>
-          </NuxtLink>
-        </div>
+            </NuxtLink>
+          </li>
+        </ul>
 
         <div
           v-if="!isLoading && products.length > 0"
-          class="shrink-0 border-t border-gray-200 bg-gray-50 p-2 dark:border-gray-800 dark:bg-gray-900/50"
+          class="shrink-0 border-t border-default bg-white p-2"
         >
           <UButton
             variant="ghost"
             color="primary"
             block
-            class="rounded-sm"
+            class="min-h-11 rounded-sm sm:min-h-9"
             trailing-icon="i-lucide-arrow-right"
             @click="performSearch"
           >
@@ -267,7 +340,7 @@ onUnmounted(stopPreview)
 
         <div
           v-else-if="!isLoading && products.length === 0"
-          class="p-6 text-center text-sm text-gray-500"
+          class="p-6 text-center text-sm text-muted"
         >
           Nu s-au gasit produse.
         </div>
