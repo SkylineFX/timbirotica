@@ -131,9 +131,10 @@ watch(
 )
 
 // A limit at the edge of the range, or an empty field, is no limit.
-const setPrice = (lo: number | null, hi: number | null) => {
+const categoriesId = useId()
+const setPrice = async (lo: number | null, hi: number | null) => {
   const swap = lo !== null && hi !== null && lo > hi
-  const changed = updateQuery({
+  const changed = await updateQuery({
     minPrice: (swap ? hi : lo) === null ? undefined : String(swap ? hi : lo),
     maxPrice: (swap ? lo : hi) === null ? undefined : String(swap ? lo : hi)
   })
@@ -208,7 +209,7 @@ const toggleBrand = (slug: string, on: boolean | 'indeterminate') => {
         type="button"
         class="flex min-h-11 w-full items-center justify-between gap-2 text-left text-base font-semibold text-highlighted"
         :aria-expanded="categoriesOpen"
-        aria-controls="filter-categories"
+        :aria-controls="categoriesId"
         @click="categoriesOpen = !categoriesOpen"
       >
         <span class="flex min-w-0 items-baseline gap-2">
@@ -228,7 +229,7 @@ const toggleBrand = (slug: string, on: boolean | 'indeterminate') => {
       </button>
       <h2 v-else class="mb-3 text-base font-semibold text-highlighted">Categorii</h2>
 
-      <div v-show="categoriesOpen" id="filter-categories" :class="inPanel ? 'pt-2' : ''">
+      <div v-show="categoriesOpen" :id="categoriesId" :class="inPanel ? 'pt-2' : ''">
         <ULink
           :to="categories.all.to"
           class="mb-1 flex items-center border-l-2 pl-3 font-semibold"

@@ -286,13 +286,14 @@ const chips = computed(() => {
     const rest = brandSlugs.value.filter((s) => s !== slug)
     list.push({ key: `b-${slug}`, label: name, to: withQuery({ b: rest.join(',') }) })
   }
-  const min = Number(route.query.minPrice)
-  const max = Number(route.query.maxPrice)
-  if (route.query.minPrice || route.query.maxPrice) {
+  const price = cleanPriceQuery(route.query.minPrice, route.query.maxPrice)
+  if (price.minPrice || price.maxPrice) {
+    const min = Number(price.minPrice)
+    const max = Number(price.maxPrice)
     const label =
-      route.query.minPrice && route.query.maxPrice
+      price.minPrice && price.maxPrice
         ? `${formatAmount(min)} - ${formatAmount(max)}\u00a0lei`
-        : route.query.minPrice
+        : price.minPrice
           ? `De la ${formatAmount(min)}\u00a0lei`
           : `Pana la ${formatAmount(max)}\u00a0lei`
     list.push({
@@ -310,6 +311,16 @@ const clearFilters = () =>
       b: undefined,
       minPrice: undefined,
       maxPrice: undefined
+    })
+  })
+const clearEmptyFilters = () =>
+  navigateTo({
+    query: withQuery({
+      available: undefined,
+      b: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      ...(chips.value.length === 0 && subSlugs.value.length > 0 ? { sub: undefined } : {})
     })
   })
 
@@ -528,7 +539,7 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
             variant="outline"
             icon="i-lucide-rotate-ccw"
             class="mt-4"
-            @click="clearFilters"
+            @click="clearEmptyFilters"
           >
             Sterge filtrele
           </UButton>
