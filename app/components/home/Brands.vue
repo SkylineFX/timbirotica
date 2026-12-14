@@ -1,14 +1,16 @@
 <script setup lang="ts">
-// A still grid of 18 brand logos in one white panel, instead of the endless
-// marquee (section 8 mockup D).
+// A static grid of 18 brand logos in one bordered white panel, replacing the
+// endless marquee.
 const { data: brands } = useBrandList()
 const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0, 18))
 </script>
 
 <template>
-  <section class="flex flex-col gap-4">
+  <section class="flex flex-col gap-4" aria-labelledby="home-brands-title">
     <div class="flex items-baseline justify-between border-b border-default pb-1 sm:justify-start">
-      <h2 class="text-xl font-bold text-highlighted lg:text-2xl">Producatori</h2>
+      <h2 id="home-brands-title" class="text-xl font-bold text-highlighted lg:text-2xl">
+        Producatori
+      </h2>
       <UButton
         class="self-center py-0 text-xs max-sm:min-h-11 sm:ms-2"
         :to="{ name: 'brands' }"
@@ -17,7 +19,7 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
       >
         <span class="block sm:hidden">Vezi tot</span>
         <template #trailing>
-          <UIcon name="i-lucide-arrow-right" class="h-4 w-4 sm:h-5 sm:w-5" />
+          <UIcon name="i-lucide-arrow-right" class="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
         </template>
       </UButton>
     </div>
@@ -27,12 +29,15 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
       <li v-for="brand in shown" :key="brand.to">
         <NuxtLink
           :to="brand.to"
-          class="flex h-20 items-center justify-center p-4 hover:bg-elevated"
+          class="flex h-20 items-center justify-center p-4 transition-colors hover:bg-elevated"
         >
           <img
             :src="brand.image!"
             :alt="brand.label"
+            width="144"
+            height="48"
             loading="lazy"
+            translate="no"
             class="max-h-full max-w-full object-contain"
           />
         </NuxtLink>

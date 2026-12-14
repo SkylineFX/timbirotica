@@ -5,14 +5,14 @@ colors:
   brand-orange: '#F06225'
   action-orange: '#C64200'
   action-orange-hover: '#A83A00'
-  page: '#FAF7F2'
+  page: '#FAFAF8'
   surface: '#FFFFFF'
   ink: '#1D1914'
   text: '#45403A'
   text-muted: '#77716B'
-  border: '#E9E5E0'
+  border: '#E8E7E3'
   border-strong: '#D9D3CC'
-  raised: '#F3EFE9'
+  raised: '#F3F2EF'
   dark-band: '#1D1914'
   success: '#15803D'
   stock-dot: '#16A34A'
@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026, checkout on 13 December 2026, home page and soft-warm page tone on 14 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -189,7 +189,7 @@ White, thin ring, 4 px radius, label above, red asterisk on required fields, err
 
 - **Promise strip** (dark band, scrolls away): free shipping from 200 lei and personal pickup in Sector 6, each with its icon; the phone with "Luni - Vineri, 9-18" and Contact on the right.
 - **Header row** (white, 72 px, sticky with the bar): the logo, the search box (44 px), then Cont, Favorite (signed in only) and Cos as an icon with its name under it. Counts sit in a logo-orange bubble with ink text; the cart counts its lines, not the quantity.
-- **Category bar** (white, 44 px): "Toate categoriile" (raised; ink with white text while open), then the biggest categories (three under 1280 px, five from there, listed in `BAR_CATEGORY_SLUGS`), a divider, Producatori and Recomandate. The current page's top category is underlined in the logo orange.
+- **Category bar** (white, 44 px): "Toate categoriile" (raised; ink with white text while open; disabled on the home page where the categories column is already expanded below it), then the biggest categories (three under 1280 px, five from there, listed in `BAR_CATEGORY_SLUGS`), a divider, Producatori and Recomandate. The current page's top category is underlined in the logo orange.
 
 "Toate categoriile" opens a panel under the header on a click: every category on the left (pointing at one or focusing it picks it; the picked one is white with a logo-orange edge), its subcategories in three columns on the right, and "Toate produsele" in orange. Escape, the backdrop or a page change closes it.
 
@@ -217,6 +217,16 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Cart footer:** "Mai adauga X lei pentru livrare gratuita prin curier." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
 - **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
 - **Toast after an add:** "Produs adaugat in cos" with an outlined "Vezi cosul", 5 s instead of 2.5.
+
+### Home page
+
+`app/pages/index.vue` with components under `app/components/home/` (`CatalogHero.vue`, `Welcome.vue`, `PromoSlideshow.vue`, `Brands.vue`, `About.vue`) and `CategoryCarousel.vue`.
+
+- **Docked categories and banner carousel** (`HomeCatalogHero`): sits flush under the header on desktop (`max-w-7xl`). A white 320 px column lists all 17 top-level categories; hovering or focusing a category highlights it (`bg-elevated` with a 3 px logo-orange left bar) and overlays the white subcategories panel (`h2`, "Toate produsele", 3 columns) flush over the banner carousel. Clicking a category navigates to it; Escape or leaving the block hides the overlay. Beside it, the banner carousel autoplays every 10 s (disabled under `prefers-reduced-motion`), pauses on hover, focus or open subcategories, and shows full-width on phones.
+- **Product rows:** `Produse recomandate` sits directly below the hero (putting real products on the first screen on phones), followed by the welcome band, then `Hartie copiator alba` and `Pixuri` (`Produse noi` follows as its own feature with an index migration).
+- **Welcome band** (`HomeWelcome`): open on the page (no card box), with `h2` "Birotica si papetarie pentru birou, scoala si acasa", "Peste 10.000 de produse la preturi bune.", the five shop promises with icons, "Cautate des" (`h3`) as 44 px round chips, and "Toate cele 17 categorii".
+- **Featured slideshow** (`HomePromoSlideshow`): a raised (`bg-elevated`) non-autoplaying carousel just before `Producatori`, with three shop-owned slides (school supplies, copy paper, company orders), an orange button and three product photos (one large, two small on desktop).
+- **Brands and about** (`HomeBrands`, `HomeAbout`): 18 static brand logos in one bordered white panel separated by 1 px lines (replacing the endless marquee), followed by the "Despre Timbirotica" paragraph.
 
 ## Do's and Don'ts
 

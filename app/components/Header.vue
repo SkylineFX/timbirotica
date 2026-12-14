@@ -11,6 +11,7 @@ const { data: categoryTree } = useCategoryTree()
 const categories = computed<CategoryNode[]>(() => categoryTree.value ?? [])
 
 const route = useRoute()
+const isHome = computed(() => route.name === 'index')
 const searchQuery = ref('')
 
 // Two menus: the categories panel under the bar on a computer, and the
@@ -115,6 +116,7 @@ const picked = computed(
   () => categories.value.find((c) => c.id === pickedId.value) ?? categories.value[0]
 )
 function toggleMega() {
+  if (isHome.value) return
   if (!isMegaOpen.value) pickedId.value = currentTopId.value ?? categories.value[0]?.id
   isMegaOpen.value = !isMegaOpen.value
 }
@@ -340,13 +342,16 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           trailing-icon="i-lucide-chevron-down"
           class="shrink-0 rounded-none px-4 font-semibold"
           :class="
-            isMegaOpen
-              ? 'bg-paper-900 text-white hover:bg-paper-900'
-              : 'bg-elevated text-highlighted hover:bg-accented'
+            isHome
+              ? 'bg-elevated text-highlighted disabled:cursor-default disabled:opacity-100'
+              : isMegaOpen
+                ? 'bg-paper-900 text-white hover:bg-paper-900'
+                : 'bg-elevated text-highlighted hover:bg-accented'
           "
-          :ui="{ trailingIcon: isMegaOpen ? 'rotate-180' : '' }"
-          aria-controls="header-categories"
-          :aria-expanded="isMegaOpen"
+          :ui="{ trailingIcon: isMegaOpen && !isHome ? 'rotate-180' : '' }"
+          :disabled="isHome"
+          :aria-controls="isHome ? 'home-categories' : 'header-categories'"
+          :aria-expanded="isHome ? true : isMegaOpen"
           @click="toggleMega"
         >
           Toate categoriile

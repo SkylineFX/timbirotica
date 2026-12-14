@@ -46,11 +46,11 @@
   --color-brand-900: #6a290e;
   --color-brand-950: #421808;
 
-  /* One warm grey, tinted toward the orange. 50 is the page. 500 is the
-     lightest grey for text (4.5:1 on the page). */
-  --color-paper-50: #faf7f2;
-  --color-paper-100: #f3efe9;
-  --color-paper-200: #e9e5e0;
+  /* One warm grey, tinted gently toward the orange. 50 is the page (#FAFAF8,
+     soft warm off-white). 500 is the lightest grey for text (4.5:1 on the page). */
+  --color-paper-50: #fafaf8;
+  --color-paper-100: #f3f2ef;
+  --color-paper-200: #e8e7e3;
   --color-paper-300: #d9d3cc;
   --color-paper-400: #a6a099;
   --color-paper-500: #77716b;
