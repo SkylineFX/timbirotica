@@ -1,76 +1,101 @@
 <script setup lang="ts">
+import type { BreadcrumbItem } from '@nuxt/ui'
+
+useSeoMeta({
+  title: 'Toate categoriile',
+  description: 'Descopera toate categoriile de birotica si papetarie disponibile pe Timbirotica.',
+  ogTitle: 'Toate categoriile · Timbirotica',
+  ogDescription: 'Descopera toate categoriile de birotica si papetarie disponibile pe Timbirotica.'
+})
+
 const { data: categories } = await useCategoryTree()
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { label: 'Acasa', to: { name: 'index' } },
+  { label: 'Toate categoriile' }
+]
+
+const moreSubcategories = (n: number) =>
+  n === 1
+    ? '+ inca o subcategorie'
+    : n >= 20
+      ? `+ inca ${n} de subcategorii`
+      : `+ inca ${n} subcategorii`
 </script>
 
 <template>
-  <UContainer class="py-8 lg:py-12">
-    <h1 class="mb-4 text-2xl font-bold md:mb-6 lg:text-3xl">Toate Categoriile</h1>
+  <UContainer class="max-w-7xl py-8 lg:py-12">
+    <UBreadcrumb :items="breadcrumbs" class="mb-3" />
 
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <UCard
+    <header class="mb-8 border-b border-default pb-6">
+      <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Toate categoriile</h1>
+      <p class="mt-1 text-sm text-muted">{{ categories?.length ?? 0 }} categorii principale</p>
+    </header>
+
+    <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <li
         v-for="category in categories"
         :key="category.id"
-        class="flex h-full flex-col overflow-hidden rounded-sm"
-        :ui="{ body: 'flex-1 flex flex-col p-0!' }"
+        class="flex min-h-40 overflow-hidden rounded-sm border border-default bg-white transition-colors hover:border-inverted"
       >
-        <div class="flex min-h-36 flex-1 sm:min-h-40">
-          <!-- Left: Image -->
-          <NuxtLink
-            :to="category.to"
-            class="flex w-2/5 items-center justify-center border-r border-gray-200 transition-opacity hover:opacity-90"
-          >
-            <div class="flex h-full w-full items-center justify-center bg-gray-50/0">
-              <NuxtImg
-                v-if="category.image"
-                :src="category.image"
-                :alt="category.label"
-                loading="lazy"
-                class="h-full w-full object-contain p-4"
-              />
-              <UIcon v-else name="i-lucide-image" class="h-10 w-10 text-gray-400 sm:h-12 sm:w-12" />
-            </div>
-          </NuxtLink>
+        <NuxtLink
+          :to="category.to"
+          tabindex="-1"
+          aria-hidden="true"
+          class="flex w-2/5 shrink-0 items-center justify-center border-r border-default bg-white p-4"
+        >
+          <NuxtImg
+            v-if="category.image"
+            :src="category.image"
+            alt=""
+            loading="lazy"
+            class="max-h-32 max-w-full object-contain"
+          />
+          <UIcon v-else name="i-lucide-image" class="size-8 text-muted" aria-hidden="true" />
+        </NuxtLink>
 
-          <!-- Right: Content -->
-          <div class="flex w-3/5 flex-col p-4">
-            <NuxtLink :to="category.to" class="group">
-              <h2
-                class="mb-2 line-clamp-2 text-base font-semibold text-gray-900 transition-colors group-hover:text-primary sm:text-lg"
-              >
-                {{ category.label }}
-              </h2>
+        <div class="flex min-w-0 flex-1 flex-col p-4">
+          <h2 class="text-base leading-snug font-semibold text-balance text-highlighted">
+            <NuxtLink
+              :to="category.to"
+              class="transition-colors hover:text-primary hover:underline"
+            >
+              {{ category.label }}
             </NuxtLink>
+          </h2>
 
-            <!-- Subcategories (up to 3) -->
-            <ul v-if="category.children && category.children.length > 0" class="space-y-1">
-              <li v-for="sub in category.children.slice(0, 3)" :key="sub.id">
-                <NuxtLink
-                  :to="sub.to"
-                  class="block truncate text-sm text-gray-500 hover:text-primary"
-                >
-                  {{ sub.label }}
-                </NuxtLink>
-              </li>
-              <li v-if="category.children.length > 3" class="mt-1 text-xs">
-                <NuxtLink
-                  :to="category.to"
-                  class="text-gray-400 transition-colors hover:text-primary"
-                >
-                  + {{ category.children.length - 3 }} subcategorii
-                </NuxtLink>
-              </li>
-            </ul>
-            <div v-else class="mt-auto">
+          <ul
+            v-if="category.children && category.children.length > 0"
+            class="mt-2.5 flex flex-1 flex-col gap-1"
+          >
+            <li v-for="sub in category.children.slice(0, 4)" :key="sub.id">
+              <NuxtLink
+                :to="sub.to"
+                class="block truncate text-sm text-default transition-colors hover:text-primary hover:underline"
+              >
+                {{ sub.label }}
+              </NuxtLink>
+            </li>
+            <li v-if="category.children.length > 4" class="mt-auto pt-2">
               <NuxtLink
                 :to="category.to"
-                class="text-sm font-medium text-primary hover:text-primary"
+                class="inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline sm:min-h-0"
               >
-                Vezi produse &rarr;
+                {{ moreSubcategories(category.children.length - 4) }}
               </NuxtLink>
-            </div>
+            </li>
+          </ul>
+
+          <div v-else class="mt-auto pt-3">
+            <NuxtLink
+              :to="category.to"
+              class="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline sm:min-h-0"
+            >
+              Vezi produse &rarr;
+            </NuxtLink>
           </div>
         </div>
-      </UCard>
-    </div>
+      </li>
+    </ul>
   </UContainer>
 </template>
