@@ -306,10 +306,16 @@ onUnmounted(stopPreview)
               </div>
 
               <div class="min-w-0 flex-1">
-                <p
-                  class="line-clamp-2 text-sm leading-tight font-medium wrap-break-word text-highlighted"
-                >
+                <p class="truncate text-sm leading-tight font-medium text-highlighted">
                   {{ product.name }}
+                </p>
+                <p class="mt-1 flex items-center gap-1.5 text-xs text-default">
+                  <span
+                    class="size-2 shrink-0 rounded-full"
+                    :class="product.stock > 0 ? 'bg-green-600' : 'bg-red-600'"
+                    aria-hidden="true"
+                  />
+                  {{ product.stock > 0 ? 'Disponibil' : 'Indisponibil' }}
                 </p>
               </div>
 
