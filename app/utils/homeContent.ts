@@ -13,9 +13,7 @@ export interface HomeBanner {
   to: RouteLocationRaw
 }
 
-// Top banner carousel: today's 3 banners hosted on cdn.timbirotica.ro, plus 2
-// additional supplier visuals (Pilot Romania, Leitz Romania). Move any external
-// banner images to cdn.timbirotica.ro before enabling a strict img-src CSP.
+// Top banner carousel: 5 brand banners hosted on cdn.timbirotica.ro.
 export const HOME_BANNERS: HomeBanner[] = [
   {
     image: `${CDN}/banners/bg_banner_faber.webp`,
@@ -39,19 +37,17 @@ export const HOME_BANNERS: HomeBanner[] = [
     to: { name: 'brands-slug', params: { slug: 'leuchtturm' } }
   },
   {
-    image:
-      'https://www.pilotpen.ro/wp-content/uploads/2024/01/frixion_ball_clicker_tattoo_hd_1-1536x1151.jpg.webp',
+    image: `${CDN}/banners/bg_banner_pilot.webp`,
     alt: 'Instrumente de scris Pilot FriXion',
     width: 1536,
     height: 1151,
     to: { name: 'brands-slug', params: { slug: 'pilot' } }
   },
   {
-    image:
-      'https://www.leitz.com/siteassets/abc-project/home-page/2024/q4/Large__C70301191CBF0D6ED5FDB034D6C25FD7__workstation-simple-banner-v2-950x720.jpg',
+    image: `${CDN}/banners/bg_banner_leitz.webp`,
     alt: 'Solutii ergonomice si organizare de birou Leitz',
-    width: 950,
-    height: 720,
+    width: 992,
+    height: 752,
     to: { name: 'brands-slug', params: { slug: 'leitz' } }
   }
 ]
