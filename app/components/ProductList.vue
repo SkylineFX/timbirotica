@@ -403,10 +403,11 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
         </nav>
 
         <!-- Phone bar: Filtreaza | Sorteaza, sitting flush under the sticky
-             header via --header-h while the page scrolls -->
+             header via --header-h while the page scrolls (-1px overlaps the
+             header's bottom border so the hairline never doubles) -->
         <div
           ref="phoneBar"
-          class="sticky top-[var(--header-h)] z-30 -mx-4 mt-3 grid grid-cols-2 border-y border-default bg-default sm:-mx-6 lg:hidden"
+          class="sticky top-[calc(var(--header-h)-1px)] z-30 -mx-4 mt-3 grid grid-cols-2 border-y border-default bg-default sm:-mx-6 lg:hidden"
         >
           <button
             type="button"
