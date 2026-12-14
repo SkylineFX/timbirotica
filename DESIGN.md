@@ -74,7 +74,7 @@ components:
 
 # Design System: Timbirotica
 
-> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026, checkout on 13 December 2026, home page and soft-warm page tone on 14 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
+> **Status: foundations set, header and product card built on 11 December 2026, listing, product page and cart panels on 12 December 2026, checkout on 13 December 2026, home page, soft-warm page tone and footer on 14 December 2026.** The tokens below (colour, type, radius, focus, button states) are live in `app/assets/main.css` and `app/app.config.ts`. The page sections (header, product card, listing, product page, cart, checkout, home, footer, account, information pages) are rebuilt on them one at a time. Until a section is rebuilt it keeps its old layout and component classes, drawn in these tokens. Entries marked **Target** describe a section not rebuilt yet.
 
 ## Overview
 
@@ -227,6 +227,13 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Welcome band** (`HomeWelcome`): open on the page (no card box), with `h2` "Birotica si papetarie pentru birou, scoala si acasa", "Peste 10.000 de produse la preturi bune.", the five shop promises with icons, "Cautate des" (`h3`) as 44 px round chips, and "Toate cele 17 categorii".
 - **Featured slideshow** (`HomePromoSlideshow`): a raised (`bg-elevated`) non-autoplaying carousel just before `Producatori`, with three shop-owned slides (school supplies, copy paper, company orders), an orange button and three product photos (one large, two small on desktop).
 - **Brands and about** (`HomeBrands`, `HomeAbout`): 18 static brand logos in one bordered white panel separated by 1 px lines (replacing the endless marquee), followed by the "Despre Timbirotica" paragraph.
+
+### Footer
+
+`app/components/Footer.vue`. Semantic `<footer>`, white surface with a 1 px top border (`max-w-7xl`).
+
+- **Four columns:** logo and company details (Eurotimalex SRL, CUI, Reg. Com., Sector 6 address), `Magazin` (Toate categoriile, Produse recomandate, Producatori, Comenzile mele), `Informatii utile` (Termeni si conditii, Politica de confidentialitate, Livrare si retur, Despre noi, ANPC), and `Contact` (the heading links to `/contact` with a trailing orange arrow; plain `Telefon:`, `Email:`, and `Program: Luni - Vineri, 9-18` lines underneath). Column titles use `<h2>` so pages without an `<h2>` before the footer keep a valid heading order. Links get a 44 px minimum target height on phones.
+- **Bottom bar** over a 1 px line: copyright on the left, separate SAL and SOL ANPC badge links (`rel="noopener noreferrer"`) on the right.
 
 ## Do's and Don'ts
 
