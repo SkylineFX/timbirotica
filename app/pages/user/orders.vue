@@ -32,6 +32,7 @@ const parsedShippingAddress = ref<ShippingAddressSnapshot>({})
 const parsedBillingAddress = ref<BillingAddressSnapshot>({})
 const isCancelLoading = ref(false)
 const reorderingOrderId = ref<number | null>(null)
+const reorderOrderId = ref<number | null>(null)
 const isReorderSaving = ref(false)
 const isReorderReviewOpen = ref(false)
 const reviewLines = ref<ReorderLine[]>([])
@@ -92,7 +93,6 @@ async function cancelOrder() {
 async function orderAgain(order: UserOrder | null) {
   if (!order?.items?.length || reorderingOrderId.value !== null) return
   const fromModal = isOrderModalOpen.value
-  selectedOrder.value = order
   reorderingOrderId.value = order.id
   let lines: ReorderLine[]
   try {
@@ -111,10 +111,16 @@ async function orderAgain(order: UserOrder | null) {
     reorderingOrderId.value = null
   }
 
-  // If started from the details modal and the customer closed or switched it
-  // while the list was on its way, stop instead of showing the wrong order.
-  if (fromModal && (!isOrderModalOpen.value || selectedOrder.value?.id !== order.id)) return
+  // Stop if the customer closed/switched the details modal while the list was
+  // on its way, or opened another order's details modal after clicking a card.
+  if (
+    fromModal
+      ? !isOrderModalOpen.value || selectedOrder.value?.id !== order.id
+      : isOrderModalOpen.value
+  )
+    return
 
+  reorderOrderId.value = order.id
   reviewLines.value = lines
   chosenProducts.value = new Set(lines.filter((l) => l.available).map((l) => l.productId))
   matchOrderWindowHeight()
@@ -139,10 +145,10 @@ function chooseProduct(productId: number, chosen: boolean | 'indeterminate') {
 }
 
 async function addChosenProducts(replace: boolean) {
-  if (!selectedOrder.value || isReorderSaving.value) return
+  if (reorderOrderId.value === null || isReorderSaving.value) return
   isReorderSaving.value = true
   try {
-    const orderId = selectedOrder.value.id
+    const orderId = reorderOrderId.value
     const productIds = [...chosenProducts.value]
     const { added, skipped } = await changeCart(() =>
       $fetch(`/api/user/orders/${orderId}/reorder`, {
