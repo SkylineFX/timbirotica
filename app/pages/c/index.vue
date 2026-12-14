@@ -32,7 +32,7 @@ const moreSubcategories = (n: number) =>
       <p class="mt-1 text-sm text-muted">{{ categories?.length ?? 0 }} categorii principale</p>
     </header>
 
-    <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <ul class="grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
       <li
         v-for="category in categories"
         :key="category.id"
@@ -68,7 +68,7 @@ const moreSubcategories = (n: number) =>
             v-if="category.children && category.children.length > 0"
             class="mt-2.5 flex flex-1 flex-col gap-1"
           >
-            <li v-for="sub in category.children.slice(0, 4)" :key="sub.id">
+            <li v-for="sub in category.children.slice(0, 3)" :key="sub.id">
               <NuxtLink
                 :to="sub.to"
                 class="block truncate text-sm text-default transition-colors hover:text-primary hover:underline"
@@ -76,12 +76,12 @@ const moreSubcategories = (n: number) =>
                 {{ sub.label }}
               </NuxtLink>
             </li>
-            <li v-if="category.children.length > 4" class="mt-auto pt-2">
+            <li v-if="category.children.length > 3" class="mt-auto pt-2">
               <NuxtLink
                 :to="category.to"
                 class="inline-flex min-h-11 items-center text-xs font-semibold text-primary hover:underline sm:min-h-0"
               >
-                {{ moreSubcategories(category.children.length - 4) }}
+                {{ moreSubcategories(category.children.length - 3) }}
               </NuxtLink>
             </li>
           </ul>
