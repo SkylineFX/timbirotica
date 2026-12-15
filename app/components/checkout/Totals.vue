@@ -24,8 +24,9 @@ defineProps<{
       </div>
     </dl>
     <p v-if="missing" class="text-muted">
-      Mai adauga <strong class="font-semibold text-highlighted tabular-nums">{{ missing }}</strong>
-      pentru livrare gratuita prin curier.
+      Adauga produse de
+      <strong class="font-semibold text-highlighted tabular-nums">{{ missing }}</strong>
+      pentru livrare gratuita.
     </p>
     <dl class="flex items-baseline justify-between gap-4 border-t border-default pt-3">
       <dt class="text-base font-semibold text-highlighted">Total</dt>

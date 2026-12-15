@@ -21,18 +21,18 @@ const progress = computed(() =>
     </p>
     <template v-else>
       <p class="text-sm text-default">
-        Mai adauga
+        Adauga produse de
         <strong class="font-semibold text-highlighted tabular-nums"
           >{{ formatAmount(missing) }}&nbsp;lei</strong
         >
-        pentru livrare gratuita prin curier.
+        pentru livrare gratuita.
       </p>
       <div
         class="mt-2 h-1 overflow-hidden rounded-full bg-elevated"
         role="progressbar"
         aria-label="Pana la livrarea gratuita"
         :aria-valuenow="progress"
-        :aria-valuetext="`Mai adauga ${formatAmount(missing)} lei`"
+        :aria-valuetext="`Adauga produse de ${formatAmount(missing)} lei pentru livrare gratuita`"
         aria-valuemin="0"
         aria-valuemax="100"
       >
