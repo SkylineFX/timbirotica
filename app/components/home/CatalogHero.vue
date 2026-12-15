@@ -128,8 +128,8 @@ const arrowButton = {
             arrows: 'max-sm:hidden',
             prev: 'start-4 sm:start-4',
             next: 'end-4 sm:end-4',
-            dots: 'bottom-3 inset-x-auto left-1/2 -translate-x-1/2 gap-2 rounded-full bg-white/70 px-2.5 py-1.5 backdrop-blur-xs',
-            dot: 'size-2 bg-paper-500/40 data-[state=active]:bg-paper-700'
+            dots: 'bottom-3 inset-x-auto left-1/2 -translate-x-1/2 gap-4 rounded-full bg-white/70 px-3 py-2 backdrop-blur-xs',
+            dot: 'size-2 bg-paper-500/40 after:-inset-2 data-[state=active]:bg-paper-700'
           }"
         >
           <NuxtLink :to="item.to" class="block h-full w-full">

@@ -29,8 +29,8 @@ const control = {
         arrows: 'max-sm:hidden',
         prev: 'top-auto bottom-6 translate-y-0 start-[8.5rem] sm:start-[9.5rem] lg:start-[10.5rem]',
         next: 'top-auto bottom-6 translate-y-0 start-[11.75rem] end-auto sm:start-[12.75rem] sm:end-auto lg:start-[13.75rem]',
-        dots: 'inset-x-auto start-6 bottom-6 h-11 justify-start gap-2 sm:start-10 lg:start-12',
-        dot: 'size-2 bg-paper-400/70 data-[state=active]:bg-paper-700'
+        dots: 'inset-x-auto start-6 bottom-6 h-11 justify-start gap-4 sm:start-10 lg:start-12',
+        dot: 'size-2 bg-paper-400/70 after:-inset-2 data-[state=active]:bg-paper-700'
       }"
     >
       <div class="grid min-h-full grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
