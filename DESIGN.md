@@ -144,7 +144,7 @@ Prices use tabular figures and the format "23,66 lei", with a no-break space bef
 
 ## Layout
 
-Nuxt UI's container (up to 80 rem). Spacing steps 4, 8, 12, 16, 20, 24 and 32 px. Page and section layouts are set by each page section as it is rebuilt.
+Nuxt UI's container (up to 80 rem). Spacing steps 4, 8, 12, 16, 20, 24 and 32 px.
 
 ## Elevation & Depth
 
@@ -163,7 +163,7 @@ One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and
 - **Quiet:** neutral ghost (no fill until hover).
 - **Link:** orange text.
 - **Focus:** every focus outline is ink (`main.css`), about 16:1, because Nuxt UI's own is its colour at 25%, and thinner than Nuxt UI's 3 px: buttons and links 2 px (buttons with a 2 px gap), fields (inputs, steppers, text areas, selects) 1 px, which with their 1 px ink ring makes a 2 px edge.
-- Touch targets are at least 44 px (Target). The close button of every panel and pop-up is 44 px (`app/app.config.ts`).
+- Primary touch controls are at least 44 px (compact footer links use 30 px rows on phones, matching desktop's rhythm). The close button of every panel and pop-up is 44 px (`app/app.config.ts`).
 
 ### Product card (signature component)
 
@@ -232,7 +232,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 `app/components/Footer.vue`. Semantic `<footer>`, white surface with a 1 px top border (`max-w-7xl`).
 
-- **Four columns:** logo and company details (Eurotimalex SRL, CUI, Reg. Com., Sector 6 address), `Magazin` (Toate categoriile, Produse recomandate, Producatori, Comenzile mele), `Informatii utile` (Termeni si conditii, Politica de confidentialitate, Livrare si retur, Despre noi, ANPC), and `Contact` (the heading links to `/contact` with a trailing orange arrow; plain `Telefon:`, `Email:`, and `Program: Luni - Vineri, 9-18` lines underneath). Column titles use `<h2>` so pages without an `<h2>` before the footer keep a valid heading order. Links get a 44 px minimum target height on phones.
+- **Four columns:** logo and company details (Eurotimalex SRL, CUI, Reg. Com., Sector 6 address), `Magazin` (Toate categoriile, Produse recomandate, Producatori, Comenzile mele), `Informatii utile` (Termeni si conditii, Politica de confidentialitate, Livrare si retur, Despre noi, ANPC), and `Contact` (the heading links to `/contact` with a trailing orange arrow; plain `Telefon:`, `Email:`, and `Program: Luni - Vineri, 9-18` lines underneath). Column titles use `<h2>` so pages without an `<h2>` before the footer keep a valid heading order. On phones, links use `py-1` (~30 px rows) to match desktop's vertical rhythm.
 - **Bottom bar** over a 1 px line: copyright on the left, separate SAL and SOL ANPC badge links (`rel="noopener noreferrer"`) on the right.
 
 ### Account and auth
@@ -251,7 +251,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 - **Contact (`contact.vue`):** two-column open layout (`max-w-5xl`): contact form with Turnstile inside and solid orange submit on the left, `Suport clienti` (phone, hours, email) and `Date companie` (CUI, Reg. Com., CAEN in `font-mono`, address) over a thin divider on the right.
 - **Despre noi (`about.vue`):** two-column editorial rows (`Cine suntem` with monospace CUI/Reg. Com./CAEN; `Ridicare personala` `#locatie` with the formatted multi-line address in the left column beside the titled Google Map iframe; contact row with outlined `Formular de contact` button).
-- **Producatori (`brands/index.vue`):** breadcrumb, brand count and live search input above one bordered white hairline grid (`gap-px bg-border`, matching `HomeBrands`) with calm `bg-elevated` hover.
+- **Producatori (`brands/index.vue`):** breadcrumb, brand count and live search input above one bordered white hairline grid (`-mr-px -mb-px` with `border-r border-b`, matching `HomeBrands`, keeping trailing empty cells white) with calm `bg-elevated` hover.
 - **Legal pages (`terms-and-conditions.vue`, `privacy-policy.vue`):** sticky left `Cuprins` table of contents linking to every section (`scroll-mt-36`) beside a `65ch` Source Sans 3 reading column (keeping formal `"dumneavoastra"` legal wording and existing `#plata`, `#livrare`, `#retur`, `#cookies` anchors).
 
 ## Do's and Don'ts
