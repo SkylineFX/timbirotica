@@ -35,21 +35,17 @@ function close() {
           <UButton size="lg" block class="h-11 justify-center" @click="close"
             >Continua cumparaturile</UButton
           >
-          <template v-if="!loggedIn">
-            <UButton
-              size="lg"
-              color="neutral"
-              variant="outline"
-              block
-              class="h-11 justify-center"
-              :to="{ name: 'user-login' }"
-              @click="close"
-              >Autentifica-te</UButton
-            >
-            <p class="text-sm text-muted">
-              Ai pus produse in cos din contul tau? Le vezi dupa ce te autentifici.
-            </p>
-          </template>
+          <UButton
+            v-if="!loggedIn"
+            size="lg"
+            color="neutral"
+            variant="outline"
+            block
+            class="h-11 justify-center"
+            :to="{ name: 'user-login' }"
+            @click="close"
+            >Autentifica-te</UButton
+          >
         </div>
       </div>
       <ul v-else>
