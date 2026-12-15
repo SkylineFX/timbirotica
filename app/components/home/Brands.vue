@@ -7,7 +7,9 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
 
 <template>
   <section class="flex flex-col gap-4" aria-labelledby="home-brands-title">
-    <div class="flex items-baseline justify-between border-b border-default pb-1 sm:justify-start">
+    <div
+      class="flex items-center justify-between gap-3 border-b border-default pb-1 sm:justify-start"
+    >
       <h2 id="home-brands-title" class="text-xl font-bold text-highlighted lg:text-2xl">
         Producatori
       </h2>
