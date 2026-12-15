@@ -46,14 +46,14 @@ const isLoading = ref(false)
 const showsPanel = computed(
   () => isOpen.value && (isLoading.value || shownQuery.value === trimmed.value)
 )
+const showsListbox = computed(
+  () => showsPanel.value && !isLoading.value && products.value.length > 0
+)
 
 // Keyboard highlight inside the suggestions list (-1 means the input itself).
 const activeIndex = ref(-1)
 const activeOptionId = computed(() =>
-  showsPanel.value &&
-  !isLoading.value &&
-  activeIndex.value >= 0 &&
-  products.value[activeIndex.value]
+  showsListbox.value && activeIndex.value >= 0 && products.value[activeIndex.value]
     ? optionId(activeIndex.value)
     : undefined
 )
@@ -229,8 +229,8 @@ onUnmounted(stopPreview)
       color="primary"
       role="combobox"
       aria-autocomplete="list"
-      :aria-expanded="showsPanel"
-      :aria-controls="showsPanel && !isLoading && products.length > 0 ? LISTBOX_ID : undefined"
+      :aria-expanded="showsListbox"
+      :aria-controls="showsListbox ? LISTBOX_ID : undefined"
       :aria-activedescendant="activeOptionId"
       :ui="{ base: 'h-11 text-sm' }"
       @update:model-value="onType"
