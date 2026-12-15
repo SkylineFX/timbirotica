@@ -78,7 +78,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                 :src="brand.image"
                 :alt="brand.label"
                 loading="lazy"
-                class="max-h-11 max-w-[110px] object-contain"
+                class="max-h-11 max-w-[min(100%,110px)] object-contain"
               />
             </div>
             <span

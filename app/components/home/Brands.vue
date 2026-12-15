@@ -36,7 +36,7 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
             :alt="brand.label"
             loading="lazy"
             translate="no"
-            class="max-h-11 max-w-[110px] object-contain"
+            class="max-h-11 max-w-[min(100%,110px)] object-contain"
           />
         </NuxtLink>
       </li>
