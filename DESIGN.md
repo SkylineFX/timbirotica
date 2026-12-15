@@ -5,7 +5,7 @@ colors:
   brand-orange: '#F06225'
   action-orange: '#C64200'
   action-orange-hover: '#A83A00'
-  page: '#FAFAF8'
+  page: '#F8F8F8'
   surface: '#FFFFFF'
   ink: '#1D1914'
   text: '#45403A'
@@ -214,7 +214,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 - **Title:** "Cosul tau" or "Favorite" with the count beside it in muted text ("(4 produse)", lines, like the header).
 - **Line:** a 72 px white photo box, the name (ink, two lines at most and always two lines' room, so every line has the same height), "Cod:" in Source Code Pro; the delete button alone at the top right (grey 44 px icon), away from the quantity. Cart: a 36 px neutral stepper (stops at 1) and the line total in bold ink on the right, with "1,21 lei / buc." under it when the quantity is over 1; an out-of-stock line says "Indisponibil: sterge-l ca sa poti comanda" in red. Favorites: the stock dot, the price in bold ink and the 44 px orange cart button of the product card, grey when unavailable.
-- **Cart footer:** "Mai adauga X lei pentru livrare gratuita prin curier." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
+- **Cart footer:** "Adauga produse de X lei pentru livrare gratuita." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
 - **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
 - **Toast after an add:** "Produs adaugat in cos" with an outlined "Vezi cosul", 5 s instead of 2.5.
 
@@ -247,7 +247,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 ### Information pages
 
-`app/pages/contact.vue`, `app/pages/about.vue`, `app/pages/brands/index.vue`, `app/pages/terms-and-conditions.vue`, and `app/pages/privacy-policy.vue`. All sit open on `#FAFAF8` separated by 1 px rules (no card wrappers around prose or forms).
+`app/pages/contact.vue`, `app/pages/about.vue`, `app/pages/brands/index.vue`, `app/pages/terms-and-conditions.vue`, and `app/pages/privacy-policy.vue`. All sit open on `#F8F8F8` separated by 1 px rules (no card wrappers around prose or forms).
 
 - **Contact (`contact.vue`):** two-column open layout (`max-w-5xl`): contact form with Turnstile inside and solid orange submit on the left, `Suport clienti` (phone, hours, email) and `Date companie` (CUI, Reg. Com., CAEN in `font-mono`, address) over a thin divider on the right.
 - **Despre noi (`about.vue`):** two-column editorial rows (`Cine suntem` with monospace CUI/Reg. Com./CAEN; `Ridicare personala` `#locatie` with the formatted multi-line address in the left column beside the titled Google Map iframe; contact row with outlined `Formular de contact` button).
