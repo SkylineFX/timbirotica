@@ -126,7 +126,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
 export const HOME_PROMISES = [
   { icon: 'i-lucide-truck', text: `Livrare gratuita de la ${FREE_SHIPPING_THRESHOLD}\u00a0lei` },
   { icon: 'i-lucide-store', text: 'Ridicare personala din Sector 6' },
-  { icon: 'i-lucide-file-text', text: 'Factura proforma si plata prin transfer' },
   { icon: 'i-lucide-rotate-ccw', text: `Retur in ${RETURN_WINDOW_DAYS}\u00a0zile` }
 ]
 
