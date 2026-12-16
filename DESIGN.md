@@ -177,7 +177,7 @@ One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and
 
 ### Stock
 
-A dot and a word: green dot "Disponibil", red dot "Indisponibil". No filled badges. An unavailable product promises no delivery time: its page keeps the delivery costs, drops the days and points to the phone and the similar products.
+A dot and a word: green dot "Disponibil", red dot "Indisponibil". No filled badges. An unavailable product promises no delivery time: its page keeps the delivery costs and drops the days.
 
 ### Inputs / Fields
 

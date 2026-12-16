@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatAmount,
+  formatPickupReadyDate,
   formatProductCount,
   formatRon,
   formatShopDate,
@@ -91,5 +92,72 @@ describe('formatProductCount', () => {
 
   it('groups thousands the Romanian way', () => {
     expect(formatProductCount(1_942)).toBe('1.942 de produse')
+  })
+})
+
+describe('formatPickupReadyDate', () => {
+  it('adds 2 working days on weekdays before 14:00 Bucharest time (winter UTC+2)', () => {
+    // Mon 14 Dec 2026 10:00 EET (08:00Z) -> Wed 16 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-14T08:00:00Z'))).toBe(
+      'Incepand de miercuri 16.12.2026'
+    )
+    // Mon 14 Dec 2026 13:59 EET (11:59Z) -> Wed 16 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-14T11:59:00Z'))).toBe(
+      'Incepand de miercuri 16.12.2026'
+    )
+    // Thu 17 Dec 2026 10:00 EET -> Mon 21 Dec (skips Sat/Sun)
+    expect(formatPickupReadyDate(new Date('2026-12-17T08:00:00Z'))).toBe(
+      'Incepand de luni 21.12.2026'
+    )
+    // Fri 18 Dec 2026 10:00 EET -> Tue 22 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-18T08:00:00Z'))).toBe(
+      'Incepand de marti 22.12.2026'
+    )
+  })
+
+  it('adds 3 working days on weekdays from 14:00 Bucharest time onward', () => {
+    // Mon 14 Dec 2026 14:00 EET (12:00Z) -> Thu 17 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-14T12:00:00Z'))).toBe(
+      'Incepand de joi 17.12.2026'
+    )
+    // Wed 16 Dec 2026 15:00 EET -> Mon 21 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-16T13:00:00Z'))).toBe(
+      'Incepand de luni 21.12.2026'
+    )
+    // Fri 18 Dec 2026 14:00 EET -> Wed 23 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-18T12:00:00Z'))).toBe(
+      'Incepand de miercuri 23.12.2026'
+    )
+  })
+
+  it('returns Wednesday for orders placed on Saturday or Sunday', () => {
+    // Sat 19 Dec 2026 10:00 EET -> Wed 23 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-19T08:00:00Z'))).toBe(
+      'Incepand de miercuri 23.12.2026'
+    )
+    // Sun 20 Dec 2026 22:00 EET -> Wed 23 Dec
+    expect(formatPickupReadyDate(new Date('2026-12-20T20:00:00Z'))).toBe(
+      'Incepand de miercuri 23.12.2026'
+    )
+  })
+
+  it('respects Bucharest summer time (UTC+3) and midnight rollover', () => {
+    // Mon 13 Jul 2026 13:59 EEST (10:59Z) -> Wed 15 Jul
+    expect(formatPickupReadyDate(new Date('2026-07-13T10:59:00Z'))).toBe(
+      'Incepand de miercuri 15.07.2026'
+    )
+    // Mon 13 Jul 2026 14:00 EEST (11:00Z) -> Thu 16 Jul
+    expect(formatPickupReadyDate(new Date('2026-07-13T11:00:00Z'))).toBe(
+      'Incepand de joi 16.07.2026'
+    )
+    // 00:30 Tue 17 Nov 2026 EET (Mon 22:30Z) -> Thu 19 Nov
+    expect(formatPickupReadyDate(JUST_AFTER_MIDNIGHT_WINTER)).toBe('Incepand de joi 19.11.2026')
+  })
+
+  it('rolls cleanly across year boundaries', () => {
+    // Wed 30 Dec 2026 10:00 EET -> Fri 01.01.2027
+    expect(formatPickupReadyDate(new Date('2026-12-30T08:00:00Z'))).toBe(
+      'Incepand de vineri 01.01.2027'
+    )
   })
 })

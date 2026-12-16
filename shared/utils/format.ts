@@ -5,6 +5,18 @@
 // server shows a different date or time than the browser.
 
 export const SHOP_TIME_ZONE = 'Europe/Bucharest'
+export const PICKUP_CUTOFF_HOUR = 14
+
+const WEEKDAYS_RO = ['duminica', 'luni', 'marti', 'miercuri', 'joi', 'vineri', 'sambata'] as const
+
+const shopClockFormat = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+  timeZone: SHOP_TIME_ZONE
+})
 
 const dateFormat = new Intl.DateTimeFormat('ro-RO', {
   day: '2-digit',
@@ -42,6 +54,32 @@ export const formatShopLongDate = (date: Date | string | number): string =>
 /** Date and time in Romanian time, e.g. "17 nov. 2026, 00:30". */
 export const formatShopDateTime = (date: Date | string | number): string =>
   dateTimeFormat.format(new Date(date))
+
+/**
+ * Earliest personal-pickup date in Romanian time, excluding Saturday and Sunday:
+ * +2 working days if ordered on a weekday before 14:00 Bucharest time, or +3
+ * working days otherwise (weekday from 14:00 onward, Saturday, or Sunday).
+ * Returns e.g. "Incepand de joi 18.12.2026".
+ */
+export const formatPickupReadyDate = (now: Date = new Date()): string => {
+  const parts = shopClockFormat.formatToParts(now)
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value ?? 0)
+  const d = new Date(Date.UTC(part('year'), part('month') - 1, part('day')))
+  const hour = part('hour') % 24
+  const startDay = d.getUTCDay()
+  const isWeekday = startDay >= 1 && startDay <= 5
+  let remaining = isWeekday && hour < PICKUP_CUTOFF_HOUR ? 2 : 3
+  while (remaining > 0) {
+    d.setUTCDate(d.getUTCDate() + 1)
+    const day = d.getUTCDay()
+    if (day >= 1 && day <= 5) remaining--
+  }
+  const weekday = WEEKDAYS_RO[d.getUTCDay()]!
+  const dd = String(d.getUTCDate()).padStart(2, '0')
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+  return `Incepand de ${weekday} ${dd}.${mm}.${d.getUTCFullYear()}`
+}
 
 /** Amount with two decimals and Romanian separators, e.g. "1.199,40". */
 export const formatAmount = (amount: number): string => amountFormat.format(amount)
