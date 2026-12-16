@@ -61,7 +61,7 @@ export interface HomePromoPhoto {
 export interface HomePromoSlide {
   title: string
   text: string
-  action: string
+  action?: string
   to: RouteLocationRaw
   photos: HomePromoPhoto[]
 }
@@ -75,7 +75,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Hartie copiator A4 si A3',
     text: 'Topuri de 500 de coli pentru imprimanta si copiator.',
-    action: 'Vezi hartia copiator',
     to: { name: 'c-slug', params: { slug: 'hartie-copiator-alba' } },
     photos: [
       {
@@ -101,7 +100,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Organizare si arhivare',
     text: 'Bibliorafturi, dosare, separatoare si cutii pentru documente.',
-    action: 'Vezi organizare si arhivare',
     to: { name: 'c-slug', params: { slug: 'organizare-si-arhivare' } },
     photos: [
       {
@@ -124,7 +122,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Articole de birou',
     text: 'Capsatoare, perforatoare, tavi si accesorii de zi cu zi.',
-    action: 'Vezi articole de birou',
     to: { name: 'c-slug', params: { slug: 'articole-birou' } },
     photos: [
       {
@@ -153,7 +150,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Arta si grafica',
     text: 'Creioane colorate, acuarele, markere si blocuri pentru desen.',
-    action: 'Vezi arta si grafica',
     to: { name: 'c-slug', params: { slug: 'arta-si-grafica' } },
     photos: [
       {
@@ -182,7 +178,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Instrumente de scris premium',
     text: 'Stilouri, rollere si seturi cadou de la branduri consacrate.',
-    action: 'Vezi gama premium',
     to: { name: 'c-slug', params: { slug: 'instrumente-de-scris-premium' } },
     photos: [
       {
@@ -208,7 +203,6 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
     title: 'Tehnica de birou',
     text: 'Distrugatoare de documente, laminatoare, ghilotine si calculatoare.',
-    action: 'Vezi tehnica de birou',
     to: { name: 'c-slug', params: { slug: 'tehnica-de-birou' } },
     photos: [
       {

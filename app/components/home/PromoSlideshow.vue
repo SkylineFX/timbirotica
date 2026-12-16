@@ -47,9 +47,14 @@ const step = (delta: number) => {
           <p class="max-w-md text-pretty text-toned">
             {{ item.text }}
           </p>
-          <UButton :to="item.to" size="lg" class="mt-2 min-h-11 self-start">{{
-            item.action
-          }}</UButton>
+          <UButton
+            :to="item.to"
+            size="lg"
+            :aria-label="`${item.action ?? 'Vezi mai multe'}: ${item.title}`"
+            class="mt-2 min-h-11 self-start"
+          >
+            {{ item.action ?? 'Vezi mai multe' }}
+          </UButton>
           <span class="sr-only">Slide {{ index + 1 }} din {{ HOME_PROMO_SLIDES.length }}</span>
         </div>
 
