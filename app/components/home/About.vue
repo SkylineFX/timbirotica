@@ -4,10 +4,16 @@
       Despre Timbirotica
     </h2>
     <p class="text-pretty">
-      Timbirotica este magazinul online al Eurotimalex SRL din Sector 6, Bucuresti. Gasesti peste
-      10.000 de articole de birotica si papetarie: hartie, instrumente de scris, dosare si
-      bibliorafturi, consumabile, rechizite. Livram prin curier in toata tara sau ridici comanda din
-      Sector 6.
+      <span
+        >Timbirotica este magazinul online al Eurotimalex SRL din Sector 6, Bucuresti. Gasesti peste
+        10.000 de articole de birotica si papetarie: hartie, instrumente de scris, dosare si
+        bibliorafturi, consumabile, rechizite. Livram prin curier in toata tara sau poti ridica
+        comanda de la </span
+      ><NuxtLink
+        :to="{ name: 'about', hash: '#locatie' }"
+        class="font-medium text-primary hover:underline"
+        >sediul nostru</NuxtLink
+      >.
     </p>
   </section>
 </template>
