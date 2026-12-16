@@ -31,7 +31,7 @@ const sections = [
 
     <div class="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
       <nav aria-label="Cuprins" class="lg:sticky lg:top-32">
-        <p class="text-xs font-semibold tracking-wide text-muted uppercase">Cuprins</p>
+        <p class="text-sm font-semibold text-highlighted">Cuprins</p>
         <ol class="mt-3 space-y-1 border-l border-default pl-3 text-sm">
           <li v-for="item in sections" :key="item.id">
             <a
