@@ -5,8 +5,7 @@ const props = defineProps<{
   error: NuxtError
 }>()
 
-const statusCode = computed(() => props.error?.statusCode || 500)
-const is404 = computed(() => statusCode.value === 404)
+const is404 = computed(() => props.error?.statusCode === 404)
 
 useHead({
   titleTemplate: (title) =>
@@ -28,11 +27,7 @@ const hrefFor = (name: 'index' | 'c' | 'contact') => router.resolve({ name }).hr
   <UApp :toaster="{ duration: 2500 }" :locale="uiLocale">
     <NuxtLayout name="default">
       <UContainer class="flex max-w-xl flex-1 flex-col justify-center py-12 lg:py-20">
-        <p class="font-mono text-xs font-semibold tracking-wider text-muted uppercase">
-          Eroare {{ statusCode }}
-        </p>
-
-        <h1 class="mt-2 text-3xl font-bold text-balance text-highlighted lg:text-4xl">
+        <h1 class="text-3xl font-bold text-balance text-highlighted lg:text-4xl">
           {{ is404 ? 'Pagina nu a fost gasita' : 'Ceva nu a mers cum trebuie' }}
         </h1>
 
