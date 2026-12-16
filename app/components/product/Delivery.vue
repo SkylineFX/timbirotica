@@ -17,19 +17,16 @@ const ways = computed(() => [
   {
     icon: 'i-lucide-truck',
     title: 'Livrare prin curier',
-    cost: freeCourier.value ? 'Gratuit' : `${COURIER_SHIPPING_COST}\u00a0lei`,
-    note: [
-      props.available && `${COURIER_DELIVERY_DAYS} zile lucratoare`,
-      !freeCourier.value && `gratuit de la ${FREE_SHIPPING_THRESHOLD}\u00a0lei`
-    ]
-      .filter(Boolean)
-      .join(' · ')
+    timing: props.available ? `${COURIER_DELIVERY_DAYS} zile lucratoare` : '',
+    cost: freeCourier.value
+      ? 'Gratuit'
+      : `${COURIER_SHIPPING_COST}\u00a0lei · gratuit de la ${FREE_SHIPPING_THRESHOLD}\u00a0lei`
   },
   {
     icon: 'i-lucide-store',
-    title: 'Ridicare personala, Sector 6',
-    cost: 'Gratuit',
-    note: props.available ? 'Gata in cel mult 2 zile lucratoare' : ''
+    title: 'Ridicare personala',
+    timing: props.available ? 'Gata in cel mult 2 zile lucratoare' : '',
+    cost: 'Gratuit'
   }
 ])
 const promises = [
@@ -62,12 +59,10 @@ const promises = [
           class="mt-0.5 size-5 shrink-0 text-highlighted"
           aria-hidden="true"
         />
-        <div class="min-w-0 flex-1">
-          <p class="flex flex-wrap justify-between gap-x-3 text-sm">
-            <span class="font-semibold text-highlighted">{{ way.title }}</span>
-            <span class="font-semibold text-highlighted tabular-nums">{{ way.cost }}</span>
-          </p>
-          <p v-if="way.note" class="text-sm text-muted">{{ way.note }}</p>
+        <div class="min-w-0 flex-1 space-y-0.5 text-sm">
+          <p class="font-semibold text-highlighted">{{ way.title }}</p>
+          <p v-if="way.timing" class="text-default">{{ way.timing }}</p>
+          <p class="font-medium text-muted tabular-nums">{{ way.cost }}</p>
         </div>
       </li>
     </ul>
@@ -84,7 +79,7 @@ const promises = [
         aria-hidden="true"
       />
       <p>
-        <span class="block text-default">Comanda mare sau ai intrebari?</span>
+        <span class="block text-default">Ai o intrebare sau doresti o oferta?</span>
         <a
           href="tel:+40751022882"
           class="font-semibold text-highlighted underline-offset-2 hover:underline"
