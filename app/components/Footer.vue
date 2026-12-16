@@ -64,9 +64,14 @@ const linkClass =
                 href="https://anpc.ro/"
                 target="_blank"
                 rel="noopener noreferrer"
-                :class="linkClass"
+                :class="[linkClass, 'gap-0.5']"
               >
                 ANPC
+                <UIcon
+                  name="i-lucide-arrow-up-right"
+                  class="size-3 shrink-0 -translate-y-1"
+                  aria-hidden="true"
+                />
               </a>
             </li>
           </ul>
