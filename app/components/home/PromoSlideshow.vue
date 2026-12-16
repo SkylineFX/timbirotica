@@ -38,7 +38,9 @@ const step = (delta: number) => {
       @select="active = $event"
     >
       <div class="grid h-full grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div class="flex flex-col justify-center gap-3 p-6 sm:p-10 lg:p-12">
+        <div
+          class="flex flex-col justify-center gap-3 px-6 pt-6 pb-2 sm:px-10 sm:pt-10 sm:pb-4 lg:p-12"
+        >
           <p class="text-2xl font-bold text-balance text-highlighted sm:text-3xl lg:text-4xl">
             {{ item.title }}
           </p>
@@ -52,15 +54,15 @@ const step = (delta: number) => {
         </div>
 
         <div
-          class="grid grid-cols-3 gap-2.5 border-t border-default bg-page p-4 sm:gap-3 sm:p-6 lg:h-[22rem] lg:grid-cols-[2fr_1fr] lg:grid-rows-2 lg:border-t-0 lg:border-l lg:p-8"
+          class="grid grid-cols-3 gap-3 px-6 pt-3 pb-6 sm:gap-4 sm:px-10 sm:pt-4 sm:pb-8 lg:h-[22rem] lg:grid-cols-[2fr_1fr] lg:grid-rows-2 lg:gap-4 lg:py-8 lg:pr-10 lg:pl-2"
         >
           <NuxtLink
             v-for="(photo, photoIndex) in item.photos"
             :key="photo.src"
             :to="photo.to"
             :aria-label="photo.alt"
-            class="flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden rounded-sm border border-default bg-white p-2.5 transition-colors hover:border-accented sm:p-4 lg:aspect-auto lg:h-full"
-            :class="photoIndex === 0 ? 'lg:row-span-2 lg:p-6' : ''"
+            class="group flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden rounded-sm p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-3 lg:aspect-auto lg:h-full"
+            :class="photoIndex === 0 ? 'lg:row-span-2 lg:p-4' : 'lg:p-3'"
           >
             <img
               :src="photo.src"
@@ -68,7 +70,7 @@ const step = (delta: number) => {
               width="400"
               height="400"
               loading="lazy"
-              class="size-full object-contain"
+              class="size-full object-contain transition-transform duration-200 group-hover:scale-[1.04]"
             />
           </NuxtLink>
         </div>
