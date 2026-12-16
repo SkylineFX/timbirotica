@@ -104,8 +104,8 @@ const arrowButton = {
           arrows: 'hidden lg:block',
           prev: 'start-3 sm:start-3',
           next: 'end-3 sm:end-3',
-          dots: 'relative inset-auto bottom-auto mt-3 gap-4 lg:hidden',
-          dot: 'size-2 bg-paper-300 after:-inset-2 data-[state=active]:bg-paper-900'
+          dots: 'relative inset-auto bottom-auto mt-3 gap-2.5 lg:hidden',
+          dot: 'size-1.5 bg-paper-300 after:-inset-1.5 data-[state=active]:bg-paper-900'
         }"
         @select="active = $event"
       >
