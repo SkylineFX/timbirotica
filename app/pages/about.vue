@@ -11,9 +11,9 @@ useSeoMeta({
   <UContainer class="max-w-5xl py-8 lg:py-12">
     <header class="mb-8 border-b border-default pb-6">
       <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Despre noi</h1>
-      <p class="mt-2 max-w-[60ch] text-base text-pretty text-muted">
-        Birotica si papetarie pentru companii, scoli si biroul de acasa — livrate din Bucuresti in
-        toata tara.
+      <p class="mt-2 max-w-[65ch] text-base text-pretty text-muted">
+        Magazin online de birotica si papetarie din Bucuresti, ce ofera peste 10.000 de produse de
+        calitate la preturi competitive, livrare in toata tara si ridicare personala.
       </p>
     </header>
 
