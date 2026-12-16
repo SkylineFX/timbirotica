@@ -4,7 +4,7 @@ import { sendContactMessage } from '../utils/email'
 export default defineEventHandler(async (event) => {
   const { turnstileToken, ...payload } = await readBodyWithSchema(event, contactPayloadSchema)
 
-  // Cloudflare Turnstile verification — rejects bots before sending an email.
+  // Cloudflare Turnstile verification: rejects bots before sending an email.
   const turnstile = await verifyTurnstileToken(turnstileToken, event)
   if (!turnstile.success) {
     throw createError({

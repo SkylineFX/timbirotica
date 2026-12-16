@@ -6,7 +6,7 @@ export function usePendingOrders() {
       const res = await $fetch<{ count: number }>('/api/admin/orders/pending-count')
       count.value = res.count
     } catch {
-      // swallow — non-critical
+      // Swallow non-critical failure.
     }
   }
 

@@ -89,7 +89,7 @@ export const CUSTOMER_EMAIL_STATUSES: readonly OrderStatus[] = [
 export const FREE_SHIPPING_THRESHOLD = 200
 export const COURIER_SHIPPING_COST = 30
 
-/** Courier cost for a subtotal — free at or above the threshold. */
+/** Courier cost for a subtotal, free at or above the threshold. */
 export const getCourierShippingCost = (subtotal: number): number =>
   subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : COURIER_SHIPPING_COST
 

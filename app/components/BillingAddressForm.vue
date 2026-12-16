@@ -26,7 +26,7 @@ const form = ref<Partial<BillingAddress>>({
   isDefaultBilling: true
 })
 
-// Account holder's saved phone — used to prefill the contact phone on a new
+// Account holder's saved phone, used to prefill the contact phone on a new
 // billing record. Existing records may also lack a phone (legacy rows pre-dating
 // the column), in which case we prefill from the account here as well.
 const { data: userProfile } = await useFetch('/api/user')
@@ -39,7 +39,7 @@ watch(
         ...newAddr,
         hasRo: newAddr.hasRo ?? true,
         // Optional fields are stored as NULL when left blank. The form and schema
-        // represent "empty" as '', and the schema rejects null — so normalize on load.
+        // represent "empty" as '', and the schema rejects null, so normalize on load.
         onrc: newAddr.onrc ?? '',
         bankName: newAddr.bankName ?? '',
         iban: newAddr.iban ?? '',

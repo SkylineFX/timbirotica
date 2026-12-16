@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     registerPayloadSchema
   )
 
-  // Cloudflare Turnstile verification — rejects bots/abuse before any DB work.
+  // Cloudflare Turnstile verification: rejects bots/abuse before any DB work.
   const turnstile = await verifyTurnstileToken(turnstileToken, event)
   if (!turnstile.success) {
     throw createError({
@@ -54,7 +54,7 @@ export default defineEventHandler(async (event) => {
         message: 'Exista deja un cont cu aceasta adresa de email.'
       })
     }
-    // Unexpected failure (DB down, etc.) — don't mislabel it as a duplicate; preserve the cause for Sentry
+    // Unexpected failure (DB down, etc.): don't mislabel it as a duplicate; preserve the cause for Sentry.
     console.error('Failed to create user', err)
     throw createError({
       statusCode: 500,

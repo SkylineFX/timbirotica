@@ -61,7 +61,7 @@ onMounted(async () => {
           return
         }
       } catch {
-        // not logged in or other error — fall through to invalid
+        // Not logged in or other error; fall through to invalid.
       }
       status.value = 'invalid'
     } else {
