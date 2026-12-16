@@ -36,7 +36,7 @@ const moreSubcategories = (n: number) =>
       <li
         v-for="category in categories"
         :key="category.id"
-        class="flex min-h-40 overflow-hidden rounded-sm border border-default bg-white transition-colors hover:border-inverted"
+        class="flex min-h-40 overflow-hidden rounded-sm border border-default bg-white transition-colors hover:border-accented"
       >
         <NuxtLink
           :to="category.to"
