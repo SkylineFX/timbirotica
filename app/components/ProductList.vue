@@ -344,12 +344,7 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
 
 <template>
   <UContainer class="pt-4 pb-16 lg:pt-6">
-    <UBreadcrumb
-      v-if="shownBreadcrumbs.length"
-      :items="shownBreadcrumbs"
-      :ui="{ link: 'text-sm', separatorIcon: 'size-4' }"
-      class="mb-3 [&_li]:shrink-0 [&_li:last-child]:min-w-0 [&_li:last-child]:shrink [&_ol]:flex-nowrap [&_ol]:overflow-hidden"
-    />
+    <UBreadcrumb v-if="shownBreadcrumbs.length" :items="shownBreadcrumbs" class="mb-3" />
 
     <!-- The title comes first in the page, then the filters, then the products;
          on a computer the filters sit in a column on the left. -->

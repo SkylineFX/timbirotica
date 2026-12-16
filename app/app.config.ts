@@ -43,6 +43,14 @@ export default defineAppConfig({
         close: 'absolute top-2.5 end-2.5 size-11 justify-center'
       }
     },
+    breadcrumb: {
+      slots: {
+        list: 'flex-nowrap overflow-hidden',
+        item: 'shrink-0 last:min-w-0 last:shrink',
+        separator: 'shrink-0',
+        separatorIcon: 'size-4'
+      }
+    },
     toast: {
       slots: {
         root: 'rounded-sm border border-default bg-white px-4 py-3 shadow-md ring-0',
