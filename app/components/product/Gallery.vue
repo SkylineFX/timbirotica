@@ -176,7 +176,8 @@ const arrowButton = {
       :ui="{
         content: 'bg-white',
         header: 'min-h-14 border-b border-default px-4 py-2 sm:px-6',
-        title: 'truncate pr-12 text-sm font-medium text-highlighted sm:text-base',
+        wrapper: 'min-w-0 flex-1 pr-12',
+        title: 'truncate text-sm font-medium text-highlighted sm:text-base',
         description: 'sr-only',
         body: 'flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden p-4 sm:p-8'
       }"
