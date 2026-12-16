@@ -24,7 +24,7 @@ const hrefFor = (name: 'index' | 'c' | 'contact') => router.resolve({ name }).hr
 </script>
 
 <template>
-  <UApp :toaster="{ duration: 2500 }" :locale="uiLocale">
+  <UApp :toaster="{ duration: 2500, expand: false, progress: false }" :locale="uiLocale">
     <NuxtLayout name="default">
       <UContainer class="flex max-w-xl flex-1 flex-col justify-center py-12 lg:py-20">
         <h1 class="text-3xl font-bold text-balance text-highlighted lg:text-4xl">

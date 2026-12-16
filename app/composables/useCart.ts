@@ -224,13 +224,21 @@ export const useCart = () => {
         // Longer than the usual 2.5 s, so there is time to press "Vezi cosul".
         toast.add({
           title: 'Produs adaugat in cos',
-          color: 'success',
+          color: 'neutral',
+          orientation: 'horizontal',
           duration: ADDED_TOAST_MS,
+          ui: {
+            actions: 'gap-3',
+            close:
+              'relative p-1 text-muted hover:text-highlighted before:pointer-events-none before:absolute before:top-1/2 before:-left-0.5 before:h-4 before:w-px before:-translate-y-1/2 before:bg-(--ui-border)'
+          },
           actions: [
             {
               label: 'Vezi cosul',
-              color: 'neutral',
-              variant: 'outline',
+              color: 'primary',
+              variant: 'link',
+              size: 'sm',
+              class: 'px-0 font-semibold hover:underline',
               onClick: () => {
                 isFavoritesOpen.value = false
                 isCartOpen.value = true

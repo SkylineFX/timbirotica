@@ -216,7 +216,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Line:** a 72 px white photo box, the name (ink, two lines at most and always two lines' room, so every line has the same height), "Cod:" in Source Code Pro; the delete button alone at the top right (grey 44 px icon), away from the quantity. Cart: a 36 px neutral stepper (stops at 1) and the line total in bold ink on the right, with "1,21 lei / buc." under it when the quantity is over 1; an out-of-stock line says "Indisponibil: sterge-l ca sa poti comanda" in red. Favorites: the stock dot, the price in bold ink and the 44 px orange cart button of the product card, grey when unavailable.
 - **Cart footer:** "Adauga produse de X lei pentru livrare gratuita." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
 - **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
-- **Toast after an add:** "Produs adaugat in cos" with an outlined "Vezi cosul", 5 s instead of 2.5.
+- **Toast after an add:** single horizontal row ("Produs adaugat in cos" on the left, orange "Vezi cosul" link separated by a vertical hairline from a quiet close button on the right), 5 s instead of 2.5. Global toaster (`app.vue`, `error.vue`) stacks toasts Sonner-style (`expand: false`) with no progress bar (`progress: false`).
 
 ### Home page
 

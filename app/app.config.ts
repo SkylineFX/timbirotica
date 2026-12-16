@@ -42,6 +42,13 @@ export default defineAppConfig({
       slots: {
         close: 'absolute top-2.5 end-2.5 size-11 justify-center'
       }
+    },
+    toast: {
+      slots: {
+        root: 'rounded-sm border border-default bg-white px-4 py-3 shadow-md ring-0',
+        title: 'text-sm font-medium text-highlighted',
+        close: 'p-1 text-muted hover:text-highlighted'
+      }
     }
   }
 })
