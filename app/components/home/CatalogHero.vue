@@ -62,10 +62,10 @@ const arrowButton = {
 </script>
 
 <template>
-  <UContainer class="mt-4 max-w-7xl lg:mt-0">
+  <UContainer class="max-w-7xl max-lg:px-0">
     <div
       ref="rootEl"
-      class="relative flex flex-col overflow-hidden rounded-sm border border-default bg-white lg:flex-row lg:rounded-none lg:rounded-b-sm lg:border-t-0"
+      class="relative flex flex-col overflow-hidden border-b border-default bg-white lg:flex-row lg:rounded-b-sm lg:border-x"
       @mouseleave="clearPick"
       @keydown.escape="clearPick"
       @focusout="onFocusOut"
