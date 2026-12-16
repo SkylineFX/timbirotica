@@ -94,6 +94,7 @@ const thumbStyle = computed(() => {
       v-slot="{ item }"
       :items="products"
       align="start"
+      skip-snaps
       wheel-gestures
       :ui="{
         viewport: '-m-1 p-1 overscroll-x-contain',
