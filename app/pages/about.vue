@@ -12,8 +12,8 @@ useSeoMeta({
     <header class="mb-8 border-b border-default pb-6">
       <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Despre noi</h1>
       <p class="mt-2 max-w-[65ch] text-base text-pretty text-muted">
-        Magazin online de birotica si papetarie din Bucuresti, ce ofera peste 10.000 de produse de
-        calitate la preturi competitive, livrare in toata tara si ridicare personala.
+        Magazin online de birotica si papetarie din Bucuresti, cu peste 10.000 de produse, livrare
+        in toata tara si ridicare personala.
       </p>
     </header>
 
