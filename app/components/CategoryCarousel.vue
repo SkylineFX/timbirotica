@@ -49,7 +49,7 @@ const items = computed(() => response.value?.products?.slice(0, 10) || [])
     <template #action>
       <UButton
         v-if="displayLink"
-        class="self-center py-0 text-xs max-sm:min-h-11 sm:px-1"
+        class="self-center py-0 text-xs max-sm:-my-2 max-sm:min-h-11 max-sm:px-0 sm:px-1"
         :to="displayLink"
         :aria-label="`Vezi tot: ${displayTitle}`"
         color="primary"

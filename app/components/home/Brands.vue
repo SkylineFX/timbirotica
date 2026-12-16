@@ -14,7 +14,7 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
         Producatori
       </h2>
       <UButton
-        class="self-center py-0 text-xs max-sm:min-h-11 sm:px-1"
+        class="self-center py-0 text-xs max-sm:-my-2 max-sm:min-h-11 max-sm:px-0 sm:px-1"
         :to="{ name: 'brands' }"
         :aria-label="`Toti cei ${brands?.length ?? 0} producatori`"
         variant="link"
