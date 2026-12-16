@@ -54,7 +54,7 @@ const step = (delta: number) => {
         </div>
 
         <div
-          class="grid grid-cols-3 gap-3 px-6 pt-3 pb-6 sm:gap-4 sm:px-10 sm:pt-4 sm:pb-8 lg:h-[22rem] lg:grid-cols-[2fr_1fr] lg:grid-rows-2 lg:gap-4 lg:py-8 lg:pr-10 lg:pl-2"
+          class="grid grid-cols-3 gap-3 px-6 pt-3 pb-6 sm:gap-4 sm:px-10 sm:pt-4 sm:pb-8 lg:h-[22rem] lg:grid-cols-[3fr_2fr] lg:grid-rows-2 lg:gap-3 lg:py-5 lg:pr-10 lg:pl-2"
         >
           <NuxtLink
             v-for="(photo, photoIndex) in item.photos"
@@ -62,7 +62,7 @@ const step = (delta: number) => {
             :to="photo.to"
             :aria-label="photo.alt"
             class="group flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden rounded-sm p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-3 lg:aspect-auto lg:h-full"
-            :class="photoIndex === 0 ? 'lg:row-span-2 lg:p-4' : 'lg:p-3'"
+            :class="photoIndex === 0 ? 'lg:row-span-2 lg:p-7' : 'lg:p-1.5'"
           >
             <img
               :src="photo.src"
