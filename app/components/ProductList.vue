@@ -243,6 +243,14 @@ const categoryPills = computed(() => {
   const items = links.items.filter((item) => item.count !== 0 && !item.current)
   return links.all.current ? items : [links.all, ...items]
 })
+const pillRow = useTemplateRef<HTMLElement>('pillRow')
+watch(
+  () => [route.path, route.query.sub],
+  () =>
+    nextTick(() => {
+      if (pillRow.value) pillRow.value.scrollLeft = 0
+    })
+)
 // Publish the phone filter bar's height so scroll-padding-top keeps focused
 // cards clear of both the sticky header and the filter bar on phones.
 const phoneBar = useTemplateRef<HTMLElement>('phoneBar')
@@ -356,6 +364,7 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
         <!-- Categories on a phone: a row of pills -->
         <nav
           v-if="categoryPills.length"
+          ref="pillRow"
           class="-mx-4 mt-4 scroll-row flex gap-2 pl-4 sm:-mx-6 sm:pl-6 lg:hidden"
           aria-label="Categorii"
         >
