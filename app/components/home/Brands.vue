@@ -8,13 +8,13 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
 <template>
   <section class="flex flex-col gap-4" aria-labelledby="home-brands-title">
     <div
-      class="flex items-center justify-between gap-3 border-b border-default pb-1 sm:justify-start"
+      class="flex items-center justify-between gap-3 border-b border-default pb-1 sm:justify-start sm:gap-1"
     >
       <h2 id="home-brands-title" class="text-xl font-bold text-highlighted lg:text-2xl">
         Producatori
       </h2>
       <UButton
-        class="self-center py-0 text-xs max-sm:min-h-11 sm:ms-2"
+        class="self-center py-0 text-xs max-sm:min-h-11 sm:px-1"
         :to="{ name: 'brands' }"
         :aria-label="`Toti cei ${brands?.length ?? 0} producatori`"
         variant="link"

@@ -14,7 +14,7 @@ defineProps<{ title: string; products: ListedProduct[] }>()
   <div class="flex flex-col gap-4">
     <div
       v-if="title"
-      class="flex items-center justify-between gap-3 border-b border-default pb-1 sm:justify-start"
+      class="flex items-center justify-between gap-3 border-b border-default pb-1 sm:justify-start sm:gap-1"
     >
       <!-- h2: on the product page it follows "Descriere", on the home page the h1 -->
       <h2 class="text-xl font-bold text-highlighted lg:text-2xl">{{ title }}</h2>
