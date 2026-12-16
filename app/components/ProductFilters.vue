@@ -178,6 +178,13 @@ const selectedBrands = computed(() =>
 )
 const brandQuery = ref('')
 const allBrands = ref(false)
+watch(
+  () => [route.path, route.query.sub],
+  () => {
+    brandQuery.value = ''
+    allBrands.value = false
+  }
+)
 const brandCount = computed(() => props.facets.brands?.length ?? 0)
 const showBrand = computed(() => !props.hideBrand && brandCount.value > 0)
 const brands = computed(() => {

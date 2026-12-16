@@ -135,12 +135,19 @@ const withQuery = (changes: LocationQueryRaw): LocationQueryRaw => {
   return next
 }
 
+const CLEAR_FILTERS: LocationQueryRaw = {
+  available: undefined,
+  b: undefined,
+  minPrice: undefined,
+  maxPrice: undefined
+}
+
 // The Categorii list. On a category page its lines are the subcategory pages,
-// and the filters, sort and page size go along; elsewhere a line filters this
-// page by category.
+// resetting active filters while keeping sort and page size; elsewhere a line
+// filters this page by category and clears the other filters.
 const carriedQuery = computed(() => {
   const kept: LocationQueryRaw = {}
-  for (const key of ['available', 'b', 'minPrice', 'maxPrice', 'sort', 'limit']) {
+  for (const key of ['sort', 'limit']) {
     if (route.query[key] != null) kept[key] = route.query[key]
   }
   return kept
@@ -179,7 +186,7 @@ const categoryLinks = computed<CategoryLinks | null>(() => {
       all: {
         key: 'all',
         label: `Tot din ${props.category.label}`,
-        to: { query: withQuery({ sub: undefined }) },
+        to: { query: withQuery({ ...CLEAR_FILTERS, sub: undefined }) },
         count: null,
         current: !subSlugs.value.length
       },
@@ -198,7 +205,7 @@ const categoryLinks = computed<CategoryLinks | null>(() => {
     all: {
       key: 'all',
       label: isSearch.value ? 'Toate rezultatele' : 'Toate produsele',
-      to: { query: withQuery({ sub: undefined }) },
+      to: { query: withQuery({ ...CLEAR_FILTERS, sub: undefined }) },
       count: null,
       current: !subSlugs.value.length
     },
@@ -206,7 +213,7 @@ const categoryLinks = computed<CategoryLinks | null>(() => {
     items: facetItems.map<CategoryLink>((sub) => ({
       key: sub.slug,
       label: sub.name,
-      to: { query: withQuery({ sub: sub.slug }) },
+      to: { query: withQuery({ ...CLEAR_FILTERS, sub: sub.slug }) },
       count: sub.count,
       current: subSlugs.value.includes(sub.slug)
     }))
@@ -223,7 +230,7 @@ const shownBreadcrumbs = computed<BreadcrumbItem[]>(() => {
   const last = items.at(-1)!
   return [
     ...items.slice(0, -1),
-    { ...last, to: { query: withQuery({ sub: undefined }) } },
+    { ...last, to: { query: withQuery({ ...CLEAR_FILTERS, sub: undefined }) } },
     ...picked
   ]
 })
@@ -291,22 +298,11 @@ const chips = computed(() => {
   }
   return list
 })
-const clearFilters = () =>
-  navigateTo({
-    query: withQuery({
-      available: undefined,
-      b: undefined,
-      minPrice: undefined,
-      maxPrice: undefined
-    })
-  })
+const clearFilters = () => navigateTo({ query: withQuery(CLEAR_FILTERS) })
 const clearEmptyFilters = () =>
   navigateTo({
     query: withQuery({
-      available: undefined,
-      b: undefined,
-      minPrice: undefined,
-      maxPrice: undefined,
+      ...CLEAR_FILTERS,
       ...(chips.value.length === 0 && subSlugs.value.length > 0 ? { sub: undefined } : {})
     })
   })
