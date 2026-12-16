@@ -92,9 +92,9 @@ A calm, practical office-supply shop for companies and individuals alike. A warm
 
 ### Primary
 
-- **Action Orange** (`action-orange`, `brand-600`): the main button ("Adauga in cos", "Plaseaza comanda", "Continua"), links and other orange text. 5.0:1 with white text, 4.8:1 as text on the page. Nuxt UI's `primary` is this shade (`--ui-primary`).
+- **Action Orange** (`action-orange`, `brand-600`): the main button ("Adauga in cos", "Plaseaza comanda", "Continua"), links, header count bubbles and other orange text. 5.0:1 with white text, 4.8:1 as text on the page. Nuxt UI's `primary` is this shade (`--ui-primary`).
 - **Action Orange Hover** (`brand-700`): the main button on hover and press.
-- **Brand Orange** (`brand-orange`, `brand-500`): the logo's colour. The logo, the cart count and the active marker (an underline or a dot). Never text or a fill under white text (3.2:1 with white).
+- **Brand Orange** (`brand-orange`, `brand-500`): the logo's colour. The logo and active markers (an underline or a dot). Never text or a fill under white text (3.2:1 with white).
 
 The whole scale is `brand-50` to `brand-950` in `main.css`.
 
@@ -188,7 +188,7 @@ White, thin ring, 4 px radius, label above, red asterisk on required fields, err
 `app/components/Header.vue`. On a computer, three bands:
 
 - **Promise strip** (dark band, scrolls away): free shipping from 200 lei and personal pickup in Sector 6, each with its icon; the phone with "Luni - Vineri, 9-18" and Contact on the right.
-- **Header row** (white, 72 px, sticky with the bar): the logo, the search box (44 px), then Cont, Favorite (signed in only) and Cos as an icon with its name under it. Counts sit in a logo-orange bubble with ink text; the cart counts its lines, not the quantity.
+- **Header row** (white, 72 px, sticky with the bar): the logo, the search box (44 px), then Cont, Favorite (signed in only) and Cos as an icon with its name under it. Counts sit in an action-orange bubble with white text; the cart counts its lines, not the quantity.
 - **Category bar** (white, 44 px): "Toate categoriile" (raised; ink with white text while open; disabled on the home page where the categories column is already expanded below it), then the biggest categories (three under 1280 px, five from there, listed in `BAR_CATEGORY_SLUGS`), a divider, Producatori and Recomandate. The current page's top category is underlined in the logo orange.
 
 "Toate categoriile" opens a panel under the header on a click: every category on the left (pointing at one or focusing it picks it; the picked one is white with a logo-orange edge), its subcategories in three columns on the right, and "Toate produsele" in orange. Escape, the backdrop or a page change closes it.

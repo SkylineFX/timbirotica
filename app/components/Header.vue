@@ -626,7 +626,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
 </template>
 
 <style scoped>
-/* The count on the favorites and cart buttons: ink on the logo orange (6.5:1). */
+/* The count on the favorites and cart buttons: white on action orange (5.0:1). */
 .header-count {
   position: absolute;
   top: 0;
@@ -637,11 +637,11 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--color-brand-500);
+  background: var(--color-brand-600);
   padding: 0 0.25rem;
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
-  color: var(--color-paper-950);
+  color: #fff;
 }
 </style>

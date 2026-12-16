@@ -31,9 +31,9 @@
   --text-4xl: 2.125rem;
   --text-4xl--line-height: 1.15;
 
-  /* The logo's orange is 500 (#f06225): the logo, the cart count and the
-     active marker, never text (3.2:1 on white). 600 is the shop's orange for
-     buttons and links (5.0:1 with white), 700 its hover. */
+  /* The logo's orange is 500 (#f06225): the logo and active markers, never
+     text or a fill under white text (3.2:1 on white). 600 is the shop's orange
+     for buttons, links and count bubbles (5.0:1 with white), 700 its hover. */
   --color-brand-50: #fff3ed;
   --color-brand-100: #ffe5d8;
   --color-brand-200: #ffcbb0;
