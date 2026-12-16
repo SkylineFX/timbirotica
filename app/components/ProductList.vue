@@ -228,26 +228,17 @@ const shownBreadcrumbs = computed<BreadcrumbItem[]>(() => {
   ]
 })
 
-// The same lines as pills above the grid on a phone, without the empty ones.
+// The same lines as pills above the grid on a phone, without the empty ones or
+// the current category (already shown in the breadcrumb and page heading).
 const categoryPills = computed(() => {
   const links = categoryLinks.value
   if (!links) return []
-  const items = links.items.filter((item) => item.count !== 0 || item.current)
+  const items = links.items.filter((item) => item.count !== 0 && !item.current)
   return links.all.current ? items : [links.all, ...items]
 })
-// The current pill is scrolled into the middle of its row, so a subcategory far
-// down the list is in view when its page opens. Only the row scrolls, not the page.
-const pillRow = useTemplateRef<HTMLElement>('pillRow')
-const showCurrentPill = () => {
-  const row = pillRow.value
-  const pill = row?.querySelector<HTMLElement>('[aria-current="page"]')
-  if (!row || !pill) return
-  row.scrollLeft = pill.offsetLeft - (row.clientWidth - pill.offsetWidth) / 2
-}
 // Publish the phone filter bar's height so scroll-padding-top keeps focused
 // cards clear of both the sticky header and the filter bar on phones.
 const phoneBar = useTemplateRef<HTMLElement>('phoneBar')
-onMounted(showCurrentPill)
 watch(phoneBar, (el, _, onCleanup) => {
   if (!el) {
     document.documentElement.style.setProperty('--sticky-bar-h', '0px')
@@ -266,10 +257,6 @@ watch(phoneBar, (el, _, onCleanup) => {
 onUnmounted(() => {
   document.documentElement.style.setProperty('--sticky-bar-h', '0px')
 })
-watch(
-  () => categoryPills.value.find((pill) => pill.current)?.key,
-  () => nextTick(showCurrentPill)
-)
 
 // Active filters, each removable. The category is where the shopper is, not a
 // filter: it shows in the breadcrumb and the Categorii list instead.
@@ -373,7 +360,6 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
         <!-- Categories on a phone: a row of pills -->
         <nav
           v-if="categoryPills.length"
-          ref="pillRow"
           class="-mx-4 mt-4 scroll-row flex gap-2 pl-4 sm:-mx-6 sm:pl-6 lg:hidden"
           aria-label="Categorii"
         >
@@ -382,13 +368,7 @@ const firstCategories = computed(() => (categoryTree.value ?? []).slice(0, 6))
             :key="pill.key"
             :to="pill.to"
             raw
-            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border bg-default px-3.5 text-sm text-highlighted"
-            :class="
-              pill.current
-                ? 'border-brand-500 font-semibold outline -outline-offset-2 outline-brand-500'
-                : 'border-default'
-            "
-            :aria-current="pill.current ? 'page' : undefined"
+            class="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-default bg-default px-3.5 text-sm text-highlighted"
           >
             {{ pill.label }}
             <span v-if="pill.count !== null" class="text-xs text-muted tabular-nums">
