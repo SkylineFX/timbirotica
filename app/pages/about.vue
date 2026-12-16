@@ -52,9 +52,6 @@ useSeoMeta({
               <dd class="mt-0.5 font-mono font-semibold text-highlighted">4791</dd>
             </div>
           </dl>
-          <p class="text-xs text-muted">
-            CAEN 4791 — Comert cu amanuntul prin intermediul caselor de comenzi sau prin Internet.
-          </p>
         </div>
       </section>
 
