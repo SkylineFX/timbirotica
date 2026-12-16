@@ -26,7 +26,7 @@ const companyFacts = [
   { label: 'Nr. Reg. Com.', value: 'J2005017160400', mono: true },
   { label: 'Cod CAEN', value: '4791', mono: true },
   {
-    label: 'Sediu si ridicare',
+    label: 'Adresa sediu social',
     value: 'Strada Drumul Taberei Nr. 92, Bloc C7, Sc. F, Et. 4, Ap. 216, Sector 6, Bucuresti',
     mono: false
   }
@@ -146,13 +146,13 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
           <h2 id="contact-support-title" class="text-base font-semibold text-highlighted">
             Suport clienti
           </h2>
-          <dl class="mt-3 space-y-3 text-sm">
+          <dl class="mt-3 space-y-2.5 text-sm">
             <div>
               <dt class="text-xs text-muted">Telefon</dt>
               <dd class="mt-0.5">
                 <a
-                  href="tel:0751022882"
-                  class="inline-flex min-h-11 items-center font-semibold text-highlighted transition-colors hover:text-primary sm:min-h-0"
+                  href="tel:+40751022882"
+                  class="inline-flex items-center py-0.5 font-semibold text-highlighted transition-colors hover:text-primary"
                 >
                   0751 022 882
                 </a>
@@ -164,7 +164,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
               <dd class="mt-0.5">
                 <a
                   href="mailto:eurotimalex@yahoo.com"
-                  class="inline-flex min-h-11 items-center font-semibold text-highlighted transition-colors hover:text-primary sm:min-h-0"
+                  class="inline-flex items-center py-0.5 font-semibold text-highlighted transition-colors hover:text-primary"
                 >
                   eurotimalex@yahoo.com
                 </a>
