@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { DropdownMenuItem } from '@nuxt/ui'
 import { FREE_SHIPPING_THRESHOLD } from '~~/shared/constants/order'
 import type { CategoryNode } from '~~/shared/utils/categoryTree'
 import { isSearchLongEnough } from '~~/shared/utils/search'
@@ -19,14 +18,47 @@ const searchQuery = ref('')
 // time (level).
 const isMegaOpen = ref(false)
 const isNavOpen = ref(false)
+const isAccountOpen = ref(false)
 const level = ref<CategoryNode>()
 const megaToggle = useTemplateRef('megaToggle')
+const accountToggle = useTemplateRef('accountToggle')
+const accountMenuRef = useTemplateRef('accountMenuRef')
 
 function closeAll() {
   isMegaOpen.value = false
   isNavOpen.value = false
+  isAccountOpen.value = false
   level.value = undefined
 }
+
+function closeAccount(returnFocus = false) {
+  if (!isAccountOpen.value) return
+  isAccountOpen.value = false
+  if (returnFocus) accountToggle.value?.$el.focus()
+}
+
+function toggleAccount() {
+  isMegaOpen.value = false
+  isAccountOpen.value = !isAccountOpen.value
+}
+
+function onAccountFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (next instanceof Node && !accountMenuRef.value?.contains(next)) isAccountOpen.value = false
+}
+
+function onAccountOutsidePointerDown(event: PointerEvent) {
+  const target = event.target
+  if (target instanceof Node && !accountMenuRef.value?.contains(target)) {
+    isAccountOpen.value = false
+  }
+}
+
+watch(isAccountOpen, (open) => {
+  if (!import.meta.client) return
+  if (open) document.addEventListener('pointerdown', onAccountOutsidePointerDown)
+  else document.removeEventListener('pointerdown', onAccountOutsidePointerDown)
+})
 
 // The panel closes when the focus moves on to something outside the header,
 // such as with Tab past its last link. A click on the page moves the focus to
@@ -34,7 +66,10 @@ function closeAll() {
 const headerEl = useTemplateRef('headerEl')
 function onHeaderFocusOut(event: FocusEvent) {
   const next = event.relatedTarget
-  if (next instanceof Node && !headerEl.value?.contains(next)) isMegaOpen.value = false
+  if (next instanceof Node && !headerEl.value?.contains(next)) {
+    isMegaOpen.value = false
+    isAccountOpen.value = false
+  }
 }
 
 // Publish the sticky header's real height so the phone filter bar and
@@ -56,12 +91,21 @@ onMounted(() => {
 onUnmounted(() => {
   headerObserver?.disconnect()
   headerObserver = null
+  document.removeEventListener('pointerdown', onAccountOutsidePointerDown)
 })
 
 function closeMega() {
   if (!isMegaOpen.value) return
   isMegaOpen.value = false
   megaToggle.value?.$el.focus()
+}
+
+function onHeaderEscape() {
+  if (isAccountOpen.value) {
+    closeAccount(true)
+    return
+  }
+  closeMega()
 }
 
 const performSearch = async () => {
@@ -138,6 +182,7 @@ const picked = computed(
 )
 function toggleMega() {
   if (isHome.value) return
+  isAccountOpen.value = false
   if (!isMegaOpen.value) pickedId.value = currentTopId.value ?? categories.value[0]?.id
   isMegaOpen.value = !isMegaOpen.value
 }
@@ -156,6 +201,7 @@ function movePick(step: number) {
 }
 
 function openNav() {
+  isAccountOpen.value = false
   level.value = undefined
   isNavOpen.value = true
 }
@@ -167,70 +213,19 @@ function backLevel() {
 }
 
 async function logout() {
+  isAccountOpen.value = false
   // Save cart edits still waiting while the session is valid.
   await saveCartEdits()
   await clear()
   await navigateTo({ name: 'user-login' })
 }
 
-const loggedOutItems: DropdownMenuItem[][] = [
-  [
-    {
-      label: 'Autentificare',
-      icon: 'i-lucide-log-in',
-      to: { name: 'user-login' }
-    },
-    {
-      label: 'Inregistrare',
-      icon: 'i-lucide-user-plus',
-      to: { name: 'user-register' }
-    }
-  ]
-]
-
-const loggedInItems = computed<DropdownMenuItem[][]>(() => [
-  [
-    {
-      label: 'Salut ' + (user.value?.firstName || 'Client'),
-      disabled: true,
-      class: 'font-semibold text-highlighted'
-    }
-  ],
-  [
-    {
-      label: 'Detalii cont',
-      icon: 'i-lucide-user',
-      to: { name: 'user' }
-    },
-    {
-      label: 'Adrese',
-      icon: 'i-lucide-map-pin',
-      to: { name: 'user-addresses' }
-    },
-    {
-      label: 'Companii',
-      icon: 'i-lucide-building-2',
-      to: { name: 'user-companies' }
-    },
-    {
-      label: 'Comenzile mele',
-      icon: 'i-lucide-package',
-      to: { name: 'user-orders' }
-    }
-  ],
-  [
-    {
-      label: 'Deconectare',
-      color: 'error',
-      icon: 'i-lucide-log-out',
-      onSelect: logout
-    }
-  ]
-])
-
-const dropdownItems = computed<DropdownMenuItem[][]>(() =>
-  loggedIn.value ? loggedInItems.value : loggedOutItems
-)
+const accountLinks = [
+  { label: 'Detalii cont', icon: 'i-lucide-user', to: { name: 'user' } },
+  { label: 'Adrese', icon: 'i-lucide-map-pin', to: { name: 'user-addresses' } },
+  { label: 'Companii', icon: 'i-lucide-building-2', to: { name: 'user-companies' } },
+  { label: 'Comenzile mele', icon: 'i-lucide-package', to: { name: 'user-orders' } }
+] as const
 
 const promises = [
   { icon: 'i-lucide-truck', text: `Livrare gratuita de la ${FREE_SHIPPING_THRESHOLD} lei` },
@@ -274,7 +269,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   <header
     ref="headerEl"
     class="sticky top-0 z-50 border-b border-default bg-white"
-    @keydown.escape="closeMega"
+    @keydown.escape="onHeaderEscape"
     @focusout="onHeaderFocusOut"
   >
     <!-- Menu (phone), logo, search, account, favorites, cart. On a phone the
@@ -300,19 +295,95 @@ const iconButtonUi = { leadingIcon: 'size-6' }
         <SearchInput v-model="searchQuery" @search="performSearch" />
       </div>
 
-      <div class="flex items-center lg:ml-auto">
-        <UDropdownMenu :items="dropdownItems" :ui="{ content: 'w-48' }">
+      <div class="flex items-center lg:relative lg:ml-auto lg:h-full">
+        <div ref="accountMenuRef" class="flex items-center lg:h-full" @focusout="onAccountFocusOut">
           <UButton
+            ref="accountToggle"
             color="neutral"
             variant="ghost"
             icon="i-lucide-user"
             aria-label="Contul meu"
-            :class="iconButton"
+            aria-haspopup="true"
+            aria-controls="header-account-menu"
+            :aria-expanded="isAccountOpen"
+            :class="[iconButton, isAccountOpen ? 'bg-elevated text-primary' : '']"
             :ui="iconButtonUi"
+            @click="toggleAccount"
           >
             <span class="hidden lg:block">Cont</span>
           </UButton>
-        </UDropdownMenu>
+
+          <Transition
+            enter-active-class="transition duration-100 ease-out"
+            enter-from-class="-translate-y-1 opacity-0"
+            enter-to-class="translate-y-0 opacity-100"
+            leave-active-class="transition duration-75 ease-in"
+            leave-from-class="translate-y-0 opacity-100"
+            leave-to-class="-translate-y-1 opacity-0"
+          >
+            <div
+              v-if="isAccountOpen"
+              id="header-account-menu"
+              class="absolute inset-x-0 top-full z-70 mt-px overflow-hidden border-b border-default bg-white shadow-md lg:inset-x-auto lg:right-0 lg:w-64 lg:rounded-b-sm lg:border lg:border-t-0 lg:shadow-sm"
+            >
+              <template v-if="loggedIn">
+                <div class="border-b border-default bg-page px-4 py-3">
+                  <p class="truncate text-sm font-semibold text-highlighted">
+                    Salut {{ user?.firstName || 'Client' }}
+                  </p>
+                </div>
+                <ul class="py-1.5">
+                  <li v-for="link in accountLinks" :key="link.label">
+                    <NuxtLink
+                      :to="link.to"
+                      class="group flex items-center gap-3 px-4 py-2.5 text-sm text-highlighted transition-colors hover:bg-elevated hover:text-primary"
+                      @click="closeAccount()"
+                    >
+                      <UIcon
+                        :name="link.icon"
+                        class="size-4 shrink-0 text-muted transition-colors group-hover:text-primary"
+                        aria-hidden="true"
+                      />
+                      <span>{{ link.label }}</span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+                <div class="border-t border-default py-1.5">
+                  <button
+                    type="button"
+                    class="flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-sm text-error transition-colors hover:bg-error/10"
+                    @click="logout"
+                  >
+                    <UIcon name="i-lucide-log-out" class="size-4 shrink-0" aria-hidden="true" />
+                    <span>Deconectare</span>
+                  </button>
+                </div>
+              </template>
+              <div v-else class="flex flex-col gap-2.5 p-4">
+                <UButton
+                  :to="{ name: 'user-login' }"
+                  size="md"
+                  block
+                  class="min-h-10 justify-center"
+                  @click="closeAccount()"
+                >
+                  Autentificare
+                </UButton>
+                <UButton
+                  :to="{ name: 'user-register' }"
+                  color="neutral"
+                  variant="outline"
+                  size="md"
+                  block
+                  class="min-h-10 justify-center"
+                  @click="closeAccount()"
+                >
+                  Inregistrare
+                </UButton>
+              </div>
+            </div>
+          </Transition>
+        </div>
 
         <UButton
           v-if="user"
