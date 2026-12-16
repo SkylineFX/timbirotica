@@ -24,7 +24,7 @@ const moreSubcategories = (n: number) =>
 </script>
 
 <template>
-  <UContainer class="max-w-7xl py-8 lg:py-12">
+  <UContainer class="max-w-7xl pt-4 pb-8 lg:pt-6 lg:pb-12">
     <UBreadcrumb :items="breadcrumbs" class="mb-3" />
 
     <header class="mb-8 border-b border-default pb-6">

@@ -128,8 +128,8 @@ useHead({
 </script>
 
 <template>
-  <UContainer v-if="product" class="py-6 lg:pb-12">
-    <UBreadcrumb :items="breadcrumbs" class="mb-6" />
+  <UContainer v-if="product" class="pt-4 pb-6 lg:pt-6 lg:pb-12">
+    <UBreadcrumb :items="breadcrumbs" class="mb-4 lg:mb-6" />
 
     <!-- One h1 for every screen size: above the photos on phones, beside them
          from lg up (the grid places it). -->
