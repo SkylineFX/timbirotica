@@ -179,6 +179,7 @@ const arrowButton = {
         wrapper: 'min-w-0 flex-1 pr-12',
         title: 'truncate text-sm font-medium text-highlighted sm:text-base',
         description: 'sr-only',
+        close: 'top-1.5 end-2.5',
         body: 'flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden p-4 sm:p-8'
       }"
     >
