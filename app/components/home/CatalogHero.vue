@@ -214,7 +214,7 @@ const arrowButton = {
           id="home-categories"
           ref="categoriesNav"
           aria-label="Toate categoriile"
-          class="hidden w-80 shrink-0 border-r border-default bg-page py-2 lg:block"
+          class="relative z-20 hidden w-80 shrink-0 border-r border-default bg-page py-2 lg:block"
         >
           <ul
             @keydown.down.prevent="movePick(1)"
@@ -252,39 +252,44 @@ const arrowButton = {
 
         <!-- Subcategories panel: placed right after #home-categories in DOM order so
            Tab steps directly from the active category into its subcategories,
-           while overlaying flush on top of the banner carousel. -->
-        <div
-          v-if="picked"
-          id="home-subcategories"
-          ref="panelEl"
-          role="region"
-          aria-labelledby="home-subcategories-title"
-          class="hidden overflow-y-auto bg-white px-8 py-6 lg:absolute lg:inset-y-0 lg:right-0 lg:left-80 lg:z-10 lg:block"
-          @keydown.left.prevent="focusActiveCategory"
-        >
-          <div class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3">
-            <h2 id="home-subcategories-title" class="text-2xl font-semibold text-highlighted">
-              {{ picked.label }}
-            </h2>
-            <NuxtLink
-              :to="picked.to"
-              class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+           while overlaying flush on top of the banner carousel. Animates in from
+           the left on first open; stays instant when switching categories. -->
+        <Transition name="subcat-panel">
+          <div
+            v-if="picked"
+            id="home-subcategories"
+            ref="panelEl"
+            role="region"
+            aria-labelledby="home-subcategories-title"
+            class="hidden overflow-y-auto bg-white px-8 py-6 lg:absolute lg:inset-y-0 lg:right-0 lg:left-80 lg:z-10 lg:block"
+            @keydown.left.prevent="focusActiveCategory"
+          >
+            <div
+              class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3"
             >
-              Toate produsele
-              <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-            </NuxtLink>
-          </div>
-          <ul class="columns-3 gap-8">
-            <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
+              <h2 id="home-subcategories-title" class="text-2xl font-semibold text-highlighted">
+                {{ picked.label }}
+              </h2>
               <NuxtLink
-                :to="sub.to"
-                class="block py-1.5 text-default hover:text-primary hover:underline"
+                :to="picked.to"
+                class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
               >
-                {{ sub.label }}
+                Toate produsele
+                <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
               </NuxtLink>
-            </li>
-          </ul>
-        </div>
+            </div>
+            <ul class="columns-3 gap-8">
+              <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
+                <NuxtLink
+                  :to="sub.to"
+                  class="block py-1.5 text-default hover:text-primary hover:underline"
+                >
+                  {{ sub.label }}
+                </NuxtLink>
+              </li>
+            </ul>
+          </div>
+        </Transition>
 
         <!-- Banner carousel (inert + hidden from assistive tech while subcategories cover it) -->
         <div
@@ -339,3 +344,33 @@ const arrowButton = {
     </UContainer>
   </section>
 </template>
+
+<style scoped>
+/* Emerges from behind #home-categories on first hover/focus; switching between
+   categories while open updates in place with no repeat animation. */
+.subcat-panel-enter-active {
+  transition:
+    transform 180ms var(--ease-out),
+    opacity 160ms var(--ease-out);
+}
+.subcat-panel-leave-active {
+  transition:
+    transform 130ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+.subcat-panel-enter-from {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+.subcat-panel-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subcat-panel-enter-from,
+  .subcat-panel-leave-to {
+    transform: none;
+  }
+}
+</style>

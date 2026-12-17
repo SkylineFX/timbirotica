@@ -98,6 +98,11 @@
 :root {
   --ui-radius: 0.25rem;
 
+  /* Motion curves (shared across CSS transitions; .agents/skills/animate). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
   /* Orange as Nuxt UI's primary is the darker 600, so primary text and white
      text on primary pass 4.5:1. */
   --ui-primary: var(--ui-color-primary-600);

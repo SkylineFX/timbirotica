@@ -23,6 +23,10 @@ const isMegaOpen = ref(false)
 const isNavOpen = ref(false)
 const isAccountOpen = ref(false)
 const level = ref<CategoryNode>()
+// Kept populated while the mobile submenu slides out to the right so its rows
+// don't vanish mid-transition; cleared when the slideover closes.
+const shownLevel = ref<CategoryNode>()
+const submenuPane = useTemplateRef<HTMLElement>('submenuPane')
 const megaToggle = useTemplateRef('megaToggle')
 const accountToggle = useTemplateRef('accountToggle')
 const accountMenuRef = useTemplateRef('accountMenuRef')
@@ -33,6 +37,13 @@ function closeAll() {
   isAccountOpen.value = false
   level.value = undefined
 }
+
+watch(isNavOpen, (open) => {
+  if (!open) {
+    level.value = undefined
+    shownLevel.value = undefined
+  }
+})
 
 function closeAccount(returnFocus = false) {
   if (!isAccountOpen.value) return
@@ -216,10 +227,15 @@ function movePick(step: number) {
 function openNav() {
   isAccountOpen.value = false
   level.value = undefined
+  shownLevel.value = undefined
   isNavOpen.value = true
 }
 function openLevel(node: CategoryNode) {
+  shownLevel.value = node
   level.value = node
+  nextTick(() => {
+    if (submenuPane.value) submenuPane.value.scrollTop = 0
+  })
 }
 function backLevel() {
   level.value = undefined
@@ -444,7 +460,6 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           color="neutral"
           variant="ghost"
           icon="i-lucide-menu"
-          :trailing-icon="isDocked ? undefined : 'i-lucide-chevron-down'"
           class="shrink-0 rounded-none px-4 font-semibold"
           :class="
             isDocked
@@ -453,7 +468,6 @@ const iconButtonUi = { leadingIcon: 'size-6' }
                 ? 'bg-paper-900 text-white hover:bg-paper-900'
                 : 'bg-elevated text-highlighted hover:bg-accented'
           "
-          :ui="{ trailingIcon: isMegaOpen && !isDocked ? 'rotate-180' : '' }"
           :disabled="isDocked"
           :aria-controls="
             isDocked ? 'home-categories' : isMegaOpen ? 'header-categories' : undefined
@@ -461,7 +475,20 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           :aria-expanded="isDocked ? undefined : isMegaOpen"
           @click="toggleMega"
         >
-          Toate categoriile
+          <span>Toate categoriile</span>
+          <span
+            class="chevron-slot"
+            :class="isDocked ? 'chevron-slot-hidden' : ''"
+            aria-hidden="true"
+          >
+            <span class="chevron-slot-inner">
+              <UIcon
+                name="i-lucide-chevron-down"
+                class="chevron-icon size-4 shrink-0"
+                :class="isMegaOpen && !isDocked ? 'rotate-180' : ''"
+              />
+            </span>
+          </span>
         </UButton>
         <!-- Categories panel: every category on the left, the picked one's
              subcategories on the right. Right after its button, so Tab goes
@@ -582,120 +609,151 @@ const iconButtonUi = { leadingIcon: 'size-6' }
     </nav>
 
     <!-- Phone menu: full screen; four shortcuts, then the categories, one
-         level at a time. -->
+         level at a time, sliding horizontally like a native drill-down. -->
     <USlideover
       v-model:open="isNavOpen"
       side="left"
       title="Meniu"
-      :ui="{ content: 'max-w-none', title: 'text-lg', body: 'p-0 sm:p-0' }"
+      :ui="{
+        content: 'max-w-none',
+        wrapper: 'min-w-0 flex-1 pr-12',
+        title: 'text-lg',
+        body: 'p-0 sm:p-0 overflow-hidden'
+      }"
     >
       <template #title>
-        <UButton
-          v-if="level"
-          color="neutral"
-          variant="ghost"
-          icon="i-lucide-arrow-left"
-          class="-ml-2 text-base font-semibold"
-          @click="backLevel"
-        >
-          {{ level.label }}
-        </UButton>
-        <span v-else>Meniu</span>
+        <div class="grid w-full items-center">
+          <span
+            class="nav-title-item col-start-1 row-start-1"
+            :class="level ? 'nav-title-out-left pointer-events-none' : ''"
+            :aria-hidden="level ? 'true' : undefined"
+          >
+            Meniu
+          </span>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-arrow-left"
+            class="nav-title-item col-start-1 row-start-1 -ml-2 w-fit max-w-full justify-start text-base font-semibold"
+            :class="level ? '' : 'nav-title-out-right pointer-events-none'"
+            :tabindex="level ? 0 : -1"
+            :aria-hidden="!level ? 'true' : undefined"
+            @click="backLevel"
+          >
+            <span class="truncate">{{ shownLevel?.label }}</span>
+          </UButton>
+        </div>
       </template>
       <template #body>
-        <template v-if="!level">
-          <div class="grid grid-cols-2 gap-2 p-4">
-            <UButton
-              :to="{ name: 'featured-products' }"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-star"
-              class="h-12"
-              @click="closeAll"
-            >
-              Recomandate
-            </UButton>
-            <UButton
-              :to="{ name: 'brands' }"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-tag"
-              class="h-12"
-              @click="closeAll"
-            >
-              Producatori
-            </UButton>
-            <UButton
-              :to="{ name: 'user-orders' }"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-package"
-              class="h-12"
-              @click="closeAll"
-            >
-              Comenzile mele
-            </UButton>
-            <UButton
-              :to="{ name: 'contact' }"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-mail"
-              class="h-12"
-              @click="closeAll"
-            >
-              Contact
-            </UButton>
-          </div>
-          <h2 class="px-4 pt-2 pb-1 text-sm font-semibold text-muted">Categorii</h2>
-          <ul>
-            <li v-for="cat in categories" :key="cat.id" class="border-b border-default">
+        <div class="relative h-full overflow-hidden">
+          <div
+            class="nav-pane h-full overflow-y-auto"
+            :class="level ? 'nav-pane-under' : ''"
+            :inert="Boolean(level)"
+            :aria-hidden="level ? 'true' : undefined"
+          >
+            <div class="grid grid-cols-2 gap-2 p-4">
               <UButton
-                v-if="cat.children.length > 0"
+                :to="{ name: 'featured-products' }"
                 color="neutral"
-                variant="ghost"
-                trailing-icon="i-lucide-chevron-right"
-                class="h-12 w-full justify-between rounded-none px-4 text-base font-normal"
-                @click="openLevel(cat)"
-              >
-                {{ cat.label }}
-              </UButton>
-              <UButton
-                v-else
-                :to="cat.to"
-                color="neutral"
-                variant="ghost"
-                class="h-12 w-full rounded-none px-4 text-base font-normal"
+                variant="outline"
+                icon="i-lucide-star"
+                class="h-12"
                 @click="closeAll"
               >
-                {{ cat.label }}
+                Recomandate
               </UButton>
-            </li>
-          </ul>
-        </template>
-        <ul v-else>
-          <li class="border-b border-default">
-            <UButton
-              :to="level.to"
-              color="primary"
-              variant="ghost"
-              class="h-12 w-full rounded-none px-4 text-base font-semibold"
-              @click="closeAll"
-            >
-              Toate produsele
-            </UButton>
-          </li>
-          <li v-for="sub in level.children" :key="sub.id" class="border-b border-default">
-            <UButton
-              :to="sub.to"
-              color="neutral"
-              variant="ghost"
-              class="h-12 w-full rounded-none px-4 text-base font-normal"
-              @click="closeAll"
-            >
-              {{ sub.label }}
-            </UButton>
-          </li>
-        </ul>
+              <UButton
+                :to="{ name: 'brands' }"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-tag"
+                class="h-12"
+                @click="closeAll"
+              >
+                Producatori
+              </UButton>
+              <UButton
+                :to="{ name: 'user-orders' }"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-package"
+                class="h-12"
+                @click="closeAll"
+              >
+                Comenzile mele
+              </UButton>
+              <UButton
+                :to="{ name: 'contact' }"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-mail"
+                class="h-12"
+                @click="closeAll"
+              >
+                Contact
+              </UButton>
+            </div>
+            <h2 class="px-4 pt-2 pb-1 text-sm font-semibold text-muted">Categorii</h2>
+            <ul>
+              <li v-for="cat in categories" :key="cat.id" class="border-b border-default">
+                <UButton
+                  v-if="cat.children.length > 0"
+                  color="neutral"
+                  variant="ghost"
+                  trailing-icon="i-lucide-chevron-right"
+                  class="h-12 w-full justify-between rounded-none px-4 text-base font-normal"
+                  @click="openLevel(cat)"
+                >
+                  {{ cat.label }}
+                </UButton>
+                <UButton
+                  v-else
+                  :to="cat.to"
+                  color="neutral"
+                  variant="ghost"
+                  class="h-12 w-full rounded-none px-4 text-base font-normal"
+                  @click="closeAll"
+                >
+                  {{ cat.label }}
+                </UButton>
+              </li>
+            </ul>
+          </div>
+
+          <div
+            ref="submenuPane"
+            class="nav-pane-sub absolute inset-0 overflow-y-auto bg-white"
+            :class="level ? 'nav-pane-sub-open' : ''"
+            :inert="!level"
+            :aria-hidden="!level ? 'true' : undefined"
+          >
+            <ul v-if="shownLevel">
+              <li class="border-b border-default">
+                <UButton
+                  :to="shownLevel.to"
+                  color="primary"
+                  variant="ghost"
+                  class="h-12 w-full rounded-none px-4 text-base font-semibold"
+                  @click="closeAll"
+                >
+                  Toate produsele
+                </UButton>
+              </li>
+              <li v-for="sub in shownLevel.children" :key="sub.id" class="border-b border-default">
+                <UButton
+                  :to="sub.to"
+                  color="neutral"
+                  variant="ghost"
+                  class="h-12 w-full rounded-none px-4 text-base font-normal"
+                  @click="closeAll"
+                >
+                  {{ sub.label }}
+                </UButton>
+              </li>
+            </ul>
+          </div>
+        </div>
       </template>
     </USlideover>
 
@@ -729,5 +787,108 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   font-weight: 600;
   line-height: 1;
   color: #fff;
+}
+
+/* "Toate categoriile" chevron: glides in smoothly from the left once the
+   docked home categories rail scrolls past the sticky header. */
+.chevron-slot {
+  display: inline-grid;
+  grid-template-columns: 1fr;
+  margin-left: 0.25rem;
+  transition:
+    grid-template-columns 200ms var(--ease-out),
+    margin-left 200ms var(--ease-out);
+}
+.chevron-slot-hidden {
+  grid-template-columns: 0fr;
+  margin-left: 0;
+}
+.chevron-slot-inner {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.chevron-icon {
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    transform 200ms var(--ease-out),
+    rotate 200ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+.chevron-slot-hidden .chevron-icon {
+  opacity: 0;
+  transform: translateX(-6px);
+}
+
+/* Mobile slideover drill-down: submenu pushes in from the right, exits back
+   to the right symmetrically; interruptible CSS transitions. */
+.nav-pane {
+  transition:
+    transform 260ms var(--ease-drawer),
+    opacity 260ms var(--ease-drawer);
+}
+.nav-pane-under {
+  transform: translateX(-24%);
+  opacity: 0.4;
+}
+.nav-pane-sub {
+  transform: translateX(100%);
+  transition: transform 260ms var(--ease-drawer);
+}
+.nav-pane-sub-open {
+  transform: translateX(0);
+}
+.nav-title-item {
+  transition:
+    transform 220ms var(--ease-drawer),
+    opacity 180ms var(--ease-out);
+}
+.nav-title-out-left {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+.nav-title-out-right {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron-slot {
+    transition-duration: 0ms;
+  }
+  .chevron-icon {
+    transform: none;
+    transition:
+      rotate 150ms var(--ease-out),
+      opacity 150ms var(--ease-out);
+  }
+  .chevron-slot-hidden .chevron-icon {
+    transform: none;
+  }
+  .nav-pane {
+    transition: opacity 150ms var(--ease-out);
+  }
+  .nav-pane-under {
+    transform: none;
+    opacity: 0;
+  }
+  .nav-pane-sub {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-out);
+  }
+  .nav-pane-sub-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .nav-title-item {
+    transition: opacity 150ms var(--ease-out);
+  }
+  .nav-title-out-left,
+  .nav-title-out-right {
+    transform: none;
+  }
 }
 </style>
