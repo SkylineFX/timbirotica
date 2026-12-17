@@ -14,7 +14,11 @@ const pickedId = ref<number>()
 const picked = computed(() => categories.value.find((c) => c.id === pickedId.value))
 const reducedMotion = ref(false)
 
+const headerHeight = useState('header-height', () => 0)
+const homeCategoriesVisible = useState('home-categories-visible', () => true)
+
 const rootEl = useTemplateRef('rootEl')
+const categoriesNav = useTemplateRef<HTMLElement>('categoriesNav')
 const panelEl = useTemplateRef('panelEl')
 const carousel = useTemplateRef('carousel')
 
@@ -54,6 +58,35 @@ onMounted(() => {
   }
 })
 
+// Report when the docked category column scrolls out of view beneath the
+// sticky header so Header.vue can re-enable its "Toate categoriile" toggle.
+watch(
+  [categoriesNav, headerHeight],
+  ([el, offset], _, onCleanup) => {
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const margin =
+      offset || Math.round(document.querySelector('header')?.getBoundingClientRect().height ?? 0)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1)
+        if (!entry || entry.boundingClientRect.height === 0) return
+        const scrolledPast = !entry.isIntersecting && entry.boundingClientRect.bottom <= margin + 1
+        homeCategoriesVisible.value = !scrolledPast
+      },
+      { rootMargin: `-${margin}px 0px 0px 0px` }
+    )
+    observer.observe(el)
+    onCleanup(() => {
+      observer.disconnect()
+    })
+  },
+  { immediate: true }
+)
+
+onBeforeUnmount(() => {
+  homeCategoriesVisible.value = true
+})
+
 const arrowButton = {
   color: 'neutral' as const,
   variant: 'outline' as const,
@@ -73,6 +106,7 @@ const arrowButton = {
       <!-- Always-open desktop category column, matching Header.vue's mega-menu -->
       <nav
         id="home-categories"
+        ref="categoriesNav"
         aria-label="Toate categoriile"
         class="hidden w-80 shrink-0 border-r border-default bg-white py-2 lg:block"
       >

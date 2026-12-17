@@ -10,7 +10,10 @@ const { data: categoryTree } = useCategoryTree()
 const categories = computed<CategoryNode[]>(() => categoryTree.value ?? [])
 
 const route = useRoute()
-const isHome = computed(() => route.name === 'index')
+const nuxtError = useError()
+const isHome = computed(() => route.name === 'index' && !nuxtError.value)
+const isHomeCategoriesVisible = useState('home-categories-visible', () => true)
+const isDocked = computed(() => isHome.value && isHomeCategoriesVisible.value)
 const searchQuery = ref('')
 
 // Two menus: the categories panel under the bar on a computer, and the
@@ -34,7 +37,7 @@ function closeAll() {
 function closeAccount(returnFocus = false) {
   if (!isAccountOpen.value) return
   isAccountOpen.value = false
-  if (returnFocus) accountToggle.value?.$el.focus()
+  if (returnFocus) accountToggle.value?.$el.focus({ preventScroll: true })
 }
 
 function toggleAccount() {
@@ -72,15 +75,20 @@ function onHeaderFocusOut(event: FocusEvent) {
   }
 }
 
-// Publish the sticky header's real height so the phone filter bar and
-// scroll-padding-top stay aligned even if the header grows or wraps.
+// Publish the sticky header's real height so the phone filter bar,
+// scroll-padding-top and the home hero observer stay aligned even if the
+// header grows or wraps.
+const headerHeight = useState('header-height', () => 0)
 let headerObserver: ResizeObserver | null = null
 onMounted(() => {
   const el = headerEl.value
   if (!el) return
   const sync = () => {
     const height = Math.round(el.getBoundingClientRect().height)
-    if (height > 0) document.documentElement.style.setProperty('--header-h', `${height}px`)
+    if (height > 0) {
+      headerHeight.value = height
+      document.documentElement.style.setProperty('--header-h', `${height}px`)
+    }
   }
   sync()
   if (typeof ResizeObserver !== 'undefined') {
@@ -97,7 +105,7 @@ onUnmounted(() => {
 function closeMega() {
   if (!isMegaOpen.value) return
   isMegaOpen.value = false
-  megaToggle.value?.$el.focus()
+  megaToggle.value?.$el.focus({ preventScroll: true })
 }
 
 function onHeaderEscape() {
@@ -181,11 +189,16 @@ const picked = computed(
   () => categories.value.find((c) => c.id === pickedId.value) ?? categories.value[0]
 )
 function toggleMega() {
-  if (isHome.value) return
+  if (isDocked.value) return
   isAccountOpen.value = false
   if (!isMegaOpen.value) pickedId.value = currentTopId.value ?? categories.value[0]?.id
   isMegaOpen.value = !isMegaOpen.value
 }
+// Close the mega-menu if the user scrolls back up while on /, so it never
+// stacks over the docked #home-categories column.
+watch(isDocked, (docked) => {
+  if (docked) isMegaOpen.value = false
+})
 function pick(id: number) {
   pickedId.value = id
 }
@@ -431,19 +444,21 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           color="neutral"
           variant="ghost"
           icon="i-lucide-menu"
-          trailing-icon="i-lucide-chevron-down"
+          :trailing-icon="isDocked ? undefined : 'i-lucide-chevron-down'"
           class="shrink-0 rounded-none px-4 font-semibold"
           :class="
-            isHome
+            isDocked
               ? 'bg-elevated text-highlighted disabled:cursor-default disabled:opacity-100'
               : isMegaOpen
                 ? 'bg-paper-900 text-white hover:bg-paper-900'
                 : 'bg-elevated text-highlighted hover:bg-accented'
           "
-          :ui="{ trailingIcon: isMegaOpen && !isHome ? 'rotate-180' : '' }"
-          :disabled="isHome"
-          :aria-controls="isHome ? 'home-categories' : 'header-categories'"
-          :aria-expanded="isHome ? true : isMegaOpen"
+          :ui="{ trailingIcon: isMegaOpen && !isDocked ? 'rotate-180' : '' }"
+          :disabled="isDocked"
+          :aria-controls="
+            isDocked ? 'home-categories' : isMegaOpen ? 'header-categories' : undefined
+          "
+          :aria-expanded="isDocked ? undefined : isMegaOpen"
           @click="toggleMega"
         >
           Toate categoriile
