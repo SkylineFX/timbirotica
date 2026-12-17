@@ -13,7 +13,7 @@ export interface HomeBanner {
   to: RouteLocationRaw
 }
 
-// Top banner carousel: 5 brand banners hosted on cdn.timbirotica.ro.
+// Top banner carousel: 3 official brand banners hosted on cdn.timbirotica.ro.
 export const HOME_BANNERS: HomeBanner[] = [
   {
     image: `${CDN}/banners/bg_banner_faber.webp`,
@@ -35,20 +35,6 @@ export const HOME_BANNERS: HomeBanner[] = [
     width: 1200,
     height: 792,
     to: { name: 'brands-slug', params: { slug: 'leuchtturm' } }
-  },
-  {
-    image: `${CDN}/banners/bg_banner_pilot.webp`,
-    alt: 'Instrumente de scris Pilot FriXion',
-    width: 1536,
-    height: 1151,
-    to: { name: 'brands-slug', params: { slug: 'pilot' } }
-  },
-  {
-    image: `${CDN}/banners/bg_banner_leitz.webp`,
-    alt: 'Solutii ergonomice si organizare de birou Leitz',
-    width: 992,
-    height: 752,
-    to: { name: 'brands-slug', params: { slug: 'leitz' } }
   }
 ]
 
