@@ -161,12 +161,12 @@ export default eventHandler(async (event) => {
             return [asc(products.name)]
           case 'name-desc':
             return [desc(products.name)]
-          case 'relevance':
-            // Equal scores fall back to newest first; the id keeps pages stable.
-            if (searchOrder) return [...searchOrder, desc(products.createdAt), desc(products.id)]
-            return [desc(products.createdAt)]
           default:
-            return [desc(products.createdAt)]
+            // Equal scores or default listings put in-stock and newest first; the id keeps pages stable.
+            if (sortParam === 'relevance' && searchOrder) {
+              return [...searchOrder, desc(products.createdAt), desc(products.id)]
+            }
+            return [desc(sql`${products.stock} > 0`), desc(products.createdAt), desc(products.id)]
         }
       }
     })

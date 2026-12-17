@@ -226,6 +226,33 @@ describe('product search ranking', () => {
     expect(sorted(ids.slice(3))).toEqual([2, 3]) // PIXURI, PIXEL
   })
 
+  it('ranks in-stock matches ahead of out-of-stock ones within each match tier', async () => {
+    // Id 1 ("PIX ALBASTRU", sku K6) has the shortest whole-word match, so it
+    // leads by BM25 score while in stock. Marking it out of stock moves it
+    // behind in-stock whole-word matches (7, 9), yet still ahead of
+    // prefix-only in-stock matches (2 "PIXURI", 3 "PIXEL").
+    await db.update(schema.products).set({ stock: 0 }).where(eq(schema.products.id, 1))
+
+    expect(await search('pix albastru')).toEqual([7, 1])
+
+    const pixIds = await search('pix')
+    expect(sorted(pixIds.slice(0, 2))).toEqual([7, 9])
+    expect(pixIds[2]).toBe(1)
+    expect(sorted(pixIds.slice(3))).toEqual([2, 3])
+
+    // Exact SKU lookup still returns out-of-stock items.
+    expect(await search('k6')).toEqual([1])
+  })
+
+  it('ranks in-stock matches first inside the prefix-only tier too', async () => {
+    await db.update(schema.products).set({ stock: 0 }).where(eq(schema.products.id, 2))
+    expect((await search('pix')).slice(3)).toEqual([3, 2])
+
+    await db.update(schema.products).set({ stock: 1 }).where(eq(schema.products.id, 2))
+    await db.update(schema.products).set({ stock: 0 }).where(eq(schema.products.id, 3))
+    expect((await search('pix')).slice(3)).toEqual([2, 3])
+  })
+
   it('works inside the listing query, which uses the relational query builder', async () => {
     const match = buildSearchMatch(['pix', 'albastru'])!
     const wholeWords = buildSearchMatch(['pix', 'albastru'], { wholeWords: true })!
