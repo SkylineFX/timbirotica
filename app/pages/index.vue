@@ -15,8 +15,10 @@ useHead({
     <h1 class="sr-only">Timbirotica · Articole de birotica si papetarie</h1>
     <HomeCatalogHero />
     <UContainer class="my-6 flex flex-col gap-10 lg:my-10 lg:gap-12">
-      <CategoryCarousel title="Produse recomandate" recommended />
-      <HomeWelcome />
+      <CategoryCarousel title="Produse recomandate" recommended layout="grid" />
+    </UContainer>
+    <HomeWelcome />
+    <UContainer class="my-6 flex flex-col gap-10 lg:my-10 lg:gap-12">
       <CategoryCarousel :category-id="162" />
       <CategoryCarousel :category-id="73" />
       <HomePromoSlideshow />

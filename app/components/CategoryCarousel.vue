@@ -12,6 +12,7 @@ const props = defineProps<{
   categoryId?: number
   recommended?: boolean
   title?: string
+  layout?: 'carousel' | 'grid'
 }>()
 
 const displayTitle = ref(props.title)
@@ -45,7 +46,7 @@ const items = computed(() => response.value?.products?.slice(0, 10) || [])
 </script>
 
 <template>
-  <ProductRow :title="displayTitle ?? ''" :products="items">
+  <ProductRow :title="displayTitle ?? ''" :products="items" :layout="layout">
     <template #action>
       <UButton
         v-if="displayLink"
