@@ -350,13 +350,13 @@ const arrowButton = {
    categories while open updates in place with no repeat animation. */
 .subcat-panel-enter-active {
   transition:
-    transform 180ms var(--ease-out),
-    opacity 160ms var(--ease-out);
+    transform 180ms var(--motion-ease-out),
+    opacity 160ms var(--motion-ease-out);
 }
 .subcat-panel-leave-active {
   transition:
-    transform 130ms var(--ease-out),
-    opacity 120ms var(--ease-out);
+    transform 130ms var(--motion-ease-out),
+    opacity 120ms var(--motion-ease-out);
 }
 .subcat-panel-enter-from {
   opacity: 0;

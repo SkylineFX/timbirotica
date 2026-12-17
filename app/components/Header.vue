@@ -35,15 +35,12 @@ function closeAll() {
   isMegaOpen.value = false
   isNavOpen.value = false
   isAccountOpen.value = false
-  level.value = undefined
 }
 
-watch(isNavOpen, (open) => {
-  if (!open) {
-    level.value = undefined
-    shownLevel.value = undefined
-  }
-})
+function onNavAfterLeave() {
+  level.value = undefined
+  shownLevel.value = undefined
+}
 
 function closeAccount(returnFocus = false) {
   if (!isAccountOpen.value) return
@@ -615,11 +612,13 @@ const iconButtonUi = { leadingIcon: 'size-6' }
       side="left"
       title="Meniu"
       :ui="{
-        content: 'max-w-none',
+        content:
+          'max-w-none data-[state=open]:animate-[slide-in-from-left_280ms_var(--motion-ease-drawer)] data-[state=closed]:animate-[slide-out-to-left_260ms_var(--motion-ease-drawer)]',
         wrapper: 'min-w-0 flex-1 pr-12',
         title: 'text-lg',
         body: 'p-0 sm:p-0 overflow-hidden'
       }"
+      @after:leave="onNavAfterLeave"
     >
       <template #title>
         <div class="grid w-full items-center">
@@ -796,8 +795,8 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   grid-template-columns: 1fr;
   margin-left: 0.25rem;
   transition:
-    grid-template-columns 200ms var(--ease-out),
-    margin-left 200ms var(--ease-out);
+    grid-template-columns 200ms var(--motion-ease-out),
+    margin-left 200ms var(--motion-ease-out);
 }
 .chevron-slot-hidden {
   grid-template-columns: 0fr;
@@ -812,9 +811,9 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   opacity: 1;
   transform: translateX(0);
   transition:
-    transform 200ms var(--ease-out),
-    rotate 200ms var(--ease-out),
-    opacity 180ms var(--ease-out);
+    transform 200ms var(--motion-ease-out),
+    rotate 200ms var(--motion-ease-out),
+    opacity 180ms var(--motion-ease-out);
 }
 .chevron-slot-hidden .chevron-icon {
   opacity: 0;
@@ -825,8 +824,8 @@ const iconButtonUi = { leadingIcon: 'size-6' }
    to the right symmetrically; interruptible CSS transitions. */
 .nav-pane {
   transition:
-    transform 260ms var(--ease-drawer),
-    opacity 260ms var(--ease-drawer);
+    transform 260ms var(--motion-ease-drawer),
+    opacity 260ms var(--motion-ease-drawer);
 }
 .nav-pane-under {
   transform: translateX(-24%);
@@ -834,15 +833,15 @@ const iconButtonUi = { leadingIcon: 'size-6' }
 }
 .nav-pane-sub {
   transform: translateX(100%);
-  transition: transform 260ms var(--ease-drawer);
+  transition: transform 260ms var(--motion-ease-drawer);
 }
 .nav-pane-sub-open {
   transform: translateX(0);
 }
 .nav-title-item {
   transition:
-    transform 220ms var(--ease-drawer),
-    opacity 180ms var(--ease-out);
+    transform 220ms var(--motion-ease-drawer),
+    opacity 180ms var(--motion-ease-out);
 }
 .nav-title-out-left {
   opacity: 0;
@@ -860,14 +859,14 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   .chevron-icon {
     transform: none;
     transition:
-      rotate 150ms var(--ease-out),
-      opacity 150ms var(--ease-out);
+      rotate 150ms var(--motion-ease-out),
+      opacity 150ms var(--motion-ease-out);
   }
   .chevron-slot-hidden .chevron-icon {
     transform: none;
   }
   .nav-pane {
-    transition: opacity 150ms var(--ease-out);
+    transition: opacity 150ms var(--motion-ease-out);
   }
   .nav-pane-under {
     transform: none;
@@ -877,14 +876,14 @@ const iconButtonUi = { leadingIcon: 'size-6' }
     transform: none;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 150ms var(--ease-out);
+    transition: opacity 150ms var(--motion-ease-out);
   }
   .nav-pane-sub-open {
     opacity: 1;
     pointer-events: auto;
   }
   .nav-title-item {
-    transition: opacity 150ms var(--ease-out);
+    transition: opacity 150ms var(--motion-ease-out);
   }
   .nav-title-out-left,
   .nav-title-out-right {
