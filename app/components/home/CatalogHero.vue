@@ -200,140 +200,142 @@ const arrowButton = {
 </script>
 
 <template>
-  <UContainer class="max-w-7xl max-lg:px-0">
-    <div
-      ref="rootEl"
-      class="relative flex flex-col overflow-hidden border-b border-default bg-white lg:flex-row lg:rounded-b-sm lg:border-x"
-      @mouseleave="onMouseLeave"
-      @keydown.escape="closeFromEscape"
-      @focusout="onFocusOut"
-    >
-      <!-- Always-open desktop category column, matching Header.vue's mega-menu -->
-      <nav
-        id="home-categories"
-        ref="categoriesNav"
-        aria-label="Toate categoriile"
-        class="hidden w-80 shrink-0 border-r border-default bg-white py-2 lg:block"
+  <section aria-label="Categorii si oferte" class="border-b border-default bg-white">
+    <UContainer class="max-w-7xl max-lg:px-0">
+      <div
+        ref="rootEl"
+        class="relative flex flex-col overflow-hidden bg-white lg:flex-row"
+        @mouseleave="onMouseLeave"
+        @keydown.escape="closeFromEscape"
+        @focusout="onFocusOut"
       >
-        <ul
-          @keydown.down.prevent="movePick(1)"
-          @keydown.up.prevent="movePick(-1)"
-          @keydown.home.prevent="movePick(-categories.length)"
-          @keydown.end.prevent="movePick(categories.length)"
+        <!-- Always-open desktop category column, matching Header.vue's mega-menu -->
+        <nav
+          id="home-categories"
+          ref="categoriesNav"
+          aria-label="Toate categoriile"
+          class="hidden w-80 shrink-0 border-r border-default bg-page py-2 lg:block"
         >
-          <li v-for="cat in categories" :key="cat.id">
-            <NuxtLink
-              :id="`home-category-${cat.id}`"
-              :to="cat.to"
-              :tabindex="cat.id === activeCategoryId ? 0 : -1"
-              :aria-expanded="cat.id === picked?.id"
-              :aria-controls="cat.id === picked?.id ? 'home-subcategories' : undefined"
-              class="relative flex h-9 w-full items-center justify-between px-4 text-left text-sm text-highlighted transition-colors"
-              :class="
-                cat.id === picked?.id
-                  ? 'bg-elevated font-semibold shadow-[inset_3px_0_0_var(--color-brand-500)]'
-                  : 'hover:bg-elevated'
-              "
-              @mouseenter="pick(cat.id)"
-              @focus="onCategoryFocus(cat.id)"
-              @keydown.right.prevent="focusPanel(cat.id)"
-            >
-              <span>{{ cat.label }}</span>
-              <UIcon
-                name="i-lucide-chevron-right"
-                class="size-4 shrink-0 text-muted"
-                aria-hidden="true"
-              />
-            </NuxtLink>
-          </li>
-        </ul>
-      </nav>
+          <ul
+            @keydown.down.prevent="movePick(1)"
+            @keydown.up.prevent="movePick(-1)"
+            @keydown.home.prevent="movePick(-categories.length)"
+            @keydown.end.prevent="movePick(categories.length)"
+          >
+            <li v-for="cat in categories" :key="cat.id">
+              <NuxtLink
+                :id="`home-category-${cat.id}`"
+                :to="cat.to"
+                :tabindex="cat.id === activeCategoryId ? 0 : -1"
+                :aria-expanded="cat.id === picked?.id"
+                :aria-controls="cat.id === picked?.id ? 'home-subcategories' : undefined"
+                class="relative flex h-9 w-full items-center justify-between px-4 text-left text-sm text-highlighted transition-colors"
+                :class="
+                  cat.id === picked?.id
+                    ? 'bg-white font-semibold shadow-[inset_3px_0_0_var(--color-brand-500)]'
+                    : 'hover:bg-elevated'
+                "
+                @mouseenter="pick(cat.id)"
+                @focus="onCategoryFocus(cat.id)"
+                @keydown.right.prevent="focusPanel(cat.id)"
+              >
+                <span>{{ cat.label }}</span>
+                <UIcon
+                  name="i-lucide-chevron-right"
+                  class="size-4 shrink-0 text-muted"
+                  aria-hidden="true"
+                />
+              </NuxtLink>
+            </li>
+          </ul>
+        </nav>
 
-      <!-- Subcategories panel: placed right after #home-categories in DOM order so
+        <!-- Subcategories panel: placed right after #home-categories in DOM order so
            Tab steps directly from the active category into its subcategories,
            while overlaying flush on top of the banner carousel. -->
-      <div
-        v-if="picked"
-        id="home-subcategories"
-        ref="panelEl"
-        role="region"
-        aria-labelledby="home-subcategories-title"
-        class="hidden overflow-y-auto bg-white px-8 py-6 lg:absolute lg:inset-y-0 lg:right-0 lg:left-80 lg:z-10 lg:block"
-        @keydown.left.prevent="focusActiveCategory"
-      >
-        <div class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3">
-          <h2 id="home-subcategories-title" class="text-2xl font-semibold text-highlighted">
-            {{ picked.label }}
-          </h2>
-          <NuxtLink
-            :to="picked.to"
-            class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-          >
-            Toate produsele
-            <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-          </NuxtLink>
-        </div>
-        <ul class="columns-3 gap-8">
-          <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
-            <NuxtLink
-              :to="sub.to"
-              class="block py-1.5 text-default hover:text-primary hover:underline"
-            >
-              {{ sub.label }}
-            </NuxtLink>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Banner carousel (inert + hidden from assistive tech while subcategories cover it) -->
-      <div
-        ref="carouselWrap"
-        class="relative min-w-0 flex-1 overflow-hidden bg-white"
-        :inert="Boolean(picked)"
-        :aria-hidden="picked ? 'true' : undefined"
-      >
-        <UCarousel
-          ref="carousel"
-          v-slot="{ item, index }"
-          :items="HOME_BANNERS"
-          :autoplay="{
-            delay: 10000,
-            stopOnMouseEnter: true,
-            stopOnFocusIn: true,
-            stopOnInteraction: false
-          }"
-          loop
-          dots
-          arrows
-          :prev="arrowButton"
-          :next="arrowButton"
-          prev-icon="i-lucide-arrow-left"
-          next-icon="i-lucide-arrow-right"
-          class="h-full w-full lg:absolute lg:inset-0"
-          :ui="{
-            viewport: 'h-full',
-            container: 'ms-0 h-full items-stretch',
-            item: 'ps-0 h-full',
-            arrows: 'max-sm:hidden',
-            prev: 'start-4 sm:start-4',
-            next: 'end-4 sm:end-4',
-            dots: 'bottom-2.5 inset-x-auto left-1/2 -translate-x-1/2 gap-2 rounded-full bg-white/65 px-2.5 py-1.5 backdrop-blur-xs',
-            dot: 'size-1.5 bg-paper-900/30 after:-inset-1 data-[state=active]:bg-paper-900'
-          }"
+        <div
+          v-if="picked"
+          id="home-subcategories"
+          ref="panelEl"
+          role="region"
+          aria-labelledby="home-subcategories-title"
+          class="hidden overflow-y-auto bg-white px-8 py-6 lg:absolute lg:inset-y-0 lg:right-0 lg:left-80 lg:z-10 lg:block"
+          @keydown.left.prevent="focusActiveCategory"
         >
-          <NuxtLink :to="item.to" class="block h-full w-full">
-            <img
-              :src="item.image"
-              :alt="item.alt"
-              :width="item.width"
-              :height="item.height"
-              :loading="index === 0 ? 'eager' : 'lazy'"
-              :fetchpriority="index === 0 ? 'high' : undefined"
-              class="aspect-50/33 h-full w-full object-cover lg:aspect-auto"
-            />
-          </NuxtLink>
-        </UCarousel>
+          <div class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3">
+            <h2 id="home-subcategories-title" class="text-2xl font-semibold text-highlighted">
+              {{ picked.label }}
+            </h2>
+            <NuxtLink
+              :to="picked.to"
+              class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+            >
+              Toate produsele
+              <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+            </NuxtLink>
+          </div>
+          <ul class="columns-3 gap-8">
+            <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
+              <NuxtLink
+                :to="sub.to"
+                class="block py-1.5 text-default hover:text-primary hover:underline"
+              >
+                {{ sub.label }}
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Banner carousel (inert + hidden from assistive tech while subcategories cover it) -->
+        <div
+          ref="carouselWrap"
+          class="relative min-w-0 flex-1 overflow-hidden bg-white"
+          :inert="Boolean(picked)"
+          :aria-hidden="picked ? 'true' : undefined"
+        >
+          <UCarousel
+            ref="carousel"
+            v-slot="{ item, index }"
+            :items="HOME_BANNERS"
+            :autoplay="{
+              delay: 10000,
+              stopOnMouseEnter: true,
+              stopOnFocusIn: true,
+              stopOnInteraction: false
+            }"
+            loop
+            dots
+            arrows
+            :prev="arrowButton"
+            :next="arrowButton"
+            prev-icon="i-lucide-arrow-left"
+            next-icon="i-lucide-arrow-right"
+            class="h-full w-full lg:absolute lg:inset-0"
+            :ui="{
+              viewport: 'h-full',
+              container: 'ms-0 h-full items-stretch',
+              item: 'ps-0 h-full',
+              arrows: 'max-sm:hidden',
+              prev: 'start-4 sm:start-4',
+              next: 'end-4 sm:end-4',
+              dots: 'bottom-2.5 inset-x-auto left-1/2 -translate-x-1/2 gap-2 rounded-full bg-white/65 px-2.5 py-1.5 backdrop-blur-xs',
+              dot: 'size-1.5 bg-paper-900/30 after:-inset-1 data-[state=active]:bg-paper-900'
+            }"
+          >
+            <NuxtLink :to="item.to" class="block h-full w-full">
+              <img
+                :src="item.image"
+                :alt="item.alt"
+                :width="item.width"
+                :height="item.height"
+                :loading="index === 0 ? 'eager' : 'lazy'"
+                :fetchpriority="index === 0 ? 'high' : undefined"
+                class="aspect-50/33 h-full w-full object-cover lg:aspect-auto"
+              />
+            </NuxtLink>
+          </UCarousel>
+        </div>
       </div>
-    </div>
-  </UContainer>
+    </UContainer>
+  </section>
 </template>

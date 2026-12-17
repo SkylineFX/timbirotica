@@ -448,7 +448,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           class="shrink-0 rounded-none px-4 font-semibold"
           :class="
             isDocked
-              ? 'bg-elevated text-highlighted disabled:cursor-default disabled:opacity-100'
+              ? 'bg-page text-highlighted hover:bg-page disabled:cursor-default disabled:bg-page disabled:opacity-100 hover:disabled:bg-page'
               : isMegaOpen
                 ? 'bg-paper-900 text-white hover:bg-paper-900'
                 : 'bg-elevated text-highlighted hover:bg-accented'
