@@ -4,9 +4,8 @@ import type { InternalApi } from 'nitropack/types'
 import { productPage } from '~/utils/productPage'
 
 // A titled row of product cards that slides: 2 on phones, 3 on tablets, 5 on
-// computers. Supports pointer drag and trackpad/wheel horizontal gestures with
-// snap points, and uses the title row's bottom border as a live scroll progress
-// bar whenever the row overflows. Used by CategoryCarousel and RecentlyViewed.
+// computers. Uses the title row's bottom border as a live scroll progress bar
+// whenever the row overflows. Used by CategoryCarousel and RecentlyViewed.
 type ListedProduct = InternalApi['/api/products']['get']['products'][number]
 
 const props = defineProps<{ title: string; products: ListedProduct[] }>()
@@ -94,10 +93,8 @@ const thumbStyle = computed(() => {
       v-slot="{ item }"
       :items="products"
       align="start"
-      skip-snaps
-      wheel-gestures
       :ui="{
-        viewport: '-m-1 p-1 overscroll-x-contain',
+        viewport: '-m-1 p-1',
         // Every slide as tall as the row, so the cards' prices line up.
         container: '-ml-2 items-stretch',
         item: 'basis-1/2 sm:basis-1/3 lg:basis-1/5 pl-2',
