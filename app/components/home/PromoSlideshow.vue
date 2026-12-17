@@ -73,7 +73,7 @@ const step = (delta: number) => {
                 width="400"
                 height="400"
                 loading="lazy"
-                class="size-full object-contain transition-transform duration-200 group-hover:scale-[1.04]"
+                class="promo-photo-img size-full object-contain"
               />
             </NuxtLink>
           </div>
@@ -119,3 +119,24 @@ const step = (delta: number) => {
     </UContainer>
   </section>
 </template>
+
+<style scoped>
+.promo-photo-img {
+  transition: transform 200ms var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .promo-photo-img {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-photo-img {
+    transition: none;
+  }
+  .group:hover .promo-photo-img {
+    transform: none;
+  }
+}
+</style>

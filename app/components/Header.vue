@@ -339,14 +339,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
             <span class="hidden lg:block">Cont</span>
           </UButton>
 
-          <Transition
-            enter-active-class="transition duration-100 ease-out"
-            enter-from-class="-translate-y-1 opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transition duration-75 ease-in"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="-translate-y-1 opacity-0"
-          >
+          <Transition name="header-popover">
             <div
               v-if="isAccountOpen"
               id="header-account-menu"
@@ -491,81 +484,83 @@ const iconButtonUi = { leadingIcon: 'size-6' }
              subcategories on the right. Right after its button, so Tab goes
              into it; it is placed under the whole header (the sticky header
              is its positioned parent). -->
-        <div
-          v-if="isMegaOpen"
-          id="header-categories"
-          class="absolute inset-x-0 top-full hidden max-h-[calc(100vh-8rem)] overflow-y-auto border-b border-default bg-white shadow-lg lg:block"
-        >
-          <UContainer class="flex max-w-7xl">
-            <!-- Tabs: Tab reaches the picked category, Up and Down move
+        <Transition name="mega-panel">
+          <div
+            v-if="isMegaOpen"
+            id="header-categories"
+            class="absolute inset-x-0 top-full hidden max-h-[calc(100vh-8rem)] overflow-y-auto border-b border-default bg-white shadow-lg lg:block"
+          >
+            <UContainer class="flex max-w-7xl">
+              <!-- Tabs: Tab reaches the picked category, Up and Down move
                  between them, the next Tab goes into its subcategories. -->
-            <ul
-              role="tablist"
-              aria-orientation="vertical"
-              aria-label="Categorii"
-              class="w-80 shrink-0 border-r border-default bg-page py-2"
-              @keydown.down.prevent="movePick(1)"
-              @keydown.up.prevent="movePick(-1)"
-              @keydown.home.prevent="movePick(-categories.length)"
-              @keydown.end.prevent="movePick(categories.length)"
-            >
-              <li v-for="cat in categories" :key="cat.id" role="presentation">
-                <button
-                  :id="`header-tab-${cat.id}`"
-                  type="button"
-                  role="tab"
-                  :aria-selected="cat.id === picked?.id"
-                  aria-controls="header-subcategories"
-                  :tabindex="cat.id === picked?.id ? 0 : -1"
-                  class="flex h-9 w-full items-center justify-between px-4 text-left text-sm text-highlighted"
-                  :class="
-                    cat.id === picked?.id
-                      ? 'bg-white font-semibold shadow-[inset_3px_0_0_var(--color-brand-500)]'
-                      : 'hover:bg-elevated'
-                  "
-                  @mouseenter="pick(cat.id)"
-                  @focus="pick(cat.id)"
-                  @click="pick(cat.id)"
-                >
-                  {{ cat.label }}
-                  <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" />
-                </button>
-              </li>
-            </ul>
-            <div
-              v-if="picked"
-              id="header-subcategories"
-              role="tabpanel"
-              :aria-labelledby="`header-tab-${picked.id}`"
-              class="min-w-0 flex-1 px-8 py-6"
-            >
-              <div
-                class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3"
+              <ul
+                role="tablist"
+                aria-orientation="vertical"
+                aria-label="Categorii"
+                class="w-80 shrink-0 border-r border-default bg-page py-2"
+                @keydown.down.prevent="movePick(1)"
+                @keydown.up.prevent="movePick(-1)"
+                @keydown.home.prevent="movePick(-categories.length)"
+                @keydown.end.prevent="movePick(categories.length)"
               >
-                <h2 class="text-2xl font-semibold text-highlighted">{{ picked.label }}</h2>
-                <NuxtLink
-                  :to="picked.to"
-                  class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-                  @click="closeAll"
-                >
-                  Toate produsele
-                  <UIcon name="i-lucide-arrow-right" class="size-4" />
-                </NuxtLink>
-              </div>
-              <ul class="columns-3 gap-8">
-                <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
-                  <NuxtLink
-                    :to="sub.to"
-                    class="block py-1.5 text-default hover:text-primary hover:underline"
-                    @click="closeAll"
+                <li v-for="cat in categories" :key="cat.id" role="presentation">
+                  <button
+                    :id="`header-tab-${cat.id}`"
+                    type="button"
+                    role="tab"
+                    :aria-selected="cat.id === picked?.id"
+                    aria-controls="header-subcategories"
+                    :tabindex="cat.id === picked?.id ? 0 : -1"
+                    class="flex h-9 w-full items-center justify-between px-4 text-left text-sm text-highlighted"
+                    :class="
+                      cat.id === picked?.id
+                        ? 'bg-white font-semibold shadow-[inset_3px_0_0_var(--color-brand-500)]'
+                        : 'hover:bg-elevated'
+                    "
+                    @mouseenter="pick(cat.id)"
+                    @focus="pick(cat.id)"
+                    @click="pick(cat.id)"
                   >
-                    {{ sub.label }}
-                  </NuxtLink>
+                    {{ cat.label }}
+                    <UIcon name="i-lucide-chevron-right" class="size-4 text-muted" />
+                  </button>
                 </li>
               </ul>
-            </div>
-          </UContainer>
-        </div>
+              <div
+                v-if="picked"
+                id="header-subcategories"
+                role="tabpanel"
+                :aria-labelledby="`header-tab-${picked.id}`"
+                class="min-w-0 flex-1 px-8 py-6"
+              >
+                <div
+                  class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3"
+                >
+                  <h2 class="text-2xl font-semibold text-highlighted">{{ picked.label }}</h2>
+                  <NuxtLink
+                    :to="picked.to"
+                    class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+                    @click="closeAll"
+                  >
+                    Toate produsele
+                    <UIcon name="i-lucide-arrow-right" class="size-4" />
+                  </NuxtLink>
+                </div>
+                <ul class="columns-3 gap-8">
+                  <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
+                    <NuxtLink
+                      :to="sub.to"
+                      class="block py-1.5 text-default hover:text-primary hover:underline"
+                      @click="closeAll"
+                    >
+                      {{ sub.label }}
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </div>
+            </UContainer>
+          </div>
+        </Transition>
         <ul class="ml-2 flex min-w-0 flex-1 overflow-hidden">
           <!-- Five fit from 1280 px; under that, the first three (a cut-off or
                hidden link would still take the focus). -->
@@ -760,12 +755,14 @@ const iconButtonUi = { leadingIcon: 'size-6' }
 
     <FavoritesSlideover />
   </header>
-  <div
-    v-if="isMegaOpen"
-    class="fixed inset-0 z-40 hidden bg-black/20 lg:block"
-    aria-hidden="true"
-    @click="closeMega"
-  />
+  <Transition name="mega-backdrop">
+    <div
+      v-if="isMegaOpen"
+      class="fixed inset-0 z-40 hidden bg-black/20 lg:block"
+      aria-hidden="true"
+      @click="closeMega"
+    />
+  </Transition>
 </template>
 
 <style scoped>
@@ -852,7 +849,66 @@ const iconButtonUi = { leadingIcon: 'size-6' }
   transform: translateX(10px);
 }
 
+/* Account popover and desktop mega-menu: anchored under their header trigger,
+   strong ease-out both in and out, symmetric paths. */
+.header-popover-enter-active,
+.header-popover-leave-active {
+  transform-origin: top right;
+}
+.header-popover-enter-active {
+  transition:
+    transform 160ms var(--motion-ease-out),
+    opacity 160ms var(--motion-ease-out);
+}
+.header-popover-leave-active {
+  transition:
+    transform 120ms var(--motion-ease-out),
+    opacity 120ms var(--motion-ease-out);
+}
+.header-popover-enter-from,
+.header-popover-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+.mega-panel-enter-active,
+.mega-panel-leave-active {
+  transform-origin: top center;
+}
+.mega-panel-enter-active {
+  transition:
+    transform 180ms var(--motion-ease-out),
+    opacity 160ms var(--motion-ease-out);
+}
+.mega-panel-leave-active {
+  transition:
+    transform 130ms var(--motion-ease-out),
+    opacity 120ms var(--motion-ease-out);
+}
+.mega-panel-enter-from,
+.mega-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.mega-backdrop-enter-active {
+  transition: opacity 180ms var(--motion-ease-out);
+}
+.mega-backdrop-leave-active {
+  transition: opacity 130ms var(--motion-ease-out);
+}
+.mega-backdrop-enter-from,
+.mega-backdrop-leave-to {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .header-popover-enter-from,
+  .header-popover-leave-to,
+  .mega-panel-enter-from,
+  .mega-panel-leave-to {
+    transform: none;
+  }
   .chevron-slot {
     transition-duration: 0ms;
   }

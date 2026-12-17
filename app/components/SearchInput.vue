@@ -191,14 +191,7 @@ onUnmounted(stopPreview)
 <template>
   <ClientOnly>
     <Teleport to="#search-backdrop">
-      <Transition
-        enter-active-class="transition-opacity duration-150 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition-opacity duration-100 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
+      <Transition name="search-backdrop">
         <!-- A tap on it closes the list (iOS doesn't take the focus out of the box
              for it). On the click, not the press, so it stays under the finger
              until the tap ends and nothing under it gets the tap. -->
@@ -251,14 +244,7 @@ onUnmounted(stopPreview)
       </template>
     </UInput>
 
-    <Transition
-      enter-active-class="transition duration-100 ease-out"
-      enter-from-class="transform scale-95 opacity-0"
-      enter-to-class="transform scale-100 opacity-100"
-      leave-active-class="transition duration-75 ease-in"
-      leave-from-class="transform scale-100 opacity-100"
-      leave-to-class="transform scale-95 opacity-0"
-    >
+    <Transition name="search-panel">
       <!-- mousedown.prevent: a click on a product keeps the focus in the box, so
            the list doesn't close before the click lands (Safari doesn't focus links). -->
       <div
@@ -346,3 +332,43 @@ onUnmounted(stopPreview)
     </Transition>
   </div>
 </template>
+
+<style scoped>
+.search-backdrop-enter-active {
+  transition: opacity 160ms var(--motion-ease-out);
+}
+.search-backdrop-leave-active {
+  transition: opacity 120ms var(--motion-ease-out);
+}
+.search-backdrop-enter-from,
+.search-backdrop-leave-to {
+  opacity: 0;
+}
+
+.search-panel-enter-active,
+.search-panel-leave-active {
+  transform-origin: top center;
+}
+.search-panel-enter-active {
+  transition:
+    transform 160ms var(--motion-ease-out),
+    opacity 160ms var(--motion-ease-out);
+}
+.search-panel-leave-active {
+  transition:
+    transform 120ms var(--motion-ease-out),
+    opacity 120ms var(--motion-ease-out);
+}
+.search-panel-enter-from,
+.search-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-panel-enter-from,
+  .search-panel-leave-to {
+    transform: none;
+  }
+}
+</style>

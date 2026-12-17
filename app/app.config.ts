@@ -20,13 +20,13 @@ export default defineAppConfig({
           class: focusOutline
         },
         // The main action: a darker orange on hover rather than Nuxt UI's
-        // paler one (white text would drop below 4.5:1), and grey when
-        // disabled, so it reads as unavailable rather than as a lighter button.
+        // paler one (white text would drop below 4.5:1), a subtle tactile press
+        // on click/tap, and grey when disabled so it reads as unavailable.
         {
           color: 'primary',
           variant: 'solid',
           class:
-            'hover:bg-primary-700 active:bg-primary-700 disabled:bg-accented aria-disabled:bg-accented disabled:text-muted aria-disabled:text-muted disabled:opacity-100 aria-disabled:opacity-100'
+            'transition-[color,background-color,border-color,scale] duration-150 ease-[var(--motion-ease-out)] hover:bg-primary-700 active:scale-[0.97] active:bg-primary-700 disabled:bg-accented disabled:text-muted disabled:opacity-100 disabled:active:scale-100 aria-disabled:bg-accented aria-disabled:text-muted aria-disabled:opacity-100 aria-disabled:active:scale-100 motion-reduce:active:scale-100'
         }
       ]
     },
