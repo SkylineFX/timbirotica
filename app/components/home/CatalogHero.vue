@@ -11,7 +11,14 @@ const { data: categoryTree } = await useCategoryTree()
 const categories = computed<CategoryNode[]>(() => categoryTree.value ?? [])
 
 const pickedId = ref<number>()
-const picked = computed(() => categories.value.find((c) => c.id === pickedId.value))
+const lastFocusedId = ref<number>()
+const isDesktop = ref(false)
+const picked = computed(() =>
+  isDesktop.value ? categories.value.find((c) => c.id === pickedId.value) : undefined
+)
+const activeCategoryId = computed(
+  () => categories.value.find((c) => c.id === lastFocusedId.value)?.id ?? categories.value[0]?.id
+)
 const reducedMotion = ref(false)
 
 const headerHeight = useState('header-height', () => 0)
@@ -20,14 +27,84 @@ const homeCategoriesVisible = useState('home-categories-visible', () => true)
 const rootEl = useTemplateRef('rootEl')
 const categoriesNav = useTemplateRef<HTMLElement>('categoriesNav')
 const panelEl = useTemplateRef('panelEl')
+const carouselWrap = useTemplateRef<HTMLElement>('carouselWrap')
 const carousel = useTemplateRef('carousel')
 
-function pick(id: number) {
+let suppressNextFocusPick = false
+let openedByFocus = false
+let desktopQuery: MediaQueryList | null = null
+
+function pick(id: number, fromFocus = false) {
+  if (!isDesktop.value) return
+  const active = document.activeElement
+  if (active instanceof HTMLElement && carouselWrap.value?.contains(active)) active.blur()
   pickedId.value = id
+  openedByFocus = fromFocus
 }
 
 function clearPick() {
   pickedId.value = undefined
+  openedByFocus = false
+}
+
+function focusCategoryEl(id: number) {
+  document.getElementById(`home-category-${id}`)?.focus()
+}
+
+function onCategoryFocus(id: number) {
+  lastFocusedId.value = id
+  if (suppressNextFocusPick) {
+    suppressNextFocusPick = false
+    return
+  }
+  pick(id, true)
+}
+
+function movePick(step: number) {
+  const list = categories.value
+  if (!list.length) return
+  const active = document.activeElement
+  const focusedIndex =
+    active instanceof Element ? list.findIndex((c) => `home-category-${c.id}` === active.id) : -1
+  const fallbackIndex = list.findIndex((c) => c.id === (picked.value?.id ?? lastFocusedId.value))
+  const from = focusedIndex !== -1 ? focusedIndex : Math.max(fallbackIndex, 0)
+  const next = list[Math.min(Math.max(from + step, 0), list.length - 1)]
+  if (!next) return
+  lastFocusedId.value = next.id
+  pick(next.id, true)
+  focusCategoryEl(next.id)
+}
+
+function focusPanel(id?: number) {
+  if (id !== undefined) pick(id, true)
+  nextTick(() => {
+    panelEl.value?.querySelector<HTMLElement>('a')?.focus()
+  })
+}
+
+function focusActiveCategory() {
+  const returnId = picked.value?.id ?? lastFocusedId.value
+  if (returnId === undefined) return
+  focusCategoryEl(returnId)
+}
+
+function closeFromEscape() {
+  const returnId = picked.value?.id
+  clearPick()
+  if (returnId === undefined) return
+  const active = document.activeElement
+  if (active instanceof Node && panelEl.value?.contains(active)) {
+    suppressNextFocusPick = true
+    focusCategoryEl(returnId)
+    suppressNextFocusPick = false
+  }
+}
+
+function onMouseLeave() {
+  const active = document.activeElement
+  if (active instanceof Node && panelEl.value?.contains(active)) return
+  if (openedByFocus && active instanceof Node && categoriesNav.value?.contains(active)) return
+  clearPick()
 }
 
 function onFocusOut(event: FocusEvent) {
@@ -35,10 +112,15 @@ function onFocusOut(event: FocusEvent) {
   if (next instanceof Node && !rootEl.value?.contains(next)) clearPick()
 }
 
-function focusPanel() {
-  nextTick(() => {
-    panelEl.value?.querySelector<HTMLElement>('a')?.focus()
-  })
+function onOutsidePointerDown(event: PointerEvent) {
+  const target = event.target
+  if (target instanceof Node && !rootEl.value?.contains(target)) clearPick()
+}
+
+function onDocumentEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  if (event.target instanceof Node && rootEl.value?.contains(event.target)) return
+  clearPick()
 }
 
 function syncAutoplay() {
@@ -48,10 +130,30 @@ function syncAutoplay() {
   else autoplay.play()
 }
 
-watch(picked, syncAutoplay)
+watch(picked, (value) => {
+  syncAutoplay()
+  if (!import.meta.client) return
+  if (value) {
+    document.addEventListener('pointerdown', onOutsidePointerDown)
+    document.addEventListener('keydown', onDocumentEscape)
+  } else {
+    document.removeEventListener('pointerdown', onOutsidePointerDown)
+    document.removeEventListener('keydown', onDocumentEscape)
+  }
+})
 
-// Honour prefers-reduced-motion: stop autoplay if the visitor asked for less motion.
+function onDesktopChange(event: MediaQueryListEvent) {
+  isDesktop.value = event.matches
+  if (!event.matches) clearPick()
+}
+
+// Honour prefers-reduced-motion: stop autoplay if the visitor asked for less motion,
+// and keep the subcategories overlay + inert state strictly desktop-only.
 onMounted(() => {
+  desktopQuery = window.matchMedia('(min-width: 1024px)')
+  isDesktop.value = desktopQuery.matches
+  desktopQuery.addEventListener('change', onDesktopChange)
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     reducedMotion.value = true
     nextTick(syncAutoplay)
@@ -85,6 +187,9 @@ watch(
 
 onBeforeUnmount(() => {
   homeCategoriesVisible.value = true
+  document.removeEventListener('pointerdown', onOutsidePointerDown)
+  document.removeEventListener('keydown', onDocumentEscape)
+  desktopQuery?.removeEventListener('change', onDesktopChange)
 })
 
 const arrowButton = {
@@ -99,8 +204,8 @@ const arrowButton = {
     <div
       ref="rootEl"
       class="relative flex flex-col overflow-hidden border-b border-default bg-white lg:flex-row lg:rounded-b-sm lg:border-x"
-      @mouseleave="clearPick"
-      @keydown.escape="clearPick"
+      @mouseleave="onMouseLeave"
+      @keydown.escape="closeFromEscape"
       @focusout="onFocusOut"
     >
       <!-- Always-open desktop category column, matching Header.vue's mega-menu -->
@@ -110,10 +215,19 @@ const arrowButton = {
         aria-label="Toate categoriile"
         class="hidden w-80 shrink-0 border-r border-default bg-white py-2 lg:block"
       >
-        <ul>
+        <ul
+          @keydown.down.prevent="movePick(1)"
+          @keydown.up.prevent="movePick(-1)"
+          @keydown.home.prevent="movePick(-categories.length)"
+          @keydown.end.prevent="movePick(categories.length)"
+        >
           <li v-for="cat in categories" :key="cat.id">
             <NuxtLink
+              :id="`home-category-${cat.id}`"
               :to="cat.to"
+              :tabindex="cat.id === activeCategoryId ? 0 : -1"
+              :aria-expanded="cat.id === picked?.id"
+              :aria-controls="cat.id === picked?.id ? 'home-subcategories' : undefined"
               class="relative flex h-9 w-full items-center justify-between px-4 text-left text-sm text-highlighted transition-colors"
               :class="
                 cat.id === picked?.id
@@ -121,8 +235,8 @@ const arrowButton = {
                   : 'hover:bg-elevated'
               "
               @mouseenter="pick(cat.id)"
-              @focus="pick(cat.id)"
-              @keydown.right.prevent="focusPanel"
+              @focus="onCategoryFocus(cat.id)"
+              @keydown.right.prevent="focusPanel(cat.id)"
             >
               <span>{{ cat.label }}</span>
               <UIcon
@@ -135,8 +249,49 @@ const arrowButton = {
         </ul>
       </nav>
 
-      <!-- Banner carousel with flush subcategories overlay on category hover -->
-      <div class="relative min-w-0 flex-1 overflow-hidden bg-white">
+      <!-- Subcategories panel: placed right after #home-categories in DOM order so
+           Tab steps directly from the active category into its subcategories,
+           while overlaying flush on top of the banner carousel. -->
+      <div
+        v-if="picked"
+        id="home-subcategories"
+        ref="panelEl"
+        role="region"
+        aria-labelledby="home-subcategories-title"
+        class="hidden overflow-y-auto bg-white px-8 py-6 lg:absolute lg:inset-y-0 lg:right-0 lg:left-80 lg:z-10 lg:block"
+        @keydown.left.prevent="focusActiveCategory"
+      >
+        <div class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3">
+          <h2 id="home-subcategories-title" class="text-2xl font-semibold text-highlighted">
+            {{ picked.label }}
+          </h2>
+          <NuxtLink
+            :to="picked.to"
+            class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
+          >
+            Toate produsele
+            <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
+          </NuxtLink>
+        </div>
+        <ul class="columns-3 gap-8">
+          <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
+            <NuxtLink
+              :to="sub.to"
+              class="block py-1.5 text-default hover:text-primary hover:underline"
+            >
+              {{ sub.label }}
+            </NuxtLink>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Banner carousel (inert + hidden from assistive tech while subcategories cover it) -->
+      <div
+        ref="carouselWrap"
+        class="relative min-w-0 flex-1 overflow-hidden bg-white"
+        :inert="Boolean(picked)"
+        :aria-hidden="picked ? 'true' : undefined"
+      >
         <UCarousel
           ref="carousel"
           v-slot="{ item, index }"
@@ -178,35 +333,6 @@ const arrowButton = {
             />
           </NuxtLink>
         </UCarousel>
-
-        <!-- Subcategories panel: overlays flush on top of the banner carousel -->
-        <div
-          v-if="picked"
-          id="home-subcategories"
-          ref="panelEl"
-          class="absolute inset-0 z-10 hidden overflow-y-auto bg-white px-8 py-6 lg:block"
-        >
-          <div class="mb-5 flex items-baseline justify-between gap-4 border-b border-default pb-3">
-            <h2 class="text-2xl font-semibold text-highlighted">{{ picked.label }}</h2>
-            <NuxtLink
-              :to="picked.to"
-              class="flex shrink-0 items-center gap-1 text-sm font-semibold text-primary hover:underline"
-            >
-              Toate produsele
-              <UIcon name="i-lucide-arrow-right" class="size-4" aria-hidden="true" />
-            </NuxtLink>
-          </div>
-          <ul class="columns-3 gap-8">
-            <li v-for="sub in picked.children" :key="sub.id" class="break-inside-avoid">
-              <NuxtLink
-                :to="sub.to"
-                class="block py-1.5 text-default hover:text-primary hover:underline"
-              >
-                {{ sub.label }}
-              </NuxtLink>
-            </li>
-          </ul>
-        </div>
       </div>
     </div>
   </UContainer>
