@@ -73,31 +73,6 @@ const productLink = (category: string, slug: string): RouteLocationRaw => ({
 
 export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
   {
-    title: 'Hartie copiator A4 si A3',
-    text: 'Topuri de 500 de coli pentru imprimanta si copiator.',
-    to: { name: 'c-slug', params: { slug: 'hartie-copiator-alba' } },
-    photos: [
-      {
-        src: `${CDN}/products/hartie-copiator-a4-navigator-80g-500top_25466_1_1697507470.jpg`,
-        alt: 'Hartie copiator A4 Navigator 80g',
-        to: productLink('hartie-copiator-alba', 'hartie-copiator-a4-navigator-80g-500top')
-      },
-      {
-        src: `${CDN}/products/hartie-copiator-a4-80g-500-colitop-primecopy-deli_29080_1_1794451849.jpg`,
-        alt: 'Hartie copiator A4 Deli PrimeCopy 80g',
-        to: productLink(
-          'hartie-copiator-alba',
-          'hartie-copiator-a4-80g-500-coli-top-primecopy-deli'
-        )
-      },
-      {
-        src: `${CDN}/products/hartie-copiator-a3-business-80g-500top-xerox_13199_1_1763002845.jpg`,
-        alt: 'Hartie copiator A3 Xerox Business 80g',
-        to: productLink('hartie-copiator-alba', 'hartie-copiator-a3-business-80g-500top-xerox')
-      }
-    ]
-  },
-  {
     title: 'Organizare si arhivare',
     text: 'Bibliorafturi, dosare, separatoare si cutii pentru documente.',
     to: { name: 'c-slug', params: { slug: 'organizare-si-arhivare' } },
@@ -225,6 +200,31 @@ export const HOME_PROMO_SLIDES: HomePromoSlide[] = [
         src: `${CDN}/products/calculator-stiintific-12dig-300f-bleu-degrade-deli_27765_1_1756432270.jpg`,
         alt: 'Calculator stiintific Deli',
         to: productLink('calculatoare-birou', 'calculator-stiintific-12dig-300f-bleu-degrade-deli')
+      }
+    ]
+  },
+  {
+    title: 'Hartie copiator A4 si A3',
+    text: 'Topuri de 500 de coli pentru imprimanta si copiator.',
+    to: { name: 'c-slug', params: { slug: 'hartie-copiator-alba' } },
+    photos: [
+      {
+        src: `${CDN}/products/hartie-copiator-a4-navigator-80g-500top_25466_1_1697507470.jpg`,
+        alt: 'Hartie copiator A4 Navigator 80g',
+        to: productLink('hartie-copiator-alba', 'hartie-copiator-a4-navigator-80g-500top')
+      },
+      {
+        src: `${CDN}/products/hartie-copiator-a4-80g-500-colitop-primecopy-deli_29080_1_1794451849.jpg`,
+        alt: 'Hartie copiator A4 Deli PrimeCopy 80g',
+        to: productLink(
+          'hartie-copiator-alba',
+          'hartie-copiator-a4-80g-500-coli-top-primecopy-deli'
+        )
+      },
+      {
+        src: `${CDN}/products/hartie-copiator-a3-business-80g-500top-xerox_13199_1_1763002845.jpg`,
+        alt: 'Hartie copiator A3 Xerox Business 80g',
+        to: productLink('hartie-copiator-alba', 'hartie-copiator-a3-business-80g-500top-xerox')
       }
     ]
   }

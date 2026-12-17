@@ -21,7 +21,9 @@ useHead({
     <UContainer class="my-6 flex flex-col gap-10 lg:my-10 lg:gap-12">
       <CategoryCarousel :category-id="162" />
       <CategoryCarousel :category-id="73" />
-      <HomePromoSlideshow />
+    </UContainer>
+    <HomePromoSlideshow />
+    <UContainer class="my-6 flex flex-col gap-10 lg:my-10 lg:gap-12">
       <HomeBrands />
       <HomeAbout />
     </UContainer>
