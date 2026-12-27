@@ -284,11 +284,11 @@ const iconButtonUi = { leadingIcon: 'size-6' }
       </div>
     </UContainer>
   </div>
-  <div class="bg-paper-900 px-4 py-1.5 text-center text-xs text-paper-100 lg:hidden">
+  <div class="bg-paper-900 px-4 py-0.5 text-center text-xs text-paper-100 lg:hidden">
     <span class="whitespace-nowrap">{{ promises[0]!.text }} · </span>
-    <a href="tel:+40751022882" class="whitespace-nowrap">
+    <a href="tel:+40751022882" class="inline-flex min-h-8 items-center whitespace-nowrap">
       <span class="font-semibold text-white underline">0751 022 882</span>
-      <span> (L-V, 9-18)</span>
+      <span>&nbsp;(L-V, 9-18)</span>
     </a>
   </div>
 
@@ -308,7 +308,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
         color="neutral"
         variant="ghost"
         size="xl"
-        class="-ml-2 lg:hidden"
+        class="-ml-2 size-11 justify-center lg:hidden"
         aria-label="Meniu"
         :aria-expanded="isNavOpen"
         @click="openNav"

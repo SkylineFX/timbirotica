@@ -225,7 +225,7 @@ onUnmounted(stopPreview)
       :aria-expanded="showsListbox"
       :aria-controls="showsListbox ? LISTBOX_ID : undefined"
       :aria-activedescendant="activeOptionId"
-      :ui="{ base: 'h-11 text-sm' }"
+      :ui="{ base: 'h-11 pe-11 text-sm', trailing: 'pe-0' }"
       @update:model-value="onType"
       @keydown.down.prevent="moveActive(1)"
       @keydown.up.prevent="moveActive(-1)"
@@ -237,7 +237,7 @@ onUnmounted(stopPreview)
           variant="link"
           icon="i-lucide-search"
           size="md"
-          class="p-0"
+          class="size-11 justify-center p-0"
           aria-label="Cauta"
           @click="performSearch"
         />

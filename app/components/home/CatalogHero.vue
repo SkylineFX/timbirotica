@@ -323,7 +323,7 @@ const arrowButton = {
               arrows: 'max-sm:hidden',
               prev: 'start-4 sm:start-4',
               next: 'end-4 sm:end-4',
-              dots: 'bottom-2.5 inset-x-auto left-1/2 -translate-x-1/2 gap-2 rounded-full bg-white/65 px-2.5 py-1.5 backdrop-blur-xs',
+              dots: 'bottom-2.5 inset-x-auto left-1/2 -translate-x-1/2 gap-2 rounded-full bg-white/65 px-2.5 py-1.5 backdrop-blur-xs empty:hidden',
               dot: 'size-1.5 bg-paper-900/30 after:-inset-1 data-[state=active]:bg-paper-900'
             }"
           >

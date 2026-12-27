@@ -26,7 +26,7 @@ const shown = computed(() => (brands.value ?? []).filter((b) => b.image).slice(0
       </UButton>
     </div>
     <ul
-      class="grid grid-cols-3 overflow-hidden rounded-sm border border-default bg-default sm:grid-cols-4 lg:grid-cols-6 [&>li]:-me-px [&>li]:-mb-px [&>li]:border-e [&>li]:border-b [&>li]:border-default"
+      class="grid grid-cols-3 overflow-hidden rounded-sm border border-default bg-default md:grid-cols-6 [&>li]:-me-px [&>li]:-mb-px [&>li]:border-e [&>li]:border-b [&>li]:border-default"
     >
       <li v-for="brand in shown" :key="brand.to">
         <NuxtLink
