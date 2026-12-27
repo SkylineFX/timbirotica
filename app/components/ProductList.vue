@@ -66,14 +66,16 @@ const sort = computed({
   }
 })
 
+const cleanedPrices = computed(() => cleanPriceQuery(route.query.minPrice, route.query.maxPrice))
+
 const fetchQuery = computed(() => {
   return {
     ...props.apiQuery,
     page: page.value,
     sort: sort.value,
     limit: limit.value,
-    minPrice: route.query.minPrice,
-    maxPrice: route.query.maxPrice,
+    minPrice: cleanedPrices.value.minPrice,
+    maxPrice: cleanedPrices.value.maxPrice,
     available: route.query.available,
     sub: route.query.sub,
     b: route.query.b
@@ -104,6 +106,7 @@ const facets = computed(
 watch(
   () => [route.query.minPrice, route.query.maxPrice],
   ([rawMin, rawMax]) => {
+    if (!import.meta.client) return
     const kept = cleanPriceQuery(rawMin, rawMax)
     if (kept.minPrice === rawMin && kept.maxPrice === rawMax) return
     const next: LocationQueryRaw = {

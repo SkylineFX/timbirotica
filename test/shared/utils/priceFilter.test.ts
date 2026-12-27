@@ -15,6 +15,7 @@ describe('cleanPriceQuery', () => {
     expect(cleanPriceQuery('2', 'Infinity')).toEqual({ minPrice: '2' })
     expect(cleanPriceQuery(['1', '2'], '20')).toEqual({ maxPrice: '20' })
     expect(cleanPriceQuery('', null)).toEqual({})
+    expect(cleanPriceQuery('   ', '\t')).toEqual({})
   })
 
   it('drops both when the minimum is above the maximum', () => {

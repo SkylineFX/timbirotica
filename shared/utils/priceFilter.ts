@@ -5,11 +5,13 @@
 
 type QueryValue = string | null | (string | null)[] | undefined
 
-const readPrice = (value: QueryValue): number | null | 'invalid' => {
-  if (value == null || value === '') return null
+const readPrice = (value: QueryValue): { num: number; raw: string } | null | 'invalid' => {
+  if (value == null) return null
   if (typeof value !== 'string') return 'invalid'
-  const n = Number(value)
-  return Number.isFinite(n) && n >= 0 ? n : 'invalid'
+  const raw = value.trim()
+  if (!raw) return null
+  const num = Number(raw)
+  return Number.isFinite(num) && num >= 0 ? { num, raw } : 'invalid'
 }
 
 /**
@@ -22,9 +24,11 @@ export function cleanPriceQuery(
 ): { minPrice?: string; maxPrice?: string } {
   const min = readPrice(minPrice)
   const max = readPrice(maxPrice)
-  if (typeof min === 'number' && typeof max === 'number' && min > max) return {}
+  if (min && min !== 'invalid' && max && max !== 'invalid' && min.num > max.num) {
+    return {}
+  }
   return {
-    ...(typeof min === 'number' ? { minPrice: minPrice as string } : {}),
-    ...(typeof max === 'number' ? { maxPrice: maxPrice as string } : {})
+    ...(min && min !== 'invalid' ? { minPrice: min.raw } : {}),
+    ...(max && max !== 'invalid' ? { maxPrice: max.raw } : {})
   }
 }
