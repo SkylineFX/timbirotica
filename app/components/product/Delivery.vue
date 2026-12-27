@@ -41,7 +41,7 @@ const ways = computed(() => [
 ])
 const promises = [
   'Factura proforma pe email',
-  // Cash on delivery is switched off at checkout (cashPaymentEnabled in
+  // Cash on delivery is switched off at checkout (paymentMethod in
   // pages/checkout.vue): add "sau ramburs" back when it is switched on.
   'Plata prin transfer bancar',
   `Retur in ${RETURN_WINDOW_DAYS} zile`

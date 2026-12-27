@@ -18,6 +18,10 @@ describe('stripDiacriticsDeep', () => {
     ).toEqual({ modal: { close: 'Inchide' }, carousel: { next: 'Urmator' } })
   })
 
+  it('preserves arrays while stripping nested strings', () => {
+    expect(stripDiacriticsDeep(['Închide', 'Următor'])).toEqual(['Inchide', 'Urmator'])
+  })
+
   it('does not change the original', () => {
     const messages = { close: 'Închide' }
     stripDiacriticsDeep(messages)

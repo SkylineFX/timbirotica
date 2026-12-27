@@ -10,6 +10,7 @@ export function stripDiacritics(text: string): string {
 /** A copy of nested texts (objects of strings) without diacritics. */
 export function stripDiacriticsDeep<T>(value: T): T {
   if (typeof value === 'string') return stripDiacritics(value) as T
+  if (Array.isArray(value)) return value.map(stripDiacriticsDeep) as T
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, inner]) => [key, stripDiacriticsDeep(inner)])
