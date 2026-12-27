@@ -31,10 +31,14 @@ const megaToggle = useTemplateRef('megaToggle')
 const accountToggle = useTemplateRef('accountToggle')
 const accountMenuRef = useTemplateRef('accountMenuRef')
 
-function closeAll() {
+function closeHeaderMenus() {
   isMegaOpen.value = false
-  isNavOpen.value = false
   isAccountOpen.value = false
+}
+
+function closeAll() {
+  closeHeaderMenus()
+  isNavOpen.value = false
 }
 
 function onNavAfterLeave() {
@@ -317,7 +321,10 @@ const iconButtonUi = { leadingIcon: 'size-6' }
         <NuxtImg src="/logo.svg" alt="Timbirotica" class="h-6 w-auto lg:h-8" />
       </NuxtLink>
 
-      <div class="order-last w-full lg:order-none lg:max-w-2xl lg:flex-1">
+      <div
+        class="order-last w-full lg:order-none lg:max-w-2xl lg:flex-1"
+        @focusin="closeHeaderMenus"
+      >
         <SearchInput v-model="searchQuery" @search="performSearch" />
       </div>
 
@@ -414,6 +421,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           :ui="iconButtonUi"
           @click="
             () => {
+              closeHeaderMenus()
               isFavoritesOpen = true
             }
           "
@@ -432,6 +440,7 @@ const iconButtonUi = { leadingIcon: 'size-6' }
           :loading="isLoading"
           @click="
             () => {
+              closeHeaderMenus()
               isCartOpen = true
             }
           "

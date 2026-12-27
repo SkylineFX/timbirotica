@@ -130,6 +130,11 @@ watch(wantedQuery, (q) => {
   timer = setTimeout(() => void loadPreview(q), 300)
 })
 
+function onEscape(event: KeyboardEvent) {
+  if (showsPanel.value) event.stopPropagation()
+  dismissed.value = true
+}
+
 function onFocusOut(event: FocusEvent) {
   hasFocus.value = containerRef.value?.contains(event.relatedTarget as Node | null) ?? false
 }
@@ -210,7 +215,7 @@ onUnmounted(stopPreview)
     class="relative z-60 w-full"
     @focusin="hasFocus = true"
     @focusout="onFocusOut"
-    @keydown.escape="dismissed = true"
+    @keydown.escape="onEscape"
   >
     <UInput
       :id="INPUT_ID"
