@@ -360,7 +360,11 @@ async function saveAddress(value: AddressValue): Promise<number> {
     method: 'POST',
     body: { ...value, phone: value.phone.replace(/\s+/g, '') }
   })
-  return savedId(created)
+  const id = savedId(created)
+  if (created && !userAddresses.value?.some((a) => a.id === id)) {
+    userAddresses.value = [...(userAddresses.value ?? []), created]
+  }
+  return id
 }
 async function saveTypedPlaces() {
   const need = needed.value
@@ -382,7 +386,11 @@ async function saveTypedPlaces() {
         method: 'POST',
         body: billingAddressSchema.parse(company.value)
       })
-      companyChoice.value = savedId(created)
+      const id = savedId(created)
+      if (created && !userCompanies.value?.some((c) => c.id === id)) {
+        userCompanies.value = [...(userCompanies.value ?? []), created]
+      }
+      companyChoice.value = id
       savedAny = true
     }
   } finally {
@@ -405,6 +413,10 @@ async function submitOrder() {
   problem.value = null
   if (!isEmailVerified.value) {
     problem.value = { kind: 'email', text: 'Confirma intai adresa de email (linkul din email).' }
+    return
+  }
+  if (cartItems.value.length === 0) {
+    problem.value = { kind: 'other', text: 'Cosul este gol.' }
     return
   }
   showFieldErrors.value = true
