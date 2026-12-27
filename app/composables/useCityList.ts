@@ -11,7 +11,10 @@ export function useCityList(place: Ref<{ county: string | undefined; city: strin
     async (county, oldCounty) => {
       if (oldCounty !== undefined && county !== oldCounty) place.value.city = ''
       cities.value = []
-      if (!county) return
+      if (!county) {
+        loadingCities.value = false
+        return
+      }
       loadingCities.value = true
       try {
         const list = await $fetch('/api/locations/cities', { params: { countyName: county } })
