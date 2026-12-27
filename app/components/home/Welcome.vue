@@ -28,7 +28,7 @@ const chip =
         >
           Birotica si papetarie pentru birou, scoala si acasa
         </h2>
-        <p class="text-muted">Peste 10.000 de produse la preturi bune.</p>
+        <p class="text-muted">Peste 10.000 de produse la preturi avantajoase.</p>
         <ul class="mt-2 grid gap-2">
           <li v-for="item in HOME_PROMISES" :key="item.text" class="flex items-center gap-3">
             <UIcon :name="item.icon" class="size-5 shrink-0 text-muted" aria-hidden="true" />

@@ -51,6 +51,7 @@ public/temporary
 # AI Assistant & IDE State
 .claude/
 .agents/
+skills-lock.json
 .impeccable/
 CLAUDE.md
 AGENTS.md

@@ -78,12 +78,12 @@ components:
 
 ## Overview
 
-A calm, practical office-supply shop for companies and individuals alike. A warm paper-coloured page with white panels, thin borders and no shadows; dense, so many products fit on a screen. Orange is used for one thing, acting or buying, and the shop's promises (phone, personal pickup, proforma for companies, free shipping) are shown where people decide.
+A calm, practical office-supply shop for companies and individuals alike. A neutral light-grey page (`#F8F8F8`) with white panels, thin borders and no shadows; dense, so many products fit on a screen. Orange is used for one thing, acting or buying, and the shop's promises (phone, personal pickup, free shipping, returns) are shown where people decide.
 
 **Key Characteristics:**
 
 - One accent: orange for the main action and the current place, never decoration.
-- One warm grey family (`paper`), tinted toward the orange.
+- One neutral grey scale (`paper`): crisp neutral light surfaces (`paper-50` to `paper-300`) paired with warm dark ink (`paper-400` to `paper-950`).
 - One radius, 4 px.
 - Flat: borders separate surfaces; only overlays (panels, menus) float.
 - One readable font, Source Sans 3, with codes in Source Code Pro.
@@ -153,6 +153,10 @@ Flat. Surfaces are separated by 1 px borders. Only overlays (cart and favorites 
 ## Shapes
 
 One radius: `--ui-radius` is 4 px, and Tailwind's `rounded-sm`, `rounded-md` and `rounded-lg` all equal it (`main.css`), so Nuxt UI's buttons, fields, badges and cards match. `rounded-full` for round things (count bubbles, avatars, dots).
+
+## Motion
+
+Shared curves live in `app/assets/main.css` (`--motion-ease-out`, `--motion-ease-in-out`, `--motion-ease-drawer`), prefixed so they never shadow Tailwind's `--ease-out`. Transitions animate `transform`/`scale`/`opacity` only, stay under 300 ms, and ship with `prefers-reduced-motion: reduce` opacity-only fallbacks. Hover transforms (`PromoSlideshow`) are gated behind `@media (hover: hover) and (pointer: fine)`. Primary solid buttons give tactile press feedback (`active:scale-[0.97]`, `150 ms`).
 
 ## Components
 
@@ -224,7 +228,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 - **Docked categories and banner carousel** (`HomeCatalogHero`): full-width white band (`bg-white border-b border-default`) sitting flush under the header on desktop (`max-w-7xl`). A `#F8F8F8` (`bg-page`) 320 px column lists all 17 top-level categories with roving `tabindex` (`Up`/`Down`/`Home`/`End` move between categories; `Tab` or `Right` enters the subcategories panel directly and `Left` returns to the category), matching `#header-categories`; hovering or focusing a category highlights it (`bg-white` with a 3 px logo-orange left bar) and overlays the white subcategories panel (`h2`, "Toate produsele", 3 columns) right after the category rail in DOM order, flush over the banner carousel while setting `inert` and `aria-hidden="true"` on the occluded carousel. Clicking a category navigates to it; `Escape` (returning focus to the active category without reopening), clicking outside, or leaving the block hides the overlay so `Tab` reaches the visible banner carousel. Beside it, the banner carousel autoplays every 10 s (disabled under `prefers-reduced-motion`), pauses on hover, focus or open subcategories, and runs edge-to-edge flush under the header on phones.
 - **Product rows:** `Produse recomandate` sits directly below the hero as a static product grid (`2×2` on phones, `3×3` on tablets, `5×2` on desktop, putting real products on the first screen without overwhelming mobile scroll), followed by the full-width white welcome band, then `Hartie copiator alba` and `Pixuri` as horizontal sliders (`Produse noi` follows as its own feature with an index migration). Every carousel `ProductRow` uses `basis-[46%]` on phones so the third card peeks in from the right edge, and turns the title bar's bottom border into a live `2 px` ink scroll-progress bar whenever the row overflows.
-- **Welcome band** (`HomeWelcome`): full-width white band with top and bottom hairline borders (`bg-white border-y border-default`), with `h2` "Birotica si papetarie pentru birou, scoala si acasa", "Peste 10.000 de produse la preturi bune.", the four shop promises with icons, "Cautate des" (`h3`) as 44 px round `#F8F8F8` chips, and "Toate cele 17 categorii".
+- **Welcome band** (`HomeWelcome`): full-width white band with top and bottom hairline borders (`bg-white border-y border-default`), with `h2` "Birotica si papetarie pentru birou, scoala si acasa", "Peste 10.000 de produse la preturi avantajoase.", the shop promises with icons and phone line, "Cautate des" (`h3`) as 44 px round `#F8F8F8` chips, and "Toate cele 17 categorii".
 - **Featured slideshow** (`HomePromoSlideshow`): a full-width white band with top and bottom hairline borders (`bg-white border-y border-default`) just before `Producatori`, with three clickable product cutouts directly on the white surface (one large, two small on desktop; three equal squares on phones; subtle scale on hover) and a bottom control bar with dots, counter and round prev/next arrows. Showcases six core categories starting with `Organizare si arhivare` (`Hartie copiator A4 si A3` sits at the end so it doesn't repeat the copy paper carousel directly above), no autoplay.
 - **Brands and about** (`HomeBrands`, `HomeAbout`): 18 static brand logos in one bordered white panel separated by 1 px lines (replacing the endless marquee), followed by the "Despre Timbirotica" paragraph.
 
