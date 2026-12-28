@@ -51,6 +51,8 @@ const showsListbox = computed(
 )
 
 // Keyboard highlight inside the suggestions list (-1 means the input itself).
+// Only the arrow keys choose a suggestion, never the mouse: the list can open
+// under a resting mouse, and Enter must still search for the typed text.
 const activeIndex = ref(-1)
 const activeOptionId = computed(() =>
   showsListbox.value && activeIndex.value >= 0 && products.value[activeIndex.value]
@@ -271,7 +273,6 @@ onUnmounted(stopPreview)
           role="listbox"
           aria-label="Sugestii produse"
           class="flex min-h-0 flex-1 flex-col divide-y divide-default overflow-y-auto"
-          @mouseleave="activeIndex = -1"
         >
           <li v-for="(product, index) in products" :key="product.id" role="none">
             <NuxtLink
@@ -281,7 +282,6 @@ onUnmounted(stopPreview)
               :aria-selected="activeIndex === index"
               class="flex items-center gap-3 p-3 transition-colors"
               :class="activeIndex === index ? 'bg-elevated' : 'hover:bg-elevated'"
-              @mouseenter="activeIndex = index"
               @click="onProductClick"
             >
               <div
