@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { LocationQueryRaw, RouteLocationRaw } from 'vue-router'
+import { parsePriceText } from '~~/shared/utils/priceFilter'
 
 export type FacetItem = { slug: string; name: string; count: number }
 export type Facets = {
@@ -102,11 +103,6 @@ const queryPrice = (value: unknown, fallback: number) => {
 }
 // "12" or "12,50": whole lei without decimals, so the fields read like prices people type.
 const fieldText = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ','))
-// Reads "12", "12,5", "12.5" and "1.200,50".
-const parseField = (text: string) => {
-  const plain = text.replace(/\s|lei/gi, '')
-  return Number(plain.includes(',') ? plain.replace(/\./g, '').replace(',', '.') : plain)
-}
 
 const range = ref<number[]>([0, 0])
 const minText = ref('')
@@ -155,7 +151,7 @@ const setInQuery = (value: unknown) => {
 }
 const fieldPrice = (text: string, current: number | null, edge: number | undefined) => {
   if (!text.trim()) return null
-  const n = parseField(text)
+  const n = parsePriceText(text)
   if (!Number.isFinite(n) || n < 0) return undefined
   if (n === current) return n
   return n === edge ? null : n

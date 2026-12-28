@@ -32,3 +32,17 @@ export function cleanPriceQuery(
     ...(max && max !== 'invalid' ? { maxPrice: max.raw } : {})
   }
 }
+
+// "1.200" and "1.200.000": dots between groups of three digits, as the shop
+// writes thousands. "0.125" isn't one.
+const DOTTED_THOUSANDS = /^[1-9]\d{0,2}(\.\d{3})+$/
+
+/**
+ * Reads a price as shoppers type it: "12", "12,5", "12.5", "1.200" and
+ * "1.200,50". NaN when it isn't a price.
+ */
+export function parsePriceText(text: string): number {
+  const plain = text.replace(/\s|lei/gi, '')
+  if (plain.includes(',')) return Number(plain.replace(/\./g, '').replace(',', '.'))
+  return Number(DOTTED_THOUSANDS.test(plain) ? plain.replace(/\./g, '') : plain)
+}

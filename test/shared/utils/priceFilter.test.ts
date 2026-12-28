@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cleanPriceQuery } from '~~/shared/utils/priceFilter'
+import { cleanPriceQuery, parsePriceText } from '~~/shared/utils/priceFilter'
 
 describe('cleanPriceQuery', () => {
   it('keeps limits whatever the category costs', () => {
@@ -20,5 +20,27 @@ describe('cleanPriceQuery', () => {
 
   it('drops both when the minimum is above the maximum', () => {
     expect(cleanPriceQuery('50', '10')).toEqual({})
+  })
+})
+
+describe('parsePriceText', () => {
+  it('reads whole and decimal prices, with a comma or a dot', () => {
+    expect(parsePriceText('12')).toBe(12)
+    expect(parsePriceText('12,5')).toBe(12.5)
+    expect(parsePriceText('12.5')).toBe(12.5)
+    expect(parsePriceText('12.50')).toBe(12.5)
+    expect(parsePriceText('0.125')).toBe(0.125)
+    expect(parsePriceText(' 1 200 lei ')).toBe(1200)
+  })
+
+  it('reads a dot before groups of three digits as thousands', () => {
+    expect(parsePriceText('1.200')).toBe(1200)
+    expect(parsePriceText('1.200.000')).toBe(1200000)
+    expect(parsePriceText('1.200,50')).toBe(1200.5)
+  })
+
+  it('gives NaN for text that is not a price', () => {
+    expect(parsePriceText('abc')).toBeNaN()
+    expect(parsePriceText('1.2.3')).toBeNaN()
   })
 })
