@@ -51,6 +51,8 @@ watch(zoomOpen, (open, _, onCleanup) => {
     return
   }
   const onKeydown = (e: KeyboardEvent) => {
+    // With the focus inside the carousel, UCarousel has already moved the photo.
+    if (e.defaultPrevented) return
     if (e.key === 'ArrowLeft') {
       e.preventDefault()
       zoomStep(-1)
