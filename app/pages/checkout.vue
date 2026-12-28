@@ -43,11 +43,8 @@ onMounted(() => {
   syncCart()
 })
 
-const { data: userAddresses, refresh: refreshAddresses } =
-  await useFetch<SavedAddress[]>('/api/user/addresses')
-const { data: userCompanies, refresh: refreshCompanies } = await useFetch<SavedBillingAddress[]>(
-  '/api/user/billing-addresses'
-)
+const { data: userAddresses } = await useFetch<SavedAddress[]>('/api/user/addresses')
+const { data: userCompanies } = await useFetch<SavedBillingAddress[]>('/api/user/billing-addresses')
 // The account's names and phone, to start a new address with.
 const { data: userProfile } = await useFetch('/api/user')
 // The counties for every address and company form on the page, loaded once.
@@ -109,7 +106,7 @@ async function resendVerificationEmail() {
 // The link is often opened on a phone while this page stays open on a
 // computer, so nothing here tells the page about it. Until the address is
 // confirmed, check every 10 seconds while the page is visible, and when the
-// customer comes back to it. The order button then unlocks by itself.
+// customer comes back to it. The order then goes through without a reload.
 const VERIFICATION_CHECK_MS = 10_000
 let verificationTimer: ReturnType<typeof setInterval> | null = null
 
@@ -351,7 +348,9 @@ watch(hasFieldErrors, (has) => {
 })
 
 // Saves a typed address or company and picks it, so a second click (after a
-// changed price, say) uses it rather than saving it again.
+// changed price, say) uses it rather than saving it again. The saved one joins
+// the list here, without loading the list again: a load that fails empties it,
+// and the page then shows fields to edit while the order uses the saved place.
 function savedId(created: { id: number } | undefined): number {
   if (!created) throw new Error('Nu am putut salva adresa. Incearca din nou.')
   return created.id
@@ -369,35 +368,25 @@ async function saveAddress(value: AddressValue): Promise<number> {
 }
 async function saveTypedPlaces() {
   const need = needed.value
-  let savedAny = false
-  try {
-    if (need.delivery && deliveryChoice.value === 'new') {
-      deliveryChoice.value = await saveAddress(deliveryAddress.value)
-      savedAny = true
-      // Unused invoice fields start from it, should the customer switch to
-      // pickup after a failed order.
-      if (!need.billing && billingChoice.value === 'new') billingChoice.value = deliveryChoice.value
+  if (need.delivery && deliveryChoice.value === 'new') {
+    deliveryChoice.value = await saveAddress(deliveryAddress.value)
+    // Unused invoice fields start from it, should the customer switch to
+    // pickup after a failed order.
+    if (!need.billing && billingChoice.value === 'new') billingChoice.value = deliveryChoice.value
+  }
+  if (need.billing && billingChoice.value === 'new') {
+    billingChoice.value = await saveAddress(billingAddress.value)
+  }
+  if (need.company && companyChoice.value === 'new') {
+    const created = await $fetch('/api/user/billing-addresses', {
+      method: 'POST',
+      body: billingAddressSchema.parse(company.value)
+    })
+    const id = savedId(created)
+    if (created && !userCompanies.value?.some((c) => c.id === id)) {
+      userCompanies.value = [...(userCompanies.value ?? []), created]
     }
-    if (need.billing && billingChoice.value === 'new') {
-      billingChoice.value = await saveAddress(billingAddress.value)
-      savedAny = true
-    }
-    if (need.company && companyChoice.value === 'new') {
-      const created = await $fetch('/api/user/billing-addresses', {
-        method: 'POST',
-        body: billingAddressSchema.parse(company.value)
-      })
-      const id = savedId(created)
-      if (created && !userCompanies.value?.some((c) => c.id === id)) {
-        userCompanies.value = [...(userCompanies.value ?? []), created]
-      }
-      companyChoice.value = id
-      savedAny = true
-    }
-  } finally {
-    // Refresh even on a partial save so any already-saved place switches to
-    // its read-only CheckoutPicked view instead of staying editable.
-    if (savedAny) await Promise.all([refreshAddresses(), refreshCompanies()])
+    companyChoice.value = id
   }
 }
 
