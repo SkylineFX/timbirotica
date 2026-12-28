@@ -3,21 +3,14 @@ import {
   COURIER_DELIVERY_DAYS,
   COURIER_SHIPPING_COST,
   FREE_SHIPPING_THRESHOLD,
+  PICKUP_READY_DAYS,
   RETURN_WINDOW_DAYS
 } from '~~/shared/constants/order'
-import { formatPickupReadyDate } from '~~/shared/utils/format'
 
 // The product page's "Livrare si retur": the two ways to get the product, with
 // what each costs for this product alone, the shop's promises and the phone.
 // An unavailable product keeps the costs and drops the delivery times.
 const props = defineProps<{ price: number; available: boolean }>()
-
-// Keep SSR and initial hydration in sync across the 14:00 / midnight boundary,
-// then refresh on mount so long-lived tabs stay current.
-const pickupReadyNote = useState('pickup-ready-note', () => formatPickupReadyDate())
-onMounted(() => {
-  pickupReadyNote.value = formatPickupReadyDate()
-})
 
 const freeCourier = computed(() => props.price >= FREE_SHIPPING_THRESHOLD)
 const ways = computed(() => [
@@ -36,7 +29,7 @@ const ways = computed(() => [
     icon: 'i-lucide-store',
     title: 'Ridicare personala',
     cost: 'Gratuit',
-    note: props.available ? pickupReadyNote.value : ''
+    note: props.available ? `Gata in cel mult ${PICKUP_READY_DAYS} zile lucratoare` : ''
   }
 ])
 const promises = [

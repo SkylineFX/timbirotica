@@ -2,7 +2,7 @@
 // After "Plaseaza comanda" (redesign section 7): the order's number, what
 // happens next and the phone number. The checkout opens it with the order's
 // number, payment and delivery in the query.
-import { COURIER_DELIVERY_DAYS } from '~~/shared/constants/order'
+import { COURIER_DELIVERY_DAYS, PICKUP_READY_DAYS } from '~~/shared/constants/order'
 
 definePageMeta({
   middleware: ['authenticated']
@@ -19,8 +19,7 @@ if (!orderNumber) {
 
 // Today's texts (the delivery-time rule is the owner's open question).
 const COURIER_NOTE = `Livrarea se face in ${COURIER_DELIVERY_DAYS} zile lucratoare de la primirea facturii proforme pe mail, dupa ce comanda a fost confirmata.`
-const PICKUP_NOTE =
-  'Comanda va fi pregatita in maximum 2 zile lucratoare de la confirmare. Te vom anunta cand aceasta este gata de ridicare.'
+const PICKUP_NOTE = `Comanda va fi pregatita in maximum ${PICKUP_READY_DAYS} zile lucratoare de la confirmare. Te vom anunta cand aceasta este gata de ridicare.`
 // Cash on delivery is turned off, but an order placed with it still lands here.
 const payment = cash
   ? pickup

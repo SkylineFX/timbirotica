@@ -12,7 +12,8 @@ import {
   COURIER_DELIVERY_DAYS,
   COURIER_SHIPPING_COST,
   getCourierShippingCost,
-  type ShippingMethod
+  type ShippingMethod,
+  PICKUP_READY_DAYS
 } from '~~/shared/constants/order'
 import { addressFormSchema } from '~~/shared/schemas/address'
 import { billingAddressSchema } from '~~/shared/schemas/billingAddress'
@@ -283,7 +284,7 @@ const courierPrice = computed(() =>
   courierShippingCost.value === 0 ? 'Gratuit' : lei(COURIER_SHIPPING_COST)
 )
 const COURIER_SHORT = `${COURIER_DELIVERY_DAYS} zile lucratoare de la confirmarea comenzii`
-const PICKUP_SHORT = 'Sector 6 · gata in cel mult 2 zile lucratoare'
+const PICKUP_SHORT = `Sector 6 · gata in cel mult ${PICKUP_READY_DAYS} zile lucratoare`
 // Pickup has no delivery address, so its parts are numbered 1 to 3.
 const invoiceStep = computed(() => (courier.value ? 3 : 2))
 
