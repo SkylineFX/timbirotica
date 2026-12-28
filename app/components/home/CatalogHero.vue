@@ -19,7 +19,17 @@ const picked = computed(() =>
 const activeCategoryId = computed(
   () => categories.value.find((c) => c.id === lastFocusedId.value)?.id ?? categories.value[0]?.id
 )
-const reducedMotion = ref(false)
+
+// The banner moves by itself only for visitors who haven't asked their device
+// for less motion. Off until that is known: the carousel loads its autoplay
+// plugin late, so stopping it on mount would come too early.
+const AUTOPLAY = {
+  delay: 10000,
+  stopOnMouseEnter: true,
+  stopOnFocusIn: true,
+  stopOnInteraction: false
+}
+const autoplayAllowed = ref(false)
 
 const headerHeight = useState('header-height', () => 0)
 const homeCategoriesVisible = useState('home-categories-visible', () => true)
@@ -33,6 +43,7 @@ const carousel = useTemplateRef('carousel')
 let suppressNextFocusPick = false
 let openedByFocus = false
 let desktopQuery: MediaQueryList | null = null
+let motionQuery: MediaQueryList | null = null
 
 function pick(id: number, fromFocus = false) {
   if (!isDesktop.value) return
@@ -126,7 +137,7 @@ function onDocumentEscape(event: KeyboardEvent) {
 function syncAutoplay() {
   const autoplay = carousel.value?.emblaApi?.plugins()?.autoplay
   if (!autoplay) return
-  if (reducedMotion.value || picked.value) autoplay.stop()
+  if (picked.value) autoplay.stop()
   else autoplay.play()
 }
 
@@ -147,17 +158,20 @@ function onDesktopChange(event: MediaQueryListEvent) {
   if (!event.matches) clearPick()
 }
 
-// Honour prefers-reduced-motion: stop autoplay if the visitor asked for less motion,
-// and keep the subcategories overlay + inert state strictly desktop-only.
+function onMotionChange(event: MediaQueryListEvent) {
+  autoplayAllowed.value = !event.matches
+}
+
+// Follow the device's reduced-motion setting, and keep the subcategories
+// overlay + inert state strictly desktop-only.
 onMounted(() => {
   desktopQuery = window.matchMedia('(min-width: 1024px)')
   isDesktop.value = desktopQuery.matches
   desktopQuery.addEventListener('change', onDesktopChange)
 
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    reducedMotion.value = true
-    nextTick(syncAutoplay)
-  }
+  motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  autoplayAllowed.value = !motionQuery.matches
+  motionQuery.addEventListener('change', onMotionChange)
 })
 
 // Report when the docked category column scrolls out of view beneath the
@@ -190,6 +204,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onOutsidePointerDown)
   document.removeEventListener('keydown', onDocumentEscape)
   desktopQuery?.removeEventListener('change', onDesktopChange)
+  motionQuery?.removeEventListener('change', onMotionChange)
 })
 
 const arrowButton = {
@@ -302,12 +317,7 @@ const arrowButton = {
             ref="carousel"
             v-slot="{ item, index }"
             :items="HOME_BANNERS"
-            :autoplay="{
-              delay: 10000,
-              stopOnMouseEnter: true,
-              stopOnFocusIn: true,
-              stopOnInteraction: false
-            }"
+            :autoplay="autoplayAllowed ? AUTOPLAY : false"
             loop
             dots
             arrows
