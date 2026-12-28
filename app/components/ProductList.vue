@@ -46,12 +46,12 @@ const page = computed({
 })
 
 // Search results start sorted by relevance (the API's default when there is a
-// search); other listings start with the newest products.
+// search); other listings start with the products in stock, newest first.
 const isSearch = computed(() => !!props.apiQuery.q)
 
 const sortOptions = computed(() => [
   ...(isSearch.value ? [{ label: 'Relevanta', value: 'relevance' }] : []),
-  { label: 'Cele mai noi', value: 'default' },
+  { label: isSearch.value ? 'Cele mai noi' : 'Relevanta', value: 'default' },
   { label: 'Pret crescator', value: 'price-asc' },
   { label: 'Pret descrescator', value: 'price-desc' },
   { label: 'Nume: A-Z', value: 'name-asc' },
