@@ -11,6 +11,9 @@ const zoomCarousel = useTemplateRef('zoomCarousel')
 const active = ref(0)
 const zoomOpen = ref(false)
 const zoomIndex = ref(0)
+// The photo the zoom window opens on. Not zoomIndex: UCarousel starts again
+// whenever its start index changes, which cuts the slide to the next photo.
+const zoomStart = ref(0)
 const many = computed(() => props.images.length > 1)
 
 // A function, not an inline handler with two statements: without
@@ -30,6 +33,7 @@ const openZoom = (index: number, e: MouseEvent) => {
   if (e.detail !== 0 && Math.hypot(e.clientX - pointerStart.x, e.clientY - pointerStart.y) > 8) {
     return
   }
+  zoomStart.value = index
   zoomIndex.value = index
   zoomOpen.value = true
 }
@@ -193,7 +197,7 @@ const arrowButton = {
               ref="zoomCarousel"
               v-slot="{ item, index }"
               :items="images"
-              :start-index="zoomIndex"
+              :start-index="zoomStart"
               :loop="many"
               :arrows="many"
               prev-icon="i-lucide-chevron-left"
