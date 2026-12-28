@@ -2,7 +2,12 @@
 import { computed, ref } from 'vue'
 import { NuxtLink } from '#components'
 import { shippingMethodLabel, paymentMethodLabel } from '~~/shared/constants/order'
-import { formatAmount, formatShopDateTime, formatShopLongDate } from '~~/shared/utils/format'
+import {
+  formatAmount,
+  formatProductCount,
+  formatShopDateTime,
+  formatShopLongDate
+} from '~~/shared/utils/format'
 import { cartAddFailureText } from '~~/shared/utils/cart'
 import { fetchFailure } from '~~/shared/utils/fetchFailure'
 import { requestLimit } from '~~/shared/utils/requestLimit'
@@ -300,8 +305,7 @@ function statusPillClass(status: string) {
           </ul>
 
           <p v-if="order.items.length > CARD_LINE_LIMIT" class="mt-3 text-xs text-muted">
-            si inca {{ order.items.length - CARD_LINE_LIMIT }}
-            {{ order.items.length - CARD_LINE_LIMIT === 1 ? 'produs' : 'produse' }}
+            si inca {{ formatProductCount(order.items.length - CARD_LINE_LIMIT) }}
           </p>
 
           <div

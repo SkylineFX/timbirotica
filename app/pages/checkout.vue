@@ -189,13 +189,13 @@ const company = ref<CompanyValue>(emptyCompany())
 // ---- The saved places' list (the picker)
 
 type PickerKey = 'delivery' | 'billing' | 'company'
-const picker = ref<PickerKey | null>(null)
-const pickerOpen = computed({
-  get: () => picker.value !== null,
-  set: (open: boolean) => {
-    if (!open) picker.value = null
-  }
-})
+// Kept after the list closes, so its title doesn't change on the way out.
+const picker = ref<PickerKey>('delivery')
+const pickerOpen = ref(false)
+function openPicker(key: PickerKey) {
+  picker.value = key
+  pickerOpen.value = true
+}
 const addressPlaces = computed<SavedPlace[]>(() =>
   (userAddresses.value ?? []).map((a) => ({
     id: a.id,
@@ -234,7 +234,7 @@ const pickerProps = computed(() => {
 function usePlace(id: number) {
   if (picker.value === 'delivery') deliveryChoice.value = id
   else if (picker.value === 'billing') billingChoice.value = id
-  else if (picker.value === 'company') companyChoice.value = id
+  else companyChoice.value = id
 }
 // "Adauga" brings the empty fields.
 function addPlace() {
@@ -244,7 +244,7 @@ function addPlace() {
   } else if (picker.value === 'billing') {
     billingChoice.value = 'new'
     billingAddress.value = emptyAddress()
-  } else if (picker.value === 'company') {
+  } else {
     companyChoice.value = 'new'
     company.value = emptyCompany()
   }
@@ -635,7 +635,7 @@ async function submitOrder() {
             :counties="countyNames"
             :saved="userAddresses ?? []"
             :errors="deliveryErrors"
-            @pick="picker = 'delivery'"
+            @pick="openPicker('delivery')"
           />
         </CheckoutSection>
 
@@ -658,7 +658,7 @@ async function submitOrder() {
             class="mt-5"
             :saved="userCompanies ?? []"
             :errors="companyErrors"
-            @pick="picker = 'company'"
+            @pick="openPicker('company')"
           />
           <template v-else-if="courier">
             <fieldset class="mt-5 space-y-3">
@@ -688,7 +688,7 @@ async function submitOrder() {
               class="mt-5"
               :saved="userAddresses ?? []"
               :errors="billingErrors"
-              @pick="picker = 'billing'"
+              @pick="openPicker('billing')"
             />
           </template>
           <template v-else>
@@ -703,7 +703,7 @@ async function submitOrder() {
               :counties="countyNames"
               :saved="userAddresses ?? []"
               :errors="billingErrors"
-              @pick="picker = 'billing'"
+              @pick="openPicker('billing')"
             />
           </template>
         </CheckoutSection>
