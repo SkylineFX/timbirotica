@@ -33,9 +33,8 @@ describe('parsePriceText', () => {
     expect(parsePriceText(' 1 200 lei ')).toBe(1200)
   })
 
-  it('reads a dot before groups of three digits as thousands', () => {
-    expect(parsePriceText('1.200')).toBe(1200)
-    expect(parsePriceText('1.200.000')).toBe(1200000)
+  it('reads a dot as decimals, unless a comma follows it', () => {
+    expect(parsePriceText('1.200')).toBe(1.2)
     expect(parsePriceText('1.200,50')).toBe(1200.5)
   })
 

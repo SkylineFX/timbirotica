@@ -33,16 +33,13 @@ export function cleanPriceQuery(
   }
 }
 
-// "1.200" and "1.200.000": dots between groups of three digits, as the shop
-// writes thousands. "0.125" isn't one.
-const DOTTED_THOUSANDS = /^[1-9]\d{0,2}(\.\d{3})+$/
-
 /**
- * Reads a price as shoppers type it: "12", "12,5", "12.5", "1.200" and
- * "1.200,50". NaN when it isn't a price.
+ * Reads a price as shoppers type it: "12", "12,5" and "12.5". A dot marks the
+ * decimals, so "1.200" is 1,20 lei (the owner's choice, December 2026). Only
+ * with a comma after it, as in "1.200,50", does it mark the thousands. NaN when
+ * it isn't a price.
  */
 export function parsePriceText(text: string): number {
   const plain = text.replace(/\s|lei/gi, '')
-  if (plain.includes(',')) return Number(plain.replace(/\./g, '').replace(',', '.'))
-  return Number(DOTTED_THOUSANDS.test(plain) ? plain.replace(/\./g, '') : plain)
+  return Number(plain.includes(',') ? plain.replace(/\./g, '').replace(',', '.') : plain)
 }
