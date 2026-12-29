@@ -45,9 +45,7 @@ function close() {
     <template #body>
       <div v-if="favorites.length === 0" class="flex flex-col items-start gap-2 py-10">
         <h3 class="text-lg font-semibold text-highlighted">Nu ai produse favorite</h3>
-        <p class="max-w-[40ch] text-default">
-          Apasa inima de pe un produs ca sa il pastrezi aici si sa il gasesti usor data viitoare.
-        </p>
+        <p class="max-w-[40ch] text-default">Salveaza produse pentru a le gasi usor mai tarziu.</p>
         <UButton size="lg" block class="mt-4 h-11 justify-center" @click="close"
           >Continua cumparaturile</UButton
         >

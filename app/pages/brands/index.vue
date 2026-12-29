@@ -37,7 +37,7 @@ const breadcrumbs: BreadcrumbItem[] = [
         <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Producatori</h1>
         <p class="mt-1 text-sm text-muted">
           {{ filteredBrands.length }}
-          {{ filteredBrands.length === 1 ? 'marca' : 'marci' }} in catalog
+          {{ filteredBrands.length === 1 ? 'marca disponibila' : 'marci disponibile' }}
         </p>
       </div>
       <UInput
