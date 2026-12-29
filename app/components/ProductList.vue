@@ -48,10 +48,10 @@ const page = computed({
 // Search results start sorted by relevance (the API's default when there is a
 // search); other listings start with the products in stock, newest first.
 const isSearch = computed(() => !!props.apiQuery.q)
+const firstSort = computed(() => (isSearch.value ? 'relevance' : 'default'))
 
 const sortOptions = computed(() => [
-  ...(isSearch.value ? [{ label: 'Relevanta', value: 'relevance' }] : []),
-  { label: isSearch.value ? 'Cele mai noi' : 'Relevanta', value: 'default' },
+  { label: 'Relevanta', value: firstSort.value },
   { label: 'Pret crescator', value: 'price-asc' },
   { label: 'Pret descrescator', value: 'price-desc' },
   { label: 'Nume: A-Z', value: 'name-asc' },
@@ -59,7 +59,8 @@ const sortOptions = computed(() => [
 ])
 
 const sort = computed({
-  get: () => (route.query.sort as string) || (isSearch.value ? 'relevance' : 'default'),
+  // A sort this list doesn't offer, as in an older link, shows the first one.
+  get: () => sortOptions.value.find((o) => o.value === route.query.sort)?.value ?? firstSort.value,
   set: async (val) => {
     if (val === sort.value) return
     await navigateTo({ query: { ...route.query, sort: val, page: 1 } })
