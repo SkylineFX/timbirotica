@@ -605,8 +605,7 @@ async function submitOrder() {
     <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div class="space-y-8">
         <CheckoutSection title="Livrare" :step="1">
-          <fieldset class="grid gap-3 sm:grid-cols-2">
-            <legend class="sr-only">Livrare</legend>
+          <CheckoutChoices legend="Livrare" side-by-side="sm">
             <CheckoutChoice
               v-model="deliveryMethod"
               name="livrare"
@@ -623,7 +622,7 @@ async function submitOrder() {
               price="Gratuit"
               :note="PICKUP_SHORT"
             />
-          </fieldset>
+          </CheckoutChoices>
         </CheckoutSection>
 
         <CheckoutSection v-if="courier" title="Adresa de livrare" :step="2">
@@ -640,8 +639,7 @@ async function submitOrder() {
         </CheckoutSection>
 
         <CheckoutSection title="Factura" :step="invoiceStep">
-          <fieldset class="grid grid-cols-2 gap-3">
-            <legend class="sr-only">Factura</legend>
+          <CheckoutChoices legend="Factura" side-by-side="always">
             <CheckoutChoice
               v-model="invoice"
               name="factura"
@@ -649,7 +647,7 @@ async function submitOrder() {
               title="Persoana fizica"
             />
             <CheckoutChoice v-model="invoice" name="factura" value="company" title="Firma" />
-          </fieldset>
+          </CheckoutChoices>
           <CheckoutCompanyFields
             v-if="invoice === 'company'"
             v-model="company"
@@ -661,10 +659,7 @@ async function submitOrder() {
             @pick="openPicker('company')"
           />
           <template v-else-if="courier">
-            <fieldset class="mt-5 space-y-3">
-              <legend class="mb-3 text-sm font-semibold text-highlighted">
-                Adresa de facturare
-              </legend>
+            <CheckoutChoices legend="Adresa de facturare" show-legend class="mt-5">
               <CheckoutChoice
                 v-model="billingWhere"
                 name="adresa-factura"
@@ -677,7 +672,7 @@ async function submitOrder() {
                 value="other"
                 title="Alta persoana sau adresa"
               />
-            </fieldset>
+            </CheckoutChoices>
             <CheckoutAddressFields
               v-if="billingWhere === 'other'"
               id="factura"

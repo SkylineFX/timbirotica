@@ -222,6 +222,13 @@ A "Sari la continut" link is the first Tab stop on every page.
 - **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
 - **Toast after an add:** single horizontal row ("Produs adaugat in cos" on the left, orange "Vezi cosul" link separated by a vertical hairline from a quiet close button on the right), 5 s instead of 2.5. Global toaster (`app.vue`, `error.vue`) stacks toasts Sonner-style (`expand: false`) with no progress bar (`progress: false`).
 
+### Checkout
+
+`app/pages/checkout.vue` with the components in `app/components/checkout/`:
+
+- **Parts:** a thin line above each, then the number in grey and the title in ink ("1. Livrare"). No filled number circles.
+- **Options** (`Choices.vue`, `Choice.vue`): joined in one white box with a 1 px border, split by thin lines, side by side where there is room. Only the orange radio dot marks the picked one: no black or orange edge, no tint. The address and company lists use the same box. Keyboard focus draws the 2 px ink outline inside the option.
+
 ### Home page
 
 `app/pages/index.vue` with components under `app/components/home/` (`CatalogHero.vue`, `Welcome.vue`, `PromoSlideshow.vue`, `Brands.vue`, `About.vue`) and `CategoryCarousel.vue`.

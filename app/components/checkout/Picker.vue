@@ -36,8 +36,7 @@ function use() {
 <template>
   <UModal v-model:open="open" :title="title" :ui="{ content: 'sm:max-w-xl' }">
     <template #body>
-      <fieldset class="space-y-3">
-        <legend class="sr-only">{{ title }}</legend>
+      <CheckoutChoices :legend="title">
         <CheckoutChoice
           v-for="place in places"
           :key="place.id"
@@ -47,7 +46,7 @@ function use() {
           :title="place.isDefault ? `${place.lines[0]} (implicita)` : (place.lines[0] ?? '')"
           :note="place.lines.slice(1).join(', ')"
         />
-      </fieldset>
+      </CheckoutChoices>
     </template>
     <template #footer>
       <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-between">

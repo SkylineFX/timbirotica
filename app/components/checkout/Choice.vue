@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// A radio card: a white box, the picked one with a thin ink edge (the owner
-// kept it after trying a light tint and a 2 px edge) and an orange dot. It is a
-// native radio, so the arrow keys and screen readers work.
+// One option of a CheckoutChoices box; an orange dot marks the picked one. It is
+// a native radio, so the arrow keys and screen readers work.
 const { value } = defineProps<{
   name: string
   value: string | number
@@ -15,8 +14,8 @@ const checked = computed(() => model.value === value)
 
 <template>
   <label
-    class="flex w-full cursor-pointer items-start gap-3 rounded-sm border bg-white p-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-inverted"
-    :class="checked ? 'border-inverted' : 'border-default hover:border-accented'"
+    class="flex w-full cursor-pointer items-start gap-3 p-4 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-inverted"
+    :class="checked ? '' : 'transition-colors hover:bg-elevated'"
   >
     <input v-model="model" type="radio" :name="name" :value="value" class="sr-only" />
     <span
