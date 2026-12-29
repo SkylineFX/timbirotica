@@ -1,8 +1,9 @@
-// The cities of the county a checkout form shows. A new county clears the
-// city, which belongs to the old one. The page loads the counties once and
-// passes them down, so the fields render at once when they appear (an awaited
-// load here made them pop in after a switch, moving the cards below).
-export function useCityList(place: Ref<{ county: string | undefined; city: string }>) {
+// The cities of the county an address form shows (the checkout and the
+// account), loaded at once for a saved address. A new county clears the city,
+// which belongs to the old one. The checkout loads the counties once and passes
+// them down, so the fields render at once when they appear (an awaited load
+// here made them pop in after a switch, moving the cards below).
+export function useCityList(place: Ref<{ county?: string; city?: string }>) {
   const cities = ref<string[]>([])
   const loadingCities = ref(false)
 
