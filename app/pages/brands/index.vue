@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
+import { formatCount } from '~~/shared/utils/format'
 
 useSeoMeta({
   title: 'Producatori',
@@ -36,8 +37,7 @@ const breadcrumbs: BreadcrumbItem[] = [
       <div>
         <h1 class="text-3xl font-bold text-highlighted lg:text-4xl">Producatori</h1>
         <p class="mt-1 text-sm text-muted">
-          {{ filteredBrands.length }}
-          {{ filteredBrands.length === 1 ? 'marca disponibila' : 'marci disponibile' }}
+          {{ formatCount(filteredBrands.length, 'marca disponibila', 'marci disponibile') }}
         </p>
       </div>
       <UInput

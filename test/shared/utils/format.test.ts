@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatAmount,
+  formatCount,
   formatProductCount,
   formatRon,
   formatShopDate,
@@ -63,6 +64,15 @@ describe('formatAmount and formatRon', () => {
 
   it('adds the currency', () => {
     expect(formatRon(12.5)).toBe('12,50 RON')
+  })
+})
+
+describe('formatCount', () => {
+  it('counts any noun, with "de" from 20 up', () => {
+    const brands = (n: number) => formatCount(n, 'marca disponibila', 'marci disponibile')
+    expect(brands(1)).toBe('1 marca disponibila')
+    expect(brands(2)).toBe('2 marci disponibile')
+    expect(brands(52)).toBe('52 de marci disponibile')
   })
 })
 
