@@ -55,7 +55,8 @@ export default defineAppConfig({
       slots: {
         root: 'rounded-sm border border-default bg-white px-4 py-3 shadow-md ring-0',
         title: 'text-sm font-medium text-highlighted',
-        close: 'p-1 text-muted hover:text-highlighted'
+        // Pulled in by its padding, so the X lines up with the first line of text.
+        close: '-my-1 p-1 text-muted hover:text-highlighted'
       }
     }
   }
