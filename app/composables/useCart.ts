@@ -47,6 +47,10 @@ const ADD_MIN_BUSY_MS = 400
 // click must still find the spinning button.
 const REMOVE_MIN_BUSY_MS = 400
 
+// How long the "Produs adaugat in cos" toast stays: twice the shop's 2.5 s
+// (app.vue), because it has a "Vezi cosul" button to press.
+const ADDED_TOAST_MS = 5000
+
 /**
  * Saves the cart edits still waiting, and resolves when the server has
  * answered: false if a quantity change failed (the line is back at the quantity
@@ -68,6 +72,9 @@ export const useCart = () => {
   const cartLocked = useState<boolean>('cart-locked', () => false)
   // Lines can't be edited while an order is placed or the whole cart changes.
   const linesLocked = computed(() => cartLocked.value || editsPaused.value)
+  // The favorites panel's state (useFavorites): "Vezi cosul" closes it, since a
+  // product can be added from it.
+  const isFavoritesOpen = useState<boolean>('favorites-open', () => false)
   const toast = useToast()
 
   // ---- Whose cart is shown (called by plugins/account.client.ts)
@@ -197,8 +204,9 @@ export const useCart = () => {
   /** Resolves once every change so far is done and the cart on screen is the server's. */
   const whenCartIsIdle = async () => account?.whenIdle()
 
-  const addToCart = async (product: CartProduct, quantity = 1): Promise<void> => {
-    if (cartLocked.value) return
+  /** Adds the product; true once it is in the cart, false when the add failed or was refused. */
+  const addToCart = async (product: CartProduct, quantity = 1): Promise<boolean> => {
+    if (cartLocked.value) return false
     const add = async () => {
       const signedIn = account !== null
       try {
@@ -213,7 +221,32 @@ export const useCart = () => {
         } else {
           changeGuestCart((lines) => addGuestProduct(lines, product, quantity))
         }
-        toast.add({ title: 'Produs adaugat in cos', color: 'success' })
+        // Longer than the usual 2.5 s, so there is time to press "Vezi cosul".
+        toast.add({
+          title: 'Produs adaugat in cos',
+          color: 'neutral',
+          orientation: 'horizontal',
+          duration: ADDED_TOAST_MS,
+          ui: {
+            actions: 'gap-3',
+            close:
+              'relative p-1 text-muted hover:text-highlighted before:pointer-events-none before:absolute before:top-1/2 before:-left-0.5 before:h-4 before:w-px before:-translate-y-1/2 before:bg-(--ui-border)'
+          },
+          actions: [
+            {
+              label: 'Vezi cosul',
+              color: 'primary',
+              variant: 'link',
+              size: 'sm',
+              class: 'px-0 font-semibold hover:underline',
+              onClick: () => {
+                isFavoritesOpen.value = false
+                isCartOpen.value = true
+              }
+            }
+          ]
+        })
+        return true
       } catch (e) {
         console.error('Failed to add to cart', e)
         toast.add({
@@ -221,10 +254,15 @@ export const useCart = () => {
           description: signedIn ? cartAddFailureText(e) : undefined,
           color: 'error'
         })
+        return false
       }
     }
     // The wait runs alongside the add, so it doesn't delay it.
-    await Promise.all([add(), new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))])
+    const [added] = await Promise.all([
+      add(),
+      new Promise((resolve) => setTimeout(resolve, ADD_MIN_BUSY_MS))
+    ])
+    return added
   }
 
   // ---- One line

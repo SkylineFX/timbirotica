@@ -26,7 +26,7 @@ const form = ref<Partial<BillingAddress>>({
   isDefaultBilling: true
 })
 
-// Account holder's saved phone — used to prefill the contact phone on a new
+// Account holder's saved phone, used to prefill the contact phone on a new
 // billing record. Existing records may also lack a phone (legacy rows pre-dating
 // the column), in which case we prefill from the account here as well.
 const { data: userProfile } = await useFetch('/api/user')
@@ -39,7 +39,7 @@ watch(
         ...newAddr,
         hasRo: newAddr.hasRo ?? true,
         // Optional fields are stored as NULL when left blank. The form and schema
-        // represent "empty" as '', and the schema rejects null — so normalize on load.
+        // represent "empty" as '', and the schema rejects null, so normalize on load.
         onrc: newAddr.onrc ?? '',
         bankName: newAddr.bankName ?? '',
         iban: newAddr.iban ?? '',
@@ -67,36 +67,7 @@ watch(
 
 const { data: countiesData } = await useFetch('/api/locations/counties')
 const countyNames = computed(() => countiesData.value?.map((c) => c.name) || [])
-const citiesData = ref<string[]>([])
-const isFetchingCities = ref(false)
-
-const loadCities = async (countyName: string) => {
-  if (!countyName) {
-    citiesData.value = []
-    return
-  }
-  isFetchingCities.value = true
-  try {
-    const res = await $fetch('/api/locations/cities', { params: { countyName } })
-    citiesData.value = res.map((c) => c.name)
-  } catch (e) {
-    console.error('Failed to load cities', e)
-  } finally {
-    isFetchingCities.value = false
-  }
-}
-
-watch(
-  () => form.value.county,
-  (newCounty, oldCounty) => {
-    if (newCounty !== oldCounty && oldCounty !== undefined) {
-      form.value.city = ''
-    }
-    if (newCounty) {
-      loadCities(newCounty)
-    }
-  }
-)
+const { cities, loadingCities } = useCityList(form)
 
 const isLoading = ref(false)
 const toast = useToast()
@@ -182,12 +153,12 @@ async function submit(event: FormSubmitEvent<BillingAddress>) {
         <UFormField label="Localitate" name="city" required>
           <USelectMenu
             v-model="form.city"
-            :items="citiesData"
+            :items="cities"
             placeholder="Selectati"
             size="lg"
             class="w-full"
-            :disabled="!form.county || isFetchingCities"
-            :loading="isFetchingCities"
+            :disabled="!form.county || loadingCities"
+            :loading="loadingCities"
           />
         </UFormField>
       </div>

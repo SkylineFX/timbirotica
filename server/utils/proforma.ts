@@ -63,9 +63,9 @@ export function resolveProformaCustomer(
       onrc: billingSnapshot.onrc ?? undefined,
       iban: billingSnapshot.iban ?? undefined,
       bankName: billingSnapshot.bankName ?? undefined,
-      address: billingSnapshot.street ?? '—',
-      city: billingSnapshot.city ?? '—',
-      county: billingSnapshot.county ?? '—'
+      address: billingSnapshot.street ?? '-',
+      city: billingSnapshot.city ?? '-',
+      county: billingSnapshot.county ?? '-'
     }
   }
   const src = shippingSnapshot ?? {}
@@ -74,9 +74,9 @@ export function resolveProformaCustomer(
     name:
       `${src.firstName ?? user.firstName} ${src.lastName ?? user.lastName}`.trim() ||
       user.firstName,
-    address: src.street ?? '—',
-    city: src.city ?? '—',
-    county: src.county ?? '—'
+    address: src.street ?? '-',
+    city: src.city ?? '-',
+    county: src.county ?? '-'
   }
 }
 
@@ -124,7 +124,7 @@ const FONT_CDN_BASE = 'https://cdn.timbirotica.ro/fonts'
 let cachedFonts: ProformaFonts | null = null
 
 async function loadFonts(): Promise<ProformaFonts> {
-  // Fonts live on the R2 CDN instead of being bundled into the Worker — keeps
+  // Fonts live on the R2 CDN instead of being bundled into the Worker, keeping
   // the bundle ~2 MiB smaller. Cold-start cost is one parallel fetch (~50ms);
   // subsequent requests in the same isolate reuse the cache below.
   if (cachedFonts) return cachedFonts
@@ -411,10 +411,10 @@ function drawFirstPageHeader(
   }
   // Address + locality as one wrapped block, mirroring the FURNIZOR column layout
   const locality = [input.customer.city, input.customer.county]
-    .filter((v) => v && v !== '—')
+    .filter((v) => v && v !== '-')
     .join(', ')
   const addressBlock = [
-    input.customer.address && input.customer.address !== '—' ? input.customer.address : null,
+    input.customer.address && input.customer.address !== '-' ? input.customer.address : null,
     locality || null
   ]
     .filter(Boolean)
@@ -611,7 +611,7 @@ function drawFooter(
   })
   fy -= 14
 
-  // Company strip — name + contact
+  // Company strip: name + contact
   page.drawText(COMPANY.name, { x: MARGIN, y: fy, size: 9, font: fontBold, color: BLACK })
   const telText = `Tel: ${COMPANY.phone}`
   const emailText = `Email: ${COMPANY.email}`

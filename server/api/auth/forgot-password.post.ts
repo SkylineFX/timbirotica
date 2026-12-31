@@ -4,7 +4,7 @@ import { forgotPasswordPayloadSchema } from '~~/shared/schemas/auth'
 export default defineEventHandler(async (event) => {
   const { email, turnstileToken } = await readBodyWithSchema(event, forgotPasswordPayloadSchema)
 
-  // Cloudflare Turnstile verification — rejects bots before any DB work.
+  // Cloudflare Turnstile verification: rejects bots before any DB work.
   // It's safe to error loudly here (unlike the email-existence check below):
   // the rejection reveals nothing about whether the email is registered.
   const turnstile = await verifyTurnstileToken(turnstileToken, event)

@@ -85,13 +85,18 @@ export const CUSTOMER_EMAIL_STATUSES: readonly OrderStatus[] = [
   'cancelled'
 ]
 
-// Shipping cost rules
-export const FREE_SHIPPING_THRESHOLD = 200
+// Shipping cost rules. The terms page (/termeni-si-conditii#livrare) hardcodes
+// both amounts: change them together.
+export const FREE_SHIPPING_THRESHOLD = 350
 export const COURIER_SHIPPING_COST = 30
 
-/** Courier cost for a subtotal — free at or above the threshold. */
+/** Courier cost for a subtotal, free at or above the threshold. */
 export const getCourierShippingCost = (subtotal: number): number =>
   subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : COURIER_SHIPPING_COST
+
+/** What the subtotal still lacks for free courier delivery, in lei; 0 once it is free. */
+export const amountToFreeShipping = (subtotal: number): number =>
+  fromBani(Math.max(0, toBani(FREE_SHIPPING_THRESHOLD) - toBani(subtotal)))
 
 // Courier delivery time in working days, as the checkout states it: delivered
 // in 2-3 working days, made of 1-2 days to dispatch (the terms page's 24-48
@@ -101,6 +106,9 @@ export const COURIER_HANDLING_DAYS = { min: 1, max: 2 }
 export const COURIER_TRANSIT_DAYS = { min: 1, max: 1 }
 /** The whole courier delivery time for the shop's texts: "2-3" (working days). */
 export const COURIER_DELIVERY_DAYS = `${COURIER_HANDLING_DAYS.min + COURIER_TRANSIT_DAYS.min}-${COURIER_HANDLING_DAYS.max + COURIER_TRANSIT_DAYS.max}`
+
+/** A pickup order is ready in at most this many working days. */
+export const PICKUP_READY_DAYS = 2
 
 // Return terms, as stated on the terms page (/termeni-si-conditii#retur), which
 // hardcodes them: change both together. The customer pays the return shipping.

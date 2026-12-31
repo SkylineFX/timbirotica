@@ -36,10 +36,6 @@ const isDirty = computed(
     form.value.phone.replace(/\s+/g, '') !== (userProfile.value?.phone ?? '')
 )
 
-const fullName = computed(() =>
-  `${userProfile.value?.firstName ?? ''} ${userProfile.value?.lastName ?? ''}`.trim()
-)
-
 async function saveProfile() {
   if (!isDirty.value) return
   const profile = profileSchema.safeParse({
@@ -152,43 +148,62 @@ async function savePassword() {
 </script>
 
 <template>
-  <div class="space-y-4 sm:space-y-6">
-    <UCard class="overflow-hidden" :ui="{ root: 'rounded-md', body: 'p-6 sm:p-8' }">
-      <div class="mb-6 flex items-center gap-5 border-b border-gray-100 pb-6">
-        <UAvatar :alt="fullName || 'Cont'" size="3xl" class="shadow-sm ring-2 ring-white" />
-        <div>
-          <h2 class="text-xl font-bold text-gray-900">{{ fullName }}</h2>
-          <p class="text-sm text-gray-500">{{ userProfile?.email }}</p>
-        </div>
+  <div class="divide-y divide-default">
+    <section
+      aria-labelledby="account-profile-title"
+      class="grid gap-6 pb-8 lg:grid-cols-[16rem_minmax(0,1fr)]"
+    >
+      <div>
+        <h2 id="account-profile-title" class="text-base font-semibold text-highlighted">
+          Date personale
+        </h2>
+        <p class="mt-1 text-sm text-pretty text-muted">
+          Folosite pentru precompletarea comenzilor si comunicare.
+        </p>
+        <p v-if="userProfile?.email" class="mt-3 text-sm font-medium text-default">
+          {{ userProfile.email }}
+        </p>
       </div>
 
-      <form class="space-y-6" @submit.prevent="saveProfile">
+      <form class="max-w-lg space-y-4" @submit.prevent="saveProfile">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <UFormField label="Prenume" name="firstName" required>
+            <UInput
+              v-model="form.firstName"
+              autocomplete="given-name"
+              size="lg"
+              class="w-full"
+              required
+            />
+          </UFormField>
+          <UFormField label="Nume" name="lastName" required>
+            <UInput
+              v-model="form.lastName"
+              autocomplete="family-name"
+              size="lg"
+              class="w-full"
+              required
+            />
+          </UFormField>
+        </div>
+
         <UFormField label="Numar de telefon" name="phone">
           <UInput
             v-model="form.phone"
             v-maska="'#### ### ###'"
             type="tel"
+            inputmode="tel"
             autocomplete="tel"
             size="lg"
             class="w-full"
           />
         </UFormField>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <UFormField label="Prenume" name="firstName">
-            <UInput v-model="form.firstName" size="lg" class="w-full" required />
-          </UFormField>
-          <UFormField label="Nume" name="lastName">
-            <UInput v-model="form.lastName" size="lg" class="w-full" required />
-          </UFormField>
-        </div>
-
-        <div class="flex justify-end pt-2">
+        <div class="pt-1">
           <UButton
             type="submit"
-            color="primary"
             size="lg"
-            class="rounded-md font-semibold"
+            class="min-h-11"
             :loading="isLoading"
             :disabled="!isDirty || isLoading"
           >
@@ -196,22 +211,28 @@ async function savePassword() {
           </UButton>
         </div>
       </form>
-    </UCard>
+    </section>
 
-    <UCard
+    <section
       v-if="userProfile && !userProfile.hasPassword"
-      class="overflow-hidden"
-      :ui="{ root: 'rounded-md', body: 'p-6 sm:p-8' }"
+      aria-labelledby="account-set-password-title"
+      class="grid gap-6 pt-8 lg:grid-cols-[16rem_minmax(0,1fr)]"
     >
-      <div class="mb-6">
-        <h3 class="text-lg font-bold text-gray-900">Seteaza o parola</h3>
-        <p class="mt-1 text-sm text-gray-500">Acum te autentifici doar cu Google.</p>
+      <div>
+        <h2 id="account-set-password-title" class="text-base font-semibold text-highlighted">
+          Seteaza o parola
+        </h2>
+        <p class="mt-1 text-sm text-muted">Acum te autentifici doar cu Google.</p>
       </div>
-      <div class="flex justify-end">
+      <div class="max-w-lg">
+        <p class="text-sm text-default">
+          Iti putem trimite un link pe email ca sa adaugi o parola contului tau.
+        </p>
         <UButton
-          color="primary"
+          color="neutral"
+          variant="outline"
           size="lg"
-          class="rounded-md font-semibold"
+          class="mt-4 min-h-11 bg-white"
           :loading="isSendingPasswordEmail"
           :disabled="isSendingPasswordEmail"
           @click="sendPasswordEmail"
@@ -219,60 +240,63 @@ async function savePassword() {
           Trimite link pe email
         </UButton>
       </div>
-    </UCard>
+    </section>
 
-    <UCard v-else class="overflow-hidden" :ui="{ root: 'rounded-md', body: 'p-6 sm:p-8' }">
-      <div class="mb-6">
-        <h3 class="text-lg font-bold text-gray-900">Schimba parola</h3>
-        <p class="mt-1 text-sm text-gray-500">
-          Introdu parola curenta, apoi alege una noua cu cel putin 8 caractere, o litera mare si o
-          cifra.
+    <section
+      v-else
+      aria-labelledby="account-password-title"
+      class="grid gap-6 pt-8 lg:grid-cols-[16rem_minmax(0,1fr)]"
+    >
+      <div>
+        <h2 id="account-password-title" class="text-base font-semibold text-highlighted">
+          Schimba parola
+        </h2>
+        <p class="mt-1 text-sm text-pretty text-muted">
+          Cel putin 8 caractere, o litera mare si o cifra.
         </p>
       </div>
 
-      <form class="space-y-6" @submit.prevent="savePassword">
-        <UFormField label="Parola curenta" name="currentPassword">
-          <UInput
+      <form class="max-w-lg space-y-4" @submit.prevent="savePassword">
+        <UFormField label="Parola curenta" name="currentPassword" required>
+          <PasswordInput
             v-model="passwordForm.currentPassword"
-            type="password"
+            autocomplete="current-password"
             size="lg"
             class="w-full"
-            autocomplete="current-password"
             required
           />
         </UFormField>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <UFormField label="Parola noua" name="newPassword">
-            <UInput
+          <UFormField label="Parola noua" name="newPassword" required>
+            <PasswordInput
               v-model="passwordForm.newPassword"
-              type="password"
+              autocomplete="new-password"
               size="lg"
               class="w-full"
-              autocomplete="new-password"
               required
             />
           </UFormField>
-          <UFormField label="Confirmare parola noua" name="confirmPassword">
-            <UInput
+          <UFormField label="Confirmare parola" name="confirmPassword" required>
+            <PasswordInput
               v-model="passwordForm.confirmPassword"
-              type="password"
+              autocomplete="new-password"
               size="lg"
               class="w-full"
-              autocomplete="new-password"
               required
             />
           </UFormField>
         </div>
 
-        <p v-if="passwordError" class="text-sm text-red-600">{{ passwordError }}</p>
+        <p v-if="passwordError" role="alert" class="text-sm text-error">{{ passwordError }}</p>
 
-        <div class="flex justify-end pt-2">
+        <div class="pt-1">
           <UButton
             type="submit"
-            color="primary"
+            color="neutral"
+            variant="outline"
             size="lg"
-            class="rounded-md font-semibold"
+            class="min-h-11 bg-white"
             :loading="isPasswordSaving"
             :disabled="!passwordDirty || isPasswordSaving"
           >
@@ -280,6 +304,6 @@ async function savePassword() {
           </UButton>
         </div>
       </form>
-    </UCard>
+    </section>
   </div>
 </template>

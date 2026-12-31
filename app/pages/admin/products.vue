@@ -40,7 +40,7 @@ const total = computed(() => data.value?.total ?? 0)
 // One product row of GET /api/admin/products.
 type AdminProduct = (typeof products.value)[number]
 
-// Per-row UI state for price editing — local edits, persist on blur
+// Per-row UI state for price editing: local edits, persist on blur.
 const priceDrafts = ref<Record<number, string>>({})
 const savingId = ref<number | null>(null)
 
@@ -194,10 +194,10 @@ const columns: TableColumn<AdminProduct>[] = [
           </div>
         </template>
         <template #sku-cell="{ row }">
-          <span class="font-mono text-sm text-gray-600">{{ row.original.sku || '—' }}</span>
+          <span class="font-mono text-sm text-gray-600">{{ row.original.sku || '-' }}</span>
         </template>
         <template #category-cell="{ row }">
-          <span class="text-sm text-gray-600">{{ row.original.category?.name || '—' }}</span>
+          <span class="text-sm text-gray-600">{{ row.original.category?.name || '-' }}</span>
         </template>
         <template #price-cell="{ row }">
           <UInput

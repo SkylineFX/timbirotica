@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   formatAmount,
+  formatCount,
+  formatProductCount,
   formatRon,
   formatShopDate,
   formatShopDateTime,
@@ -62,5 +64,42 @@ describe('formatAmount and formatRon', () => {
 
   it('adds the currency', () => {
     expect(formatRon(12.5)).toBe('12,50 RON')
+  })
+})
+
+describe('formatCount', () => {
+  it('counts any noun, with "de" from 20 up', () => {
+    const brands = (n: number) => formatCount(n, 'marca disponibila', 'marci disponibile')
+    expect(brands(1)).toBe('1 marca disponibila')
+    expect(brands(2)).toBe('2 marci disponibile')
+    expect(brands(52)).toBe('52 de marci disponibile')
+  })
+})
+
+describe('formatProductCount', () => {
+  it('says "produs" for one', () => {
+    expect(formatProductCount(1)).toBe('1 produs')
+  })
+
+  it('says "produse" for 0 and 2 to 19', () => {
+    expect(formatProductCount(0)).toBe('0 produse')
+    expect(formatProductCount(2)).toBe('2 produse')
+    expect(formatProductCount(19)).toBe('19 produse')
+  })
+
+  it('says "de produse" from 20 up', () => {
+    expect(formatProductCount(20)).toBe('20 de produse')
+    expect(formatProductCount(194)).toBe('194 de produse')
+    expect(formatProductCount(100)).toBe('100 de produse')
+  })
+
+  it('drops "de" when the number ends in 01 to 19', () => {
+    expect(formatProductCount(101)).toBe('101 produse')
+    expect(formatProductCount(119)).toBe('119 produse')
+    expect(formatProductCount(1_201)).toBe('1.201 produse')
+  })
+
+  it('groups thousands the Romanian way', () => {
+    expect(formatProductCount(1_942)).toBe('1.942 de produse')
   })
 })

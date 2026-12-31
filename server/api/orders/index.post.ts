@@ -160,7 +160,7 @@ export default eventHandler(async (event) => {
   }
 
   // 2. Resolve addresses server-side from the user's saved rows.
-  //    Never trust address data from the request body — accept only IDs and
+  //    Never trust address data from the request body: accept only IDs and
   //    re-read the records, scoped to the session user.
   // A personal address is required for courier (delivery) and for an individual
   // invoice (persoana fizica). A pickup order billed to a company needs neither.

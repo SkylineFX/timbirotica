@@ -70,14 +70,14 @@ beforeEach(async () => {
 afterEach(() => shop.settle())
 
 describe('GET /api/products', () => {
-  it('lists a category with its subcategories, newest first, with its facets', async () => {
+  it('lists a category with its subcategories, available and newest first, with its facets', async () => {
     const { status, body } = await list('category=instrumente-de-scris')
     expect(status).toBe(200)
     expect(body.products.map((p) => p.name)).toEqual([
       'Creion 2B Faber',
       'Creion HB Faber',
-      'Pix rosu Schneider',
-      'Pix albastru Schneider'
+      'Pix albastru Schneider',
+      'Pix rosu Schneider'
     ])
     expect(body.total).toBe(4)
     expect(body.facets.price).toEqual({ min: 2, max: 4 })
@@ -108,8 +108,8 @@ describe('GET /api/products', () => {
 
   it('filters by subcategory, brand, price and availability', async () => {
     expect(await names('category=instrumente-de-scris&sub=pixuri')).toEqual([
-      'Pix rosu Schneider',
-      'Pix albastru Schneider'
+      'Pix albastru Schneider',
+      'Pix rosu Schneider'
     ])
     expect(await names('b=faber-castell')).toEqual(['Creion 2B Faber', 'Creion HB Faber'])
     expect(await names('brand=schneider&available=1')).toEqual([
@@ -118,32 +118,121 @@ describe('GET /api/products', () => {
     ])
     expect(await names('minPrice=2.5&maxPrice=4')).toEqual([
       'Creion 2B Faber',
-      'Pix rosu Schneider',
-      'Pix albastru Schneider'
-    ])
-  })
-
-  it('sorts by price and by name', async () => {
-    expect(await names('category=pixuri&sort=price-desc')).toEqual([
-      'Pix rosu Schneider',
-      'Pix albastru Schneider'
-    ])
-    expect(await names('category=creioane&sort=price-asc')).toEqual([
-      'Creion HB Faber',
-      'Creion 2B Faber'
-    ])
-    expect(await names('category=creioane&sort=name-asc')).toEqual([
-      'Creion 2B Faber',
-      'Creion HB Faber'
-    ])
-  })
-
-  it('searches, best matches first, and ignores a search too short or with nothing to search for', async () => {
-    expect((await names('q=pix')).sort()).toEqual([
-      'Hartie A4 pix',
       'Pix albastru Schneider',
       'Pix rosu Schneider'
     ])
+  })
+
+  it('sorts by price and by name, leaving explicit customer sorts independent of stock', async () => {
+    // Cheaper and alphabetically earlier out-of-stock item in pixuri.
+    await shop.db.insert(schema.products).values({
+      id: 6,
+      name: 'Aaa pix ieftin',
+      slug: 'p-6',
+      sku: 'SKU6',
+      categoryId: 2,
+      brandId: 1,
+      price: 1,
+      stock: 0,
+      createdAt: new Date(Date.UTC(2026, 0, 6))
+    })
+
+    // Default and non-search relevance fallback keep in-stock items first.
+    expect(await names('category=pixuri')).toEqual([
+      'Pix albastru Schneider',
+      'Aaa pix ieftin',
+      'Pix rosu Schneider'
+    ])
+    expect(await names('category=pixuri&sort=default')).toEqual([
+      'Pix albastru Schneider',
+      'Aaa pix ieftin',
+      'Pix rosu Schneider'
+    ])
+    expect(await names('category=pixuri&sort=relevance')).toEqual([
+      'Pix albastru Schneider',
+      'Aaa pix ieftin',
+      'Pix rosu Schneider'
+    ])
+
+    // Explicit sorts stay strictly by price or name regardless of stock.
+    expect(await names('category=pixuri&sort=price-asc')).toEqual([
+      'Aaa pix ieftin',
+      'Pix albastru Schneider',
+      'Pix rosu Schneider'
+    ])
+    expect(await names('category=pixuri&sort=price-desc')).toEqual([
+      'Pix rosu Schneider',
+      'Pix albastru Schneider',
+      'Aaa pix ieftin'
+    ])
+    expect(await names('category=pixuri&sort=name-asc')).toEqual([
+      'Aaa pix ieftin',
+      'Pix albastru Schneider',
+      'Pix rosu Schneider'
+    ])
+    expect(await names('category=pixuri&sort=name-desc')).toEqual([
+      'Pix rosu Schneider',
+      'Pix albastru Schneider',
+      'Aaa pix ieftin'
+    ])
+  })
+
+  it('breaks default listing ties by id descending when createdAt matches', async () => {
+    const sameDate = new Date(Date.UTC(2026, 0, 10))
+    await shop.db.insert(schema.products).values([
+      {
+        id: 10,
+        name: 'Hartie veche ca id',
+        slug: 'p-10',
+        categoryId: 4,
+        brandId: 1,
+        price: 20,
+        stock: 5,
+        createdAt: sameDate
+      },
+      {
+        id: 11,
+        name: 'Hartie noua ca id',
+        slug: 'p-11',
+        categoryId: 4,
+        brandId: 1,
+        price: 20,
+        stock: 5,
+        createdAt: sameDate
+      }
+    ])
+    expect(await names('category=hartie')).toEqual([
+      'Hartie noua ca id',
+      'Hartie veche ca id',
+      'Hartie A4 pix'
+    ])
+  })
+
+  it('searches, in-stock before out-of-stock per relevance tier, and finds out-of-stock by SKU', async () => {
+    await shop.db.insert(schema.products).values({
+      id: 7,
+      name: 'Laminator pixel A4',
+      slug: 'p-7',
+      sku: 'SKU7',
+      categoryId: 4,
+      brandId: 1,
+      price: 200,
+      stock: 5,
+      createdAt: new Date(Date.UTC(2026, 0, 7))
+    })
+
+    const pixMatches = await names('q=pix')
+    expect(pixMatches.slice(0, 2).sort()).toEqual(['Hartie A4 pix', 'Pix albastru Schneider'])
+    // Whole-word out-of-stock beats prefix-only in-stock ("pixel").
+    expect(pixMatches.slice(2)).toEqual(['Pix rosu Schneider', 'Laminator pixel A4'])
+    // Explicit customer sort still overrides relevance when requested.
+    expect(await names('q=pix&sort=price-asc')).toEqual([
+      'Pix albastru Schneider',
+      'Pix rosu Schneider',
+      'Hartie A4 pix',
+      'Laminator pixel A4'
+    ])
+    expect(await names('q=SKU2')).toEqual(['Pix rosu Schneider'])
     expect(await names('q=creion 2b')).toEqual(['Creion 2B Faber'])
     expect((await list('q=p')).body.total).toBe(0)
     expect((await list(`q=${encodeURIComponent('"* -')}`)).body.total).toBe(0)
@@ -180,6 +269,17 @@ describe('GET /api/products', () => {
     expect(execute.mock.calls.length).toBeLessThanOrEqual(3)
   })
 
+  it('looks products up by id for recently viewed, ignoring ids that are not valid', async () => {
+    expect((await names('ids=3,1,999&facets=0')).sort()).toEqual([
+      'Creion HB Faber',
+      'Pix albastru Schneider'
+    ])
+    expect(await names('ids=abc,-1')).toEqual([])
+    expect(await names('ids=')).toEqual([])
+    // Out of stock products still come back: the row shows them as unavailable.
+    expect(await names('ids=2')).toEqual(['Pix rosu Schneider'])
+  })
+
   it('stays within D1 limits with every filter at its maximum', async () => {
     const many = (prefix: string) =>
       Array.from({ length: 20 }, (_, i) => ({
@@ -196,8 +296,9 @@ describe('GET /api/products', () => {
       .map((c) => c.slug)
       .join(',')
     const search = encodeURIComponent('pix albastru rosu creion hartie a4 hb 2b faber schneider')
+    const ids = Array.from({ length: 50 }, (_, i) => i + 1).join(',')
     const answer = await list(
-      `category=instrumente-de-scris&sub=${sub}&b=${b}&q=${search}&minPrice=1&maxPrice=100&available=1&sort=price-asc`
+      `category=instrumente-de-scris&sub=${sub}&b=${b}&q=${search}&minPrice=1&maxPrice=100&available=1&sort=price-asc&ids=${ids}`
     )
     expect(answer.status, JSON.stringify(answer.body)).toBe(200)
     expect(shop.serverErrors).toEqual([])

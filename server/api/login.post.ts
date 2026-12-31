@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
     loginPayloadSchema
   )
 
-  // Cloudflare Turnstile verification — rejects bots/credential-stuffing before DB or bcrypt work.
+  // Cloudflare Turnstile verification: rejects bots/credential-stuffing before DB or bcrypt work.
   const turnstile = await verifyTurnstileToken(turnstileToken, event)
   if (!turnstile.success) {
     throw createError({

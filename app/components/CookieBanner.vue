@@ -27,19 +27,26 @@ function accept() {
   >
     <div v-if="visible" class="pointer-events-none fixed inset-x-0 bottom-0 z-50 p-4 sm:p-6">
       <div
-        class="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-sm border border-gray-200 bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:p-5"
+        class="pointer-events-auto mx-auto flex max-w-3xl flex-col gap-4 rounded-sm border border-default bg-white p-4 shadow-lg sm:flex-row sm:items-center sm:p-5"
       >
-        <p class="flex-1 text-sm leading-relaxed text-gray-700">
-          Folosim doar cookie-uri strict necesare pentru functionarea site-ului si monitorizarea
-          performantei. Nu utilizam cookie-uri de analiza a profilului de cumparator sau
-          publicitate.
+        <p class="flex-1 text-sm leading-relaxed text-default">
+          <span>
+            Folosim doar cookie-uri strict necesare pentru functionarea site-ului si monitorizarea
+            performantei. Nu utilizam cookie-uri de analiza a profilului de cumparator sau
+            publicitate.
+          </span>
           <NuxtLink
             :to="{ name: 'privacy-policy', hash: '#cookies' }"
             class="font-medium text-primary hover:underline"
             >Detalii</NuxtLink
           >
         </p>
-        <UButton color="primary" size="sm" class="justify-center rounded-sm" @click="accept">
+        <UButton
+          color="primary"
+          size="md"
+          class="min-h-11 shrink-0 justify-center sm:min-h-9"
+          @click="accept"
+        >
           Am inteles
         </UButton>
       </div>

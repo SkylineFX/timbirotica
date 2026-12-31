@@ -1,5 +1,6 @@
 import { inArray, and, eq, gte, lte, gt, sql, type SQL } from 'drizzle-orm'
 import { parseSearchTerms, buildSearchMatch, isSearchLongEnough } from '~~/shared/utils/search'
+import { parseProductIds } from '~~/shared/utils/recentlyViewed'
 
 export default eventHandler(async (event) => {
   const query = getQuery(event)
@@ -53,6 +54,13 @@ export default eventHandler(async (event) => {
   }
 
   const scopeConditions: SQL[] = []
+  // Recently viewed: the products with these ids (at most 12). A list with no
+  // valid id gives no products, never the whole catalog.
+  if (query.ids !== undefined) {
+    const ids = parseProductIds(query.ids)
+    if (!ids.length) return emptyResponse
+    scopeConditions.push(inArray(tables.products.id, ids))
+  }
   if (query.recommended === 'true') scopeConditions.push(eq(tables.products.isRecommended, true))
   if (scopeCategoryIds.length)
     scopeConditions.push(inArray(tables.products.categoryId, scopeCategoryIds))
@@ -153,12 +161,12 @@ export default eventHandler(async (event) => {
             return [asc(products.name)]
           case 'name-desc':
             return [desc(products.name)]
-          case 'relevance':
-            // Equal scores fall back to newest first; the id keeps pages stable.
-            if (searchOrder) return [...searchOrder, desc(products.createdAt), desc(products.id)]
-            return [desc(products.createdAt)]
           default:
-            return [desc(products.createdAt)]
+            // Equal scores or default listings put in-stock and newest first; the id keeps pages stable.
+            if (sortParam === 'relevance' && searchOrder) {
+              return [...searchOrder, desc(products.createdAt), desc(products.id)]
+            }
+            return [desc(sql`${products.stock} > 0`), desc(products.createdAt), desc(products.id)]
         }
       }
     })

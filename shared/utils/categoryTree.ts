@@ -53,3 +53,16 @@ export function findCategory(
     if (found) return found
   }
 }
+
+/** The categories from the top down to the first match, the match last; empty without one. */
+export function findCategoryPath(
+  nodes: CategoryNode[],
+  match: (node: CategoryNode) => boolean
+): CategoryNode[] {
+  for (const node of nodes) {
+    if (match(node)) return [node]
+    const below = findCategoryPath(node.children, match)
+    if (below.length) return [node, ...below]
+  }
+  return []
+}

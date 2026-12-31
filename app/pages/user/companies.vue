@@ -32,7 +32,7 @@ const currentBilling = computed(() => {
 })
 
 async function removeBilling(id: number) {
-  if (!confirm('Sigur doresti sa stergi aceasta companie?')) return
+  if (!confirm('Sigur vrei sa stergi aceasta companie?')) return
   try {
     await $fetch(`/api/user/billing-addresses/${id}`, { method: 'DELETE' })
     toast.add({ title: 'Companie stearsa', color: 'success' })
@@ -53,84 +53,76 @@ async function handleBillingSaved() {
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col">
-    <UCard
-      class="flex flex-1 flex-col overflow-hidden"
-      :ui="{ root: 'rounded-md flex-1 flex flex-col', body: 'p-6 sm:p-8 flex-1 flex flex-col' }"
+  <div class="flex flex-1 flex-col space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-xl font-semibold text-highlighted">Companiile tale</h2>
+      <UButton icon="i-lucide-plus" class="min-h-11" @click="openAddBilling">
+        Adauga companie
+      </UButton>
+    </div>
+
+    <div
+      v-if="!userBillingAddresses || userBillingAddresses.length === 0"
+      class="border-y border-default py-12 text-center text-sm text-muted"
     >
-      <div class="mb-6 flex items-center justify-between">
-        <h3 class="text-lg font-bold text-gray-900 sm:text-xl">Persoane Juridice</h3>
-        <UButton
-          color="primary"
-          variant="subtle"
-          icon="i-lucide-plus"
-          class="rounded-sm px-2"
-          @click="openAddBilling"
-          >Adauga</UButton
-        >
-      </div>
+      Nu ai nicio companie salvata in cont.
+    </div>
 
-      <div
-        v-if="userBillingAddresses?.length === 0"
-        class="flex flex-1 flex-col items-center justify-center rounded-sm border border-dashed border-gray-200 bg-gray-50 py-12 text-center text-gray-500"
+    <ul v-else class="divide-y divide-default border-y border-default">
+      <li
+        v-for="addr in userBillingAddresses"
+        :key="addr.id"
+        class="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:justify-between"
       >
-        Nici o companie salvata in cont.
-      </div>
-
-      <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div
-          v-for="addr in userBillingAddresses"
-          :key="addr.id"
-          class="relative flex flex-col rounded-sm border border-gray-200 bg-white p-5 transition-all hover:border-gray-300"
-        >
-          <div class="mb-4">
-            <span class="inline font-bold text-gray-900">{{ addr.companyName }}</span>
-            <span class="ml-1 inline text-sm text-gray-600"
-              >· {{ addr.hasRo ? 'RO' : '' }}{{ addr.cui }}</span
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-semibold text-highlighted">{{ addr.companyName }}</p>
+            <span class="font-mono text-xs text-muted" translate="no">
+              {{ addr.hasRo ? 'RO' : '' }}{{ addr.cui }}
+            </span>
+            <span
+              v-if="addr.isDefaultBilling"
+              class="rounded-full border border-default bg-elevated px-2.5 py-0.5 text-xs font-medium text-highlighted"
             >
-            <p v-if="addr.onrc" class="mt-1 text-sm text-gray-600">Reg. Com.: {{ addr.onrc }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-gray-600">{{ addr.street }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-gray-600">
-              {{ addr.city }}, {{ addr.county }}
-            </p>
+              Implicita
+            </span>
           </div>
-
-          <div class="mt-auto flex items-center justify-between border-t border-gray-200 pt-4">
-            <div class="flex items-center gap-2">
-              <UBadge v-if="addr.isDefaultBilling" color="neutral" variant="subtle" size="sm"
-                >Adresa implicita</UBadge
-              >
-            </div>
-            <div class="flex gap-1">
-              <UButton
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                icon="i-lucide-pencil"
-                aria-label="Editeaza compania"
-                class="font-medium"
-                @click="openEditBilling(addr)"
-              />
-              <UButton
-                color="error"
-                variant="ghost"
-                size="sm"
-                icon="i-lucide-trash-2"
-                aria-label="Sterge compania"
-                class="font-medium"
-                @click="removeBilling(addr.id)"
-              />
-            </div>
-          </div>
+          <p class="mt-1 text-sm text-default">
+            {{ addr.street }} · {{ addr.city }}, {{ addr.county }}
+          </p>
+          <p v-if="addr.onrc || addr.phone" class="mt-0.5 text-xs text-muted">
+            <template v-if="addr.onrc">
+              Reg. Com.: <span translate="no">{{ addr.onrc }}</span>
+            </template>
+            <template v-if="addr.onrc && addr.phone"> · </template>
+            <template v-if="addr.phone">{{ addr.phone }}</template>
+          </p>
         </div>
-      </div>
-    </UCard>
+
+        <div class="flex shrink-0 items-center gap-1">
+          <UButton
+            color="neutral"
+            variant="outline"
+            class="min-h-11 bg-white"
+            @click="openEditBilling(addr)"
+          >
+            Editeaza
+          </UButton>
+          <UButton
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            :aria-label="`Sterge compania ${addr.companyName}`"
+            class="size-11 justify-center"
+            @click="removeBilling(addr.id)"
+          />
+        </div>
+      </li>
+    </ul>
 
     <UModal
       v-model:open="isBillingModalOpen"
-      :title="
-        billingModalMode === 'add' ? 'Adauga persoana juridica' : 'Editeaza persoana juridica'
-      "
+      :title="billingModalMode === 'add' ? 'Adauga companie noua' : 'Editeaza datele companiei'"
       :ui="{ content: 'sm:max-w-xl' }"
     >
       <template #body>

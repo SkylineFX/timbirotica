@@ -75,7 +75,7 @@ describe('POST /api/orders', () => {
       orderNumber: answer.body.orderNumber,
       userId: customerId,
       status: 'processing',
-      total: 60, // 30 lei of products and 30 lei of courier below 200 lei
+      total: 60, // 30 lei of products and 30 lei of courier below 350 lei
       shippingCost: 30,
       vatRate: 21,
       clientToken: token(1)
@@ -330,7 +330,7 @@ describe('POST /api/orders', () => {
     expect(answer.status, JSON.stringify(answer.body)).toBe(200)
     const order = await shop.db.query.orders.findFirst({ with: { items: true } })
     expect(order!.items).toHaveLength(40)
-    expect(order!.total).toBe(400) // free courier from 200 lei
+    expect(order!.total).toBe(400) // free courier from 350 lei
   })
 })
 
