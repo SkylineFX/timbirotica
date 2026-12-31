@@ -227,7 +227,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 `app/pages/checkout.vue` with the components in `app/components/checkout/`:
 
 - **Parts:** a thin line above each, then the number in grey and the title in ink ("1. Livrare"). No filled number circles.
-- **Options** (`Choices.vue`, `Choice.vue`): joined in one white box with a 1 px border, split by thin lines, side by side where there is room. Only the orange radio dot marks the picked one: no black or orange edge, no tint. The address and company lists use the same box. Keyboard focus draws the 2 px ink outline inside the option.
+- **Options** (`Choices.vue`, `Choice.vue`): joined in one white box with a 1 px border, split by thin lines, side by side where there is room. Only the orange radio dot marks the picked one: no black or orange edge, no tint. The address and company lists use the same box. Keyboard focus draws the 2 px ink outline inside the option. In the pickup option, "Sector 6" links to the address and map on `/despre-noi#locatie`, in a new tab.
 
 ### Home page
 

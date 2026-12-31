@@ -281,7 +281,7 @@ const courierPrice = computed(() =>
   courierShippingCost.value === 0 ? 'Gratuit' : lei(COURIER_SHIPPING_COST)
 )
 const COURIER_SHORT = `${COURIER_DELIVERY_DAYS} zile lucratoare de la confirmarea comenzii`
-const PICKUP_SHORT = `Sector 6 · gata in cel mult ${PICKUP_READY_DAYS} zile lucratoare`
+const PICKUP_SHORT = `gata in cel mult ${PICKUP_READY_DAYS} zile lucratoare`
 // Pickup has no delivery address, so its parts are numbered 1 to 3.
 const invoiceStep = computed(() => (courier.value ? 3 : 2))
 
@@ -620,8 +620,18 @@ async function submitOrder() {
               value="pickup"
               title="Ridicare personala"
               price="Gratuit"
-              :note="PICKUP_SHORT"
-            />
+            >
+              <template #note>
+                <!-- A new tab, so nothing typed here is lost. -->
+                <NuxtLink
+                  :to="{ name: 'about', hash: '#locatie' }"
+                  target="_blank"
+                  class="text-primary underline underline-offset-2 hover:decoration-2"
+                  >Sector 6</NuxtLink
+                >
+                <span> · {{ PICKUP_SHORT }}</span>
+              </template>
+            </CheckoutChoice>
           </CheckoutChoices>
         </CheckoutSection>
 

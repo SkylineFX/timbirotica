@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One option of a CheckoutChoices box; an orange dot marks the picked one. It is
-// a native radio, so the arrow keys and screen readers work.
+// a native radio, so the arrow keys and screen readers work. The note slot is
+// for a note with a link; clicking the link doesn't pick the option.
 const { value } = defineProps<{
   name: string
   value: string | number
@@ -14,7 +15,7 @@ const checked = computed(() => model.value === value)
 
 <template>
   <label
-    class="flex w-full cursor-pointer items-start gap-3 p-4 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-inverted"
+    class="flex w-full cursor-pointer items-start gap-3 p-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-inverted"
     :class="checked ? '' : 'transition-colors hover:bg-elevated'"
   >
     <input v-model="model" type="radio" :name="name" :value="value" class="sr-only" />
@@ -30,7 +31,9 @@ const checked = computed(() => model.value === value)
         <span class="font-semibold text-highlighted">{{ title }}</span>
         <span v-if="price" class="font-semibold text-highlighted tabular-nums">{{ price }}</span>
       </span>
-      <span v-if="note" class="mt-1 block text-sm text-muted">{{ note }}</span>
+      <span v-if="note || $slots.note" class="mt-1 block text-sm text-muted">
+        <slot name="note">{{ note }}</slot>
+      </span>
     </span>
   </label>
 </template>
