@@ -16,7 +16,7 @@ const checked = computed(() => model.value === value)
 <template>
   <label
     class="flex w-full cursor-pointer items-start gap-3 p-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-inverted"
-    :class="checked ? '' : 'transition-colors hover:bg-elevated'"
+    :class="checked ? '' : 'transition-colors hover:bg-page'"
   >
     <input v-model="model" type="radio" :name="name" :value="value" class="sr-only" />
     <span

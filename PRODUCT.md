@@ -27,7 +27,7 @@ Timbirotica is the online shop of Eurotimalex SRL, a small Bucharest company tha
 
 ## Operating Context
 
-- Delivery by courier anywhere in Romania, free from 200 RON, otherwise 30 RON; or pickup from the office.
+- Delivery by courier anywhere in Romania, free from 350 RON, otherwise 30 RON; or pickup from the office.
 - Payment by bank transfer on the emailed proforma. Cash on delivery is switched off for now (`paymentMethod` in `app/pages/checkout.vue`).
 - Customers change or cancel orders through the contact form or by phone.
 - Signed-in customers keep delivery addresses, companies for billing, favorites and their order history.
