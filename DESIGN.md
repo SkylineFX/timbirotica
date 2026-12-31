@@ -191,13 +191,13 @@ White, thin ring, 4 px radius, label above, red asterisk on required fields, err
 
 `app/components/Header.vue`. On a computer, three bands:
 
-- **Promise strip** (dark band, scrolls away): free shipping from 200 lei and personal pickup in Sector 6, each with its icon; the phone with "Luni - Vineri, 9-18" and Contact on the right.
+- **Promise strip** (dark band, scrolls away): free shipping from 350 lei and personal pickup in Sector 6, each with its icon; the phone with "Luni - Vineri, 9-18" and Contact on the right.
 - **Header row** (white, 72 px, sticky with the bar): the logo, the search box (44 px), then Cont, Favorite (signed in only) and Cos as an icon with its name under it. Counts sit in an action-orange bubble with white text; the cart counts its lines, not the quantity. Clicking Cont opens a bespoke white panel flush under the top row's bottom hairline and aligned with the right edge of the header (`w-64`, `rounded-b-sm`, `border-t-0` on desktop; full-width flush under the header on phones): primary orange `Autentificare` + neutral outline `Inregistrare` for guests, or a `bg-page` greeting header (`Salut <prenume>`), full-bleed account links and a `Deconectare` footer for signed-in customers.
 - **Category bar** (white, 44 px): "Toate categoriile" (neutral raised `#F2F2F2` with `#E5E5E5` hover; ink with white text while open; on the home page, disabled without a downward chevron on `#F8F8F8` with no hover change while the docked categories column below is in view beneath the sticky header, then re-enabled with its chevron once scrolled past it), then the biggest categories (three under 1280 px, five from there, listed in `BAR_CATEGORY_SLUGS`), a divider, Producatori and Recomandate. The current page's top category is underlined in the logo orange.
 
 "Toate categoriile" opens a panel under the header on a click: every category on the left (pointing at one or focusing it picks it; the picked one is white with a logo-orange edge), its subcategories in three columns on the right, and "Toate produsele" in orange. Escape, the backdrop, a page change, focus leaving the header, or scrolling back into the home page's docked column closes it.
 
-On a phone: a one-line dark band without icons: "Livrare gratuita de la 200 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (Recomandate, Producatori, Comenzile mele, Contact), then the categories, one level at a time with a back arrow.
+On a phone: a one-line dark band without icons: "Livrare gratuita de la 350 lei · 0751 022 882 (L-V, 9-18)" (fits down to 320 px), then the menu button, logo, account, heart and cart, with the search box under them; both rows stay at the top. The menu fills the screen: four outlined shortcuts (Recomandate, Producatori, Comenzile mele, Contact), then the categories, one level at a time with a back arrow.
 
 A "Sari la continut" link is the first Tab stop on every page.
 
@@ -218,7 +218,7 @@ A "Sari la continut" link is the first Tab stop on every page.
 
 - **Title:** "Cosul tau" or "Favorite" with the count beside it in muted text ("(4 produse)", lines, like the header).
 - **Line:** a 72 px white photo box, the name (ink, two lines at most and always two lines' room, so every line has the same height), "Cod:" in Source Code Pro; the delete button alone at the top right (grey 44 px icon), away from the quantity. Cart: a 36 px neutral stepper (stops at 1) and the line total in bold ink on the right, with "1,21 lei / buc." under it when the quantity is over 1; an out-of-stock line says "Indisponibil: sterge-l ca sa poti comanda" in red. Favorites: the stock dot, the price in bold ink and the 44 px orange cart button of the product card, grey when unavailable.
-- **Cart footer:** "Adauga produse de X lei pentru livrare gratuita." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 200 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
+- **Cart footer:** "Adauga produse de X lei pentru livrare gratuita." over a 4 px ink bar, or "Livrare gratuita prin curier" with a green tick from 350 lei; the subtotal in bold ink; "Preturile includ TVA."; the solid orange "Continua spre livrare".
 - **Empty:** a heading, one line of help and "Continua cumparaturile"; a guest's empty cart adds an outlined "Autentifica-te".
 - **Toast after an add:** single horizontal row ("Produs adaugat in cos" on the left, orange "Vezi cosul" link separated by a vertical hairline from a quiet close button on the right), 5 s instead of 2.5. Global toaster (`app.vue`, `error.vue`) stacks toasts Sonner-style (`expand: false`) with no progress bar (`progress: false`).
 

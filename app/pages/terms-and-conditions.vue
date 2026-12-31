@@ -287,10 +287,10 @@ const sections = [
             <ul class="list-disc space-y-2 pl-5">
               <li>
                 Livrarea este <strong class="font-semibold text-highlighted">GRATUITA</strong>
-                pentru comenzi de minimum 200 lei (TVA inclus) si care au maxim 40kg.
+                pentru comenzi de minimum 350 lei (TVA inclus) si care au maxim 40kg.
               </li>
               <li>
-                Pentru comenzi mai mici de 200 lei si cu greutate sub 40kg, se va aplica o taxa de
+                Pentru comenzi mai mici de 350 lei si cu greutate sub 40kg, se va aplica o taxa de
                 livrare de <strong class="font-semibold text-highlighted">30,00 lei</strong> (TVA
                 inclus).
               </li>
@@ -316,7 +316,7 @@ const sections = [
               Transport GRATUIT pentru comenzile eligibile:
             </p>
             <ul class="list-disc space-y-1 pl-5">
-              <li>Transport gratuit pentru comenzile de minimum 200 lei.</li>
+              <li>Transport gratuit pentru comenzile de minimum 350 lei.</li>
             </ul>
           </div>
         </section>

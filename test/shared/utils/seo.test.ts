@@ -124,9 +124,9 @@ describe('productStructuredData', () => {
     const rate = (price: number) =>
       productStructuredData({ ...product, price }, { url, siteUrl: SITE }).offers.shippingDetails
         .shippingRate.value
-    expect(rate(199.99)).toBe(30)
-    expect(rate(200)).toBe(0)
+    expect(rate(349.99)).toBe(30)
     expect(rate(350)).toBe(0)
+    expect(rate(500)).toBe(0)
   })
 
   it('marks a product with no stock as out of stock', () => {

@@ -19,15 +19,15 @@ import {
 describe('amountToFreeShipping', () => {
   it('gives what the subtotal lacks, to the ban', () => {
     expect(amountToFreeShipping(0)).toBe(FREE_SHIPPING_THRESHOLD)
-    expect(amountToFreeShipping(135.62)).toBe(64.38)
-    expect(amountToFreeShipping(199.99)).toBe(0.01)
+    expect(amountToFreeShipping(135.62)).toBe(214.38)
+    expect(amountToFreeShipping(349.99)).toBe(0.01)
     // 0.1 + 0.2 in lei is 0.30000000000000004; the amount is still exact.
-    expect(amountToFreeShipping(0.1 + 0.2)).toBe(199.7)
+    expect(amountToFreeShipping(0.1 + 0.2)).toBe(349.7)
   })
 
   it('is 0 at or above the threshold, like getCourierShippingCost', () => {
     expect(amountToFreeShipping(FREE_SHIPPING_THRESHOLD)).toBe(0)
-    expect(amountToFreeShipping(242.75)).toBe(0)
+    expect(amountToFreeShipping(392.75)).toBe(0)
     expect(getCourierShippingCost(FREE_SHIPPING_THRESHOLD)).toBe(0)
   })
 })
@@ -36,7 +36,7 @@ describe('getCourierShippingCost', () => {
   it('charges the flat courier cost below the free-shipping threshold', () => {
     expect(getCourierShippingCost(0)).toBe(COURIER_SHIPPING_COST)
     expect(getCourierShippingCost(FREE_SHIPPING_THRESHOLD - 1)).toBe(COURIER_SHIPPING_COST)
-    expect(getCourierShippingCost(199.99)).toBe(COURIER_SHIPPING_COST)
+    expect(getCourierShippingCost(349.99)).toBe(COURIER_SHIPPING_COST)
   })
 
   it('is free at or above the threshold', () => {
@@ -48,7 +48,8 @@ describe('getCourierShippingCost', () => {
 describe('getShippingCost', () => {
   it('applies courier rules for the courier method', () => {
     expect(getShippingCost('courier', 50)).toBe(COURIER_SHIPPING_COST)
-    expect(getShippingCost('courier', 250)).toBe(0)
+    expect(getShippingCost('courier', 250)).toBe(COURIER_SHIPPING_COST)
+    expect(getShippingCost('courier', 400)).toBe(0)
   })
 
   it('is always free for pickup, regardless of subtotal', () => {
@@ -123,30 +124,30 @@ describe('computeOrderTotals', () => {
     expect(total).toBe(30.27)
   })
 
-  it('gives free shipping to a cart of exactly 200 lei that floating point sums just below it', () => {
-    // 0.01 + 129.14 + 70.85 is 199.99999999999997 in floating point
+  it('gives free shipping to a cart of exactly 350 lei that floating point sums just below it', () => {
+    // 209.48 + 84.19 + 56.33 is 349.99999999999994 in floating point
     const cart = [
-      { quantity: 1, price: 0.01 },
-      { quantity: 1, price: 129.14 },
-      { quantity: 1, price: 70.85 }
+      { quantity: 1, price: 209.48 },
+      { quantity: 1, price: 84.19 },
+      { quantity: 1, price: 56.33 }
     ]
     expect(computeOrderTotals(cart, 'courier')).toEqual({
-      subtotal: 200,
+      subtotal: 350,
       shippingCost: 0,
-      total: 200
+      total: 350
     })
   })
 
   it('charges shipping one ban below the threshold, and adds quantities exactly', () => {
-    expect(computeOrderTotals([{ quantity: 1, price: 199.99 }], 'courier')).toEqual({
-      subtotal: 199.99,
+    expect(computeOrderTotals([{ quantity: 1, price: 349.99 }], 'courier')).toEqual({
+      subtotal: 349.99,
       shippingCost: 30,
-      total: 229.99
+      total: 379.99
     })
     expect(computeOrderTotals([{ quantity: 3, price: 19.99 }], 'pickup').subtotal).toBe(59.97)
     expect(computeOrderTotals([{ quantity: 3, price: 0.1 }], 'pickup').subtotal).toBe(0.3)
-    // 170.07 + 2.23 + 22.11 + 5.59 is 199.99999999999997 in floating point
-    const cart = [170.07, 2.23, 22.11, 5.59].map((price) => ({ quantity: 1, price }))
+    // 61.6 + 147.89 + 90.82 + 49.69 is 349.99999999999994 in floating point
+    const cart = [61.6, 147.89, 90.82, 49.69].map((price) => ({ quantity: 1, price }))
     expect(computeOrderTotals(cart, 'courier').shippingCost).toBe(0)
   })
 })

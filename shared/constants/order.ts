@@ -85,8 +85,9 @@ export const CUSTOMER_EMAIL_STATUSES: readonly OrderStatus[] = [
   'cancelled'
 ]
 
-// Shipping cost rules
-export const FREE_SHIPPING_THRESHOLD = 200
+// Shipping cost rules. The terms page (/termeni-si-conditii#livrare) hardcodes
+// both amounts: change them together.
+export const FREE_SHIPPING_THRESHOLD = 350
 export const COURIER_SHIPPING_COST = 30
 
 /** Courier cost for a subtotal, free at or above the threshold. */
